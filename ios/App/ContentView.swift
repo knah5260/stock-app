@@ -64,6 +64,7 @@ struct WebAppView: UIViewRepresentable {
         // 網頁送來的訊息
         func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let m = message.body as? [String: Any], let type = m["type"] as? String else { return }
+            print("JIUCAI-MSG", type, (m["url"] as? String).map { String($0.prefix(60)) } ?? "")
             switch type {
             case "holdings":
                 model.save(m["h"] as? String ?? "")
@@ -95,20 +96,38 @@ struct WebAppView: UIViewRepresentable {
 
         // Google 不允許在 App 內嵌網頁登入：用系統登入視窗，登入完網頁會跳回 jiucai://auth#access_token=…
         private func signIn(_ url: URL) {
-            let s = ASWebAuthenticationSession(url: url, callbackURLScheme: "jiucai") { [weak self] cb, _ in
+            if auth != nil { return }   // 已經開著登入視窗（網頁可能同時要求好幾次）
+            let s = ASWebAuthenticationSession(url: url, callbackURLScheme: "jiucai") { [weak self] cb, err in
                 Task { @MainActor in
                     guard let self, let wv = self.webView else { return }
+                    self.auth = nil
+                    let msg = cb != nil ? "callback" : "error " + (err.map { String(describing: $0) } ?? "nil")
+                    print("JIUCAI-AUTH", msg, cb?.fragment?.contains("access_token") ?? false, cb?.fragment?.contains("error") ?? false)
+                    wv.evaluateJavaScript("window.zqLog && zqLog('native', " + Self.js(msg) + ")", completionHandler: nil)
+                    if let e = err as? ASWebAuthenticationSessionError, e.code != .canceledLogin { self.alert("登入沒有完成：\(e.localizedDescription)") }
+                    // 網址只差 # 後面時 WebKit 不會重新載入頁面，所以加上 ?t= 讓它一定重新載入
                     if let cb, let frag = cb.fragment, var c = URLComponents(url: Portfolio.webApp, resolvingAgainstBaseURL: false) {
+                        c.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
                         c.fragment = frag
                         if let u = c.url { wv.load(URLRequest(url: u)); return }
                     }
-                    wv.load(URLRequest(url: Portfolio.webApp))   // 取消登入：重新整理，網頁會再顯示登入按鈕
+                    wv.reload()   // 取消登入：重新整理，網頁會再顯示登入按鈕
                 }
             }
             s.presentationContextProvider = self
             s.prefersEphemeralWebBrowserSession = false
             auth = s
-            s.start()
+            if !s.start() {
+                auth = nil
+                alert("沒辦法打開 Google 登入視窗，請再按一次登入。")
+                webView?.load(URLRequest(url: Portfolio.webApp))
+            }
+        }
+
+        static func js(_ s: String) -> String {
+            let d = try? JSONSerialization.data(withJSONObject: [s])
+            let a = d.flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+            return String(a.dropFirst().dropLast())
         }
 
         nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
@@ -146,7 +165,21 @@ struct WebAppView: UIViewRepresentable {
             return .cancel
         }
 
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { notifyLive() }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            notifyLive()
+            #if DEBUG
+            debugTimer?.invalidate()
+            var n = 0
+            debugTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] t in
+                n += 1; if n > 40 { t.invalidate() }
+                Task { @MainActor in
+                    let js = "(function(){var t=null;try{t=JSON.parse(localStorage.getItem('zqGTok')||'null')}catch(e){};return JSON.stringify({href:location.href.split('#')[0],hash:location.hash.slice(0,20),mode:typeof MODE!=='undefined'?MODE:'?',tok:t?Math.round((t.exp-Date.now())/60000):null,log:(typeof DIAG_LOG!=='undefined'?DIAG_LOG.slice(-10):[])})})()"
+                    self?.webView?.evaluateJavaScript(js) { r, e in print("JIUCAI-DIAG", r ?? "nil", e.map { String(describing: $0) } ?? "") }
+                }
+            }
+            #endif
+        }
+        private var debugTimer: Timer?
 
         // 網頁被系統回收時重新載入
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
