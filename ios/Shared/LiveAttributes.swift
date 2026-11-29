@@ -14,6 +14,7 @@ struct JiuCaiLiveAttributes: ActivityAttributes {
         var top: [Row]      // 市值最大的幾檔
         var island: String? // 動態島版面（App 設定裡挑）
         var lock: String?   // 鎖定畫面版面
+        var watch: String?  // Apple Watch 上的版面
     }
     struct Row: Codable, Hashable {
         var n: String
@@ -30,7 +31,8 @@ extension JiuCaiLiveAttributes.ContentState {
                   when: s.live ? "盤中 " + String(s.t.prefix(5)) : s.when,
                   top: s.items.prefix(4).map { .init(n: $0.n, p: $0.p, r: $0.r, d: $0.d) },
                   island: UserDefaults.standard.string(forKey: "liveIsland"),
-                  lock: UserDefaults.standard.string(forKey: "liveLock"))
+                  lock: UserDefaults.standard.string(forKey: "liveLock"),
+                  watch: UserDefaults.standard.string(forKey: "liveWatch"))
     }
 }
 #endif
