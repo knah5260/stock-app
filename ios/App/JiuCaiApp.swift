@@ -67,6 +67,8 @@ final class PhoneModel: ObservableObject {
             error = nil
             WidgetCenter.shared.reloadAllTimelines()
             LiveManager.shared.update(with: s)
+            LiveManager.shared.restoreIfNeeded(s)
+            web?.notifyLive()
         } catch {
             self.error = "暫時抓不到報價"
         }

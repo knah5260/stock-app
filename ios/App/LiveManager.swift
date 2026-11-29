@@ -18,8 +18,25 @@ final class LiveManager: ObservableObject {
 
     var enabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
+    // 使用者有開即時動態（重新安裝 App 時 iOS 會把即時動態關掉，打開 App 時自動恢復）
+    private var wanted: Bool {
+        get { UserDefaults.standard.bool(forKey: "liveWanted") }
+        set { UserDefaults.standard.set(newValue, forKey: "liveWanted") }
+    }
+    private var endedDay: String {
+        get { UserDefaults.standard.string(forKey: "liveEndedDay") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "liveEndedDay") }
+    }
+
+    func restoreIfNeeded(_ s: Summary) {
+        guard wanted, activity == nil, endedDay != Portfolio.taipeiDay() || Portfolio.isMarketHours() else { return }
+        start(with: s)
+    }
+
     func start(with s: Summary) {
         guard enabled else { return }
+        wanted = true
+        if activity == nil { UserDefaults.standard.set(Date(), forKey: "liveStartedAt") }
         let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: Date().addingTimeInterval(30 * 60))
         if let a = activity {
             Task { await a.update(content) }
@@ -35,17 +52,28 @@ final class LiveManager: ObservableObject {
         let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: Date().addingTimeInterval(30 * 60))
         Task { await a.update(content) }
         // 收盤後過一段時間自動結束
-        if !Portfolio.isMarketHours() && s.when.contains("收盤") && Self.afterClose() {
+        // 只在「盤中就開著、今天收盤了」時自動結束；收盤後或假日才開的，保留到使用者自己關
+        if !Portfolio.isMarketHours() && s.d == Portfolio.taipeiDay() && Self.afterClose() && Self.startedBeforeClose() {
             Task { await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(60 * 60))) }
             running = false
+            endedDay = Portfolio.taipeiDay()
         }
     }
 
     func stop() {
+        wanted = false
         for a in Activity<JiuCaiLiveAttributes>.activities {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
         running = false
+    }
+
+    private static func startedBeforeClose() -> Bool {
+        guard let t = UserDefaults.standard.object(forKey: "liveStartedAt") as? Date else { return true }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        guard let close = cal.date(bySettingHour: 13, minute: 30, second: 0, of: Date()) else { return true }
+        return t < close
     }
 
     private static func afterClose() -> Bool {
