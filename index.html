@@ -2383,7 +2383,8 @@ function nativeShare(file) {
   });
 }
 let NATIVE_LIVE = false;
-window.onNativeLive = on => { NATIVE_LIVE = !!on; if (pageCur === 'watch') loadWatch(); };
+let NATIVE_LIVE_INFO = '';
+window.onNativeLive = (on, info) => { NATIVE_LIVE = !!on; NATIVE_LIVE_INFO = info || ''; if (pageCur === 'watch') loadWatch(); };
 if (NATIVE) document.addEventListener('visibilitychange', () => { if (!document.hidden) nativeSync(); });
 
 // Apple Watch 捷徑：把持股（代號-股數-成本）放進報價中轉站的網址，捷徑抓這個網址就會回傳文字摘要
@@ -2412,7 +2413,7 @@ async function loadWatch() {
       '<span class="lbl">桌面小工具、Apple Watch App 和動態島會自動顯示下面這個帳戶的持股，買賣後會自動更新。</span>' +
       (multi() ? '<select id="wt-nacct"><option value="*"' + (na === '*' ? ' selected' : '') + '>全部帳戶</option>' + ACCTS.map(a => '<option value="' + esc(a.id) + '"' + (a.id === na ? ' selected' : '') + '>' + esc(a.name) + '</option>').join('') + '</select>' : '') +
       '<button class="' + (NATIVE_LIVE ? 'ghost' : 'primary') + '" id="wt-live">' + (NATIVE_LIVE ? '關閉即時動態' : '開啟即時動態（鎖定畫面・動態島）') + '</button>' +
-      '<span class="note">全天候顯示，直到你按關閉。App 開著時盤中每 5 秒更新，在背景時 iOS 會偶爾更新；iOS 限制一次最多顯示 8 小時，打開 App 就會自動續上。動態島要在 App 不在前景時才看得到。</span></div>');
+      (NATIVE_LIVE_INFO ? '<span class="note">狀態：' + esc(NATIVE_LIVE_INFO) + '</span>' : '') + '<span class="note">全天候顯示，直到你按關閉。App 開著時盤中每 5 秒更新，在背景時 iOS 會偶爾更新；iOS 限制一次最多顯示 8 小時，打開 App 就會自動續上。動態島要在 App 不在前景時才看得到。</span></div>');
     if ($('#wt-nacct')) $('#wt-nacct').onchange = e => { lsSet('zqNativeAcct', e.target.value); nativeLast = null; nativeSync(true); toast('小工具和手錶會改顯示這個帳戶'); };
     $('#wt-live').onclick = () => { nativeLast = null; nativeSync(true); nativePost({type: 'live', on: !NATIVE_LIVE}); };
   }
