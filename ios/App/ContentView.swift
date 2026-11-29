@@ -86,7 +86,15 @@ struct WebAppView: UIViewRepresentable {
                     notifyLive()
                 }
             case "liveStyle":
+                UserDefaults.standard.set(m["watch"] as? String, forKey: "liveWatch")
                 LiveManager.shared.setStyle(island: m["island"] as? String, lock: m["lock"] as? String)
+            case "watch":
+                // 各帳戶持股（手錶上可以切換）、觸覺提醒門檻
+                var e: [String: Any] = [:]
+                if let a = m["accts"] as? [[String: Any]] { e["accts"] = a.map { ["id": $0["id"] as? String ?? "", "name": $0["name"] as? String ?? "", "h": $0["h"] as? String ?? ""] } }
+                e["sel"] = m["sel"] as? String ?? "*"
+                e["alert"] = m["alert"] as? Double ?? 0
+                WatchLink.shared.setExtra(e)
             case "auth":
                 if let s = m["url"] as? String, let u = URL(string: s) { signIn(u) }
             case "token":

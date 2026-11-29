@@ -101,11 +101,12 @@ final class LiveManager: ObservableObject {
     // 版面（App 設定裡挑），改了馬上套用到目前的即時動態
     func setStyle(island: String?, lock: String?) {
         let d = UserDefaults.standard
-        if d.string(forKey: "liveIsland") == island && d.string(forKey: "liveLock") == lock { return }
+        let watch = d.string(forKey: "liveWatch")
+        if d.string(forKey: "liveIsland") == island && d.string(forKey: "liveLock") == lock && activity?.content.state.watch == watch { return }
         d.set(island, forKey: "liveIsland"); d.set(lock, forKey: "liveLock")
         if let a = activity {
             var st = a.content.state
-            st.island = island; st.lock = lock
+            st.island = island; st.lock = lock; st.watch = watch
             Task { await a.update(ActivityContent(state: st, staleDate: nil)) }
         }
     }

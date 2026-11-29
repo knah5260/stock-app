@@ -5,6 +5,8 @@ import WatchConnectivity
 final class WatchLink: NSObject, WCSessionDelegate {
     static let shared = WatchLink()
     private var pending: String?
+    // 給手錶的其他設定：各帳戶持股、觸覺提醒門檻（手機上的 App 設定裡調）
+    var extra: [String: Any] = [:]
 
     func start() {
         guard WCSession.isSupported() else { return }
@@ -17,7 +19,14 @@ final class WatchLink: NSObject, WCSessionDelegate {
         let s = WCSession.default
         guard s.activationState == .activated else { pending = h; return }
         guard s.isPaired, s.isWatchAppInstalled else { return }
-        try? s.updateApplicationContext(["h": h, "at": Date().timeIntervalSince1970])
+        var ctx = extra
+        ctx["h"] = h; ctx["at"] = Date().timeIntervalSince1970
+        try? s.updateApplicationContext(ctx)
+    }
+
+    func setExtra(_ e: [String: Any]) {
+        extra = e
+        send(Portfolio.holdings)
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
@@ -28,6 +37,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     // 手錶要資料時（例如剛安裝），把目前的持股傳過去
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
-        replyHandler(["h": Portfolio.holdings])
+        var ctx = extra
+        ctx["h"] = Portfolio.holdings
+        replyHandler(ctx)
     }
 }
