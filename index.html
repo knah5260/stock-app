@@ -2352,10 +2352,12 @@ function nativeSync(now) {
       let h = holdStr(hh);
       // 今日損益的基準（= 市值 − 今日損益，含今天才買的股票用買進價計算），讓 App 算出和網頁一樣的今日損益
       if (h && o && !o.empty && o.mv && o.todayPl !== null && o.todayPl !== undefined && o.asOf) h += '_@' + Math.round(o.mv - o.todayPl) + '-' + String(o.asOf).replace(/-/g, '');
+      nativeStyle(); nativeWatch();
       if (h === nativeLast) return;
       nativeLast = h;
       nativePost({type: 'holdings', h: h, acct: a === '*' ? '全部帳戶' : acctName(a)});
       nativeStyle();
+      nativeWatch();
     } catch (e) {}
   }, now ? 0 : 1500);
 }
@@ -2376,9 +2378,31 @@ if (NATIVE) document.addEventListener('visibilitychange', () => { if (!document.
 // iPhone App 設定（只在 App 裡顯示）：即時動態、動態島樣式、同步的帳戶
 const LIVE_ISLANDS = [['day', '今日損益'], ['pct', '今日損益＋漲跌幅'], ['mv', '市值＋今日損益'], ['top', '最大持股的漲跌']];
 const LIVE_LOCKS = [['std', '標準'], ['big', '大字今日損益'], ['list', '持股清單'], ['line', '一行精簡']];
+const LIVE_WATCH = [['day', '大字今日損益'], ['mv', '市值＋今日損益'], ['top', '前兩大持股']];
+const WATCH_ALERT = [['0', '關閉'], ['1', '±1%'], ['2', '±2%'], ['3', '±3%'], ['5', '±5%'], ['7', '±7%']];
+const liveWatch = () => lsGet('zqLiveWatch') || 'day';
+const watchAlert = () => lsGet('zqWatchAlert') || '0';
 const liveIsland = () => lsGet('zqLiveIsland') || 'day';
 const liveLock = () => lsGet('zqLiveLock') || 'std';
-const nativeStyle = () => nativePost({type: 'liveStyle', island: liveIsland(), lock: liveLock()});
+const nativeStyle = () => nativePost({type: 'liveStyle', island: liveIsland(), lock: liveLock(), watch: liveWatch()});
+// 手錶：各帳戶的持股（手錶上可以切換）和觸覺提醒門檻
+let watchLast = null;
+async function nativeWatch() {
+  try {
+    const list = multi() ? [{id: '*', name: '全部帳戶'}].concat(ACCTS.map(a => ({id: a.id, name: a.name}))) : [{id: ACCT, name: acctName(ACCT)}];
+    const out = await Promise.all(list.map(async a => {
+      const [hh, o] = await Promise.all([callIn(a.id, 'appHoldings'), callIn(a.id, 'appOverview', ovRange.from, ovRange.to).catch(() => null)]);
+      let h = holdStr(hh);
+      if (h && o && !o.empty && o.mv && o.todayPl !== null && o.todayPl !== undefined && o.asOf) h += '_@' + Math.round(o.mv - o.todayPl) + '-' + String(o.asOf).replace(/-/g, '');
+      return {id: a.id, name: a.name, h: h};
+    }));
+    const m = {type: 'watch', accts: out, sel: nativeAcct() === '*' && !multi() ? ACCT : nativeAcct(), alert: +watchAlert()};
+    const k = JSON.stringify(m);
+    if (k === watchLast) return;
+    watchLast = k;
+    nativePost(m);
+  } catch (e) {}
+}
 // 樣式預覽用的範例數字
 function liveMock() {
   const up = v => v >= 0 ? 'var(--up)' : 'var(--dn)';
@@ -2414,12 +2438,17 @@ function loadNativeSet() {
     '<label class="srow selrow"><span style="flex-shrink:0">動態島顯示</span><select id="nv-island">' + opt(LIVE_ISLANDS, liveIsland()) + '</select></label>' +
     '<label class="srow selrow"><span style="flex-shrink:0">鎖定畫面版面</span><select id="nv-lock">' + opt(LIVE_LOCKS, liveLock()) + '</select></label>' +
     '<div style="padding:12px 0">' + liveMock() + '</div>' +
+    '<label class="srow selrow"><span style="flex-shrink:0">手錶即時動態版面</span><select id="nv-watch">' + opt(LIVE_WATCH, liveWatch()) + '</select></label>' +
+    '<label class="srow selrow"><span style="flex-shrink:0">手錶觸覺提醒</span><select id="nv-alert">' + opt(WATCH_ALERT, watchAlert()) + '</select></label>' +
     (NATIVE_LIVE_INFO ? '<div class="note" style="padding-bottom:8px">狀態：' + esc(NATIVE_LIVE_INFO) + '</div>' : '') +
     '<div class="note" style="padding-bottom:12px">桌面小工具、Apple Watch App 和即時動態都顯示這個帳戶的持股，買賣後自動更新。即時動態會一直顯示到你關掉；iOS 限制一次最多 8 小時，打開 App 就會自動續上。動態島要在韭菜紀錄不在前景時才看得到。</div>';
   $('#nv-live').onchange = e => { nativeLast = null; nativeSync(true); nativeStyle(); nativePost({type: 'live', on: e.target.checked}); };
   if ($('#nv-acct')) $('#nv-acct').onchange = e => { lsSet('zqNativeAcct', e.target.value); nativeLast = null; nativeSync(true); toast('小工具、手錶和即時動態會改顯示這個帳戶'); };
   $('#nv-island').onchange = e => { lsSet('zqLiveIsland', e.target.value); nativeStyle(); loadNativeSet(); };
   $('#nv-lock').onchange = e => { lsSet('zqLiveLock', e.target.value); nativeStyle(); loadNativeSet(); };
+  $('#nv-watch').onchange = e => { lsSet('zqLiveWatch', e.target.value); nativeStyle(); toast('手錶上的即時動態會改用這個版面'); };
+  $('#nv-alert').onchange = e => { lsSet('zqWatchAlert', e.target.value); nativeWatch(); toast(e.target.value === '0' ? '已關閉手錶觸覺提醒' : '手錶 App 開著時，單檔漲跌超過 ' + e.target.value + '% 會輕震一下'); };
+  if ($('#nv-acct')) $('#nv-acct').addEventListener('change', () => nativeWatch());
 }
 
 // 問題回報檔：版本、裝置、原始紀錄、計算結果、最近的錯誤訊息（JSON）
