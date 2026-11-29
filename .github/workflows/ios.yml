@@ -1,0 +1,30 @@
+name: iOS App 編譯檢查
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 版本
+        run: |
+          ls /Applications | grep -i xcode || true
+          X=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
+      - name: 產生 Xcode 專案
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: 編譯（模擬器，不簽署）
+        run: |
+          cd ios
+          xcodebuild -project JiuCai.xcodeproj -scheme JiuCai -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" | head -80
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: 把產生好的 Xcode 專案存回 repo
+        if: success()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add ios/JiuCai.xcodeproj ios/App/Info.plist ios/Widget/Info.plist ios/Watch/Info.plist
+          git diff --cached --quiet || (git commit -m "產生 Xcode 專案 [skip ci]" && git push)
