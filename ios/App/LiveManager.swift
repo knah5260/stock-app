@@ -10,8 +10,9 @@ final class LiveManager: ObservableObject {
     nonisolated static let refreshTask = "com.wuhank.jiucai.refresh"
     @Published private(set) var running = false
 
+    // 只算還在顯示中的；已結束（.ended）的即時動態仍會留在清單裡一段時間，不能拿來更新
     private var activity: Activity<JiuCaiLiveAttributes>? {
-        Activity<JiuCaiLiveAttributes>.activities.first
+        Activity<JiuCaiLiveAttributes>.activities.first { $0.activityState == .active || $0.activityState == .stale }
     }
 
     init() { running = activity != nil }
@@ -23,25 +24,33 @@ final class LiveManager: ObservableObject {
         get { UserDefaults.standard.bool(forKey: "liveWanted") }
         set { UserDefaults.standard.set(newValue, forKey: "liveWanted") }
     }
-    private var endedDay: String {
-        get { UserDefaults.standard.string(forKey: "liveEndedDay") ?? "" }
-        set { UserDefaults.standard.set(newValue, forKey: "liveEndedDay") }
-    }
 
+    // 全天候顯示：使用者開了就一直顯示，直到自己關掉。
+    // iOS 規定一個即時動態最多顯示 8 小時，所以打開 App 時若已開超過 6 小時就換一個新的，重新計時。
     func restoreIfNeeded(_ s: Summary) {
-        guard wanted, activity == nil, endedDay != Portfolio.taipeiDay() || Portfolio.isMarketHours() else { return }
-        start(with: s)
+        guard wanted else { return }
+        let t = UserDefaults.standard.object(forKey: "liveStartedAt") as? Date ?? .distantPast
+        if activity == nil {
+            start(with: s)
+        } else if Date().timeIntervalSince(t) > 6 * 3600 {
+            for a in Activity<JiuCaiLiveAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
+            UserDefaults.standard.set(Date(), forKey: "liveStartedAt")
+            let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: nil)
+            running = (try? Activity.request(attributes: JiuCaiLiveAttributes(), content: content, pushType: nil)) != nil
+        }
     }
 
     func start(with s: Summary) {
         guard enabled else { return }
         wanted = true
         if activity == nil { UserDefaults.standard.set(Date(), forKey: "liveStartedAt") }
-        let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: Date().addingTimeInterval(30 * 60))
+        let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: nil)
         if let a = activity {
             Task { await a.update(content) }
             running = true
         } else {
+            // 清掉已結束但還留在鎖定畫面的舊即時動態
+            for a in Activity<JiuCaiLiveAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
             running = (try? Activity.request(attributes: JiuCaiLiveAttributes(), content: content, pushType: nil)) != nil
         }
         scheduleBackground()
@@ -49,15 +58,8 @@ final class LiveManager: ObservableObject {
 
     func update(with s: Summary) {
         guard let a = activity else { running = false; return }
-        let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: Date().addingTimeInterval(30 * 60))
+        let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: nil)
         Task { await a.update(content) }
-        // 收盤後過一段時間自動結束
-        // 只在「盤中就開著、今天收盤了」時自動結束；收盤後或假日才開的，保留到使用者自己關
-        if !Portfolio.isMarketHours() && s.d == Portfolio.taipeiDay() && Self.afterClose() && Self.startedBeforeClose() {
-            Task { await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(60 * 60))) }
-            running = false
-            endedDay = Portfolio.taipeiDay()
-        }
     }
 
     func stop() {
@@ -66,21 +68,6 @@ final class LiveManager: ObservableObject {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
         running = false
-    }
-
-    private static func startedBeforeClose() -> Bool {
-        guard let t = UserDefaults.standard.object(forKey: "liveStartedAt") as? Date else { return true }
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "Asia/Taipei")!
-        guard let close = cal.date(bySettingHour: 13, minute: 30, second: 0, of: Date()) else { return true }
-        return t < close
-    }
-
-    private static func afterClose() -> Bool {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "Asia/Taipei")!
-        let d = Date()
-        return cal.component(.hour, from: d) * 60 + cal.component(.minute, from: d) >= 14 * 60 + 30
     }
 
     // 背景更新（iOS 決定時間，通常 15 分鐘以上一次）
