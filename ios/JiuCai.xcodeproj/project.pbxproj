@@ -8,12 +8,15 @@
 
 /* Begin PBXBuildFile section */
 		023A559D5C0E54FE0E99DF0A /* Colors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 226BD26DD60F802670454691 /* Colors.swift */; };
+		0339507599DEA1E5EF4D91B4 /* LiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48415885A82B669BEC302AD1 /* LiveAttributes.swift */; };
 		0451363DE781281A68B5BE36 /* Portfolio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44F5A0A4B6C09A4B4337BFBC /* Portfolio.swift */; };
+		0612F415A7D491BEA9A50BF6 /* Portfolio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44F5A0A4B6C09A4B4337BFBC /* Portfolio.swift */; };
 		198F2AC576BAFF017B70C842 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8077C406854B266AC7B810D5 /* ContentView.swift */; };
 		205BEDA293B71C903362A828 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B079F812A9148CD33066A7D5 /* Assets.xcassets */; };
 		2222A1B0A9AE3AE1A9E5D7CC /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4DFA2F328CD0C1C38FBA602 /* WatchApp.swift */; };
 		291E5EEE1BD8F0F4430A9175 /* JiuCaiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 997E0650A3CEF1F0D14D5E95 /* JiuCaiApp.swift */; };
 		2B96B399BFDE522FEE7FC1D6 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = E88D4978E83C345698E15F21 /* WatchLink.swift */; };
+		2CED19B3311997D4962537B7 /* Colors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 226BD26DD60F802670454691 /* Colors.swift */; };
 		35EFA0A2615153B87B65C111 /* Colors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 226BD26DD60F802670454691 /* Colors.swift */; };
 		366246A9B64BEBD7D9B68101 /* Colors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 226BD26DD60F802670454691 /* Colors.swift */; };
 		36B4B4FD2CAFE21CB7943726 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9085B2A219941A598D9EFE88 /* Assets.xcassets */; };
@@ -23,10 +26,12 @@
 		8FD3426180076B8490EAB36B /* WatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E760AF1501E60E1A6FF2172 /* WatchView.swift */; };
 		951A465CDCF7E7671A469883 /* JiuCaiWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 247A300548E6FFA31C530C11 /* JiuCaiWidget.swift */; };
 		9C0B52F92194AD8A250E2AB0 /* Portfolio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44F5A0A4B6C09A4B4337BFBC /* Portfolio.swift */; };
+		B6B58B042BD76E898E75891F /* JiuCaiWatchWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D73A3F39CA2AD2D5C95E41A /* JiuCaiWatchWidget.swift */; };
 		BDC30FE3FE900E358198DC2E /* LiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48415885A82B669BEC302AD1 /* LiveAttributes.swift */; };
 		C546C9A4914F24128251143B /* JiuCaiWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3B18AB380244C170829E0B84 /* JiuCaiWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D023A593270B171E44F8641F /* JiuCaiWatch.app in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 955773EFB9CB2FFC07DAA360 /* JiuCaiWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E12425604E1D5598F9B7A670 /* LiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48415885A82B669BEC302AD1 /* LiveAttributes.swift */; };
+		F0A4AA43F7886AE7FD19DC4A /* JiuCaiWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C8EE31C769D8A800E51B08CE /* JiuCaiWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -36,6 +41,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = AA27B266B9A01AA8A76F4866;
 			remoteInfo = JiuCaiWidget;
+		};
+		6D1E84E4DC643D6F331636F0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8AFFF306DB2F7461A371097C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A51C28C8906D87B28C43CF04;
+			remoteInfo = JiuCaiWatchWidget;
 		};
 		6D5F43527645F4948464533A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -47,6 +59,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		220CB4660F46BB568727EC7D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F0A4AA43F7886AE7FD19DC4A /* JiuCaiWatchWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		35CD31B3C32BFC7EA4524011 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -77,6 +100,7 @@
 		295A8D80174BAF771BC9BCAA /* JiuCai.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JiuCai.entitlements; sourceTree = "<group>"; };
 		37B662CECE5C798A3277CFBA /* LiveManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveManager.swift; sourceTree = "<group>"; };
 		3B18AB380244C170829E0B84 /* JiuCaiWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = JiuCaiWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D73A3F39CA2AD2D5C95E41A /* JiuCaiWatchWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiuCaiWatchWidget.swift; sourceTree = "<group>"; };
 		44F5A0A4B6C09A4B4337BFBC /* Portfolio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Portfolio.swift; sourceTree = "<group>"; };
 		459647281B5C240C6EA2CFA5 /* JiuCaiWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JiuCaiWidget.entitlements; sourceTree = "<group>"; };
 		48415885A82B669BEC302AD1 /* LiveAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveAttributes.swift; sourceTree = "<group>"; };
@@ -90,7 +114,10 @@
 		B4DFA2F328CD0C1C38FBA602 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
 		BCA50006914EEBA561FFC8C8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BFEA2E42EB493B23424831C7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C8EE31C769D8A800E51B08CE /* JiuCaiWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = JiuCaiWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CB04950F4E534526D14E2F9A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E88D4978E83C345698E15F21 /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
+		EF5CE4530DC71785B8794DA8 /* JiuCaiWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JiuCaiWatch.entitlements; sourceTree = "<group>"; };
 		F8B9405080C4343E73FE43A5 /* JiuCai.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = JiuCai.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -100,6 +127,7 @@
 			children = (
 				F8B9405080C4343E73FE43A5 /* JiuCai.app */,
 				955773EFB9CB2FFC07DAA360 /* JiuCaiWatch.app */,
+				C8EE31C769D8A800E51B08CE /* JiuCaiWatchWidget.appex */,
 				3B18AB380244C170829E0B84 /* JiuCaiWidget.appex */,
 			);
 			name = Products;
@@ -145,6 +173,7 @@
 				85357B0CB70FC441C18BBD4B /* App */,
 				78E5DF1A49D2C01114F99744 /* Shared */,
 				DBEFF006223EBF431260DB0F /* Watch */,
+				DCF907B2F06737D26F69F78A /* WatchWidget */,
 				AAD8BA54A94479C426914F15 /* Widget */,
 				4314AA356B4D75E05F7B69E2 /* Products */,
 			);
@@ -155,10 +184,20 @@
 			children = (
 				B079F812A9148CD33066A7D5 /* Assets.xcassets */,
 				BCA50006914EEBA561FFC8C8 /* Info.plist */,
+				EF5CE4530DC71785B8794DA8 /* JiuCaiWatch.entitlements */,
 				B4DFA2F328CD0C1C38FBA602 /* WatchApp.swift */,
 				9E760AF1501E60E1A6FF2172 /* WatchView.swift */,
 			);
 			path = Watch;
+			sourceTree = "<group>";
+		};
+		DCF907B2F06737D26F69F78A /* WatchWidget */ = {
+			isa = PBXGroup;
+			children = (
+				CB04950F4E534526D14E2F9A /* Info.plist */,
+				3D73A3F39CA2AD2D5C95E41A /* JiuCaiWatchWidget.swift */,
+			);
+			path = WatchWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -170,10 +209,12 @@
 			buildPhases = (
 				8994AA89486F6E55DB15C516 /* Sources */,
 				751CCF2754D169BBA72D4264 /* Resources */,
+				220CB4660F46BB568727EC7D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				6FE4FE6497C09D5EA0F3B2EF /* PBXTargetDependency */,
 			);
 			name = JiuCaiWatch;
 			packageProductDependencies = (
@@ -203,6 +244,23 @@
 			productName = JiuCai;
 			productReference = F8B9405080C4343E73FE43A5 /* JiuCai.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A51C28C8906D87B28C43CF04 /* JiuCaiWatchWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BCDE998EED68CE0CF6CBF921 /* Build configuration list for PBXNativeTarget "JiuCaiWatchWidget" */;
+			buildPhases = (
+				D1F3FB19A1D4A39B9872C6BB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = JiuCaiWatchWidget;
+			packageProductDependencies = (
+			);
+			productName = JiuCaiWatchWidget;
+			productReference = C8EE31C769D8A800E51B08CE /* JiuCaiWatchWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		AA27B266B9A01AA8A76F4866 /* JiuCaiWidget */ = {
 			isa = PBXNativeTarget;
@@ -238,6 +296,10 @@
 						DevelopmentTeam = WU9PB6ADV5;
 						ProvisioningStyle = Automatic;
 					};
+					A51C28C8906D87B28C43CF04 = {
+						DevelopmentTeam = WU9PB6ADV5;
+						ProvisioningStyle = Automatic;
+					};
 					AA27B266B9A01AA8A76F4866 = {
 						DevelopmentTeam = WU9PB6ADV5;
 						ProvisioningStyle = Automatic;
@@ -261,6 +323,7 @@
 				4358A5B1423DD8CC760D9A0E /* JiuCai */,
 				AA27B266B9A01AA8A76F4866 /* JiuCaiWidget */,
 				31C20E37217B3A9CAE0B1B8C /* JiuCaiWatch */,
+				A51C28C8906D87B28C43CF04 /* JiuCaiWatchWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -308,6 +371,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1F3FB19A1D4A39B9872C6BB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2CED19B3311997D4962537B7 /* Colors.swift in Sources */,
+				B6B58B042BD76E898E75891F /* JiuCaiWatchWidget.swift in Sources */,
+				0339507599DEA1E5EF4D91B4 /* LiveAttributes.swift in Sources */,
+				0612F415A7D491BEA9A50BF6 /* Portfolio.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E5C358A18E1125A213472CA7 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -329,6 +403,11 @@
 			isa = PBXTargetDependency;
 			target = 31C20E37217B3A9CAE0B1B8C /* JiuCaiWatch */;
 			targetProxy = 6D5F43527645F4948464533A /* PBXContainerItemProxy */;
+		};
+		6FE4FE6497C09D5EA0F3B2EF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A51C28C8906D87B28C43CF04 /* JiuCaiWatchWidget */;
+			targetProxy = 6D1E84E4DC643D6F331636F0 /* PBXContainerItemProxy */;
 		};
 		C4E0139808FA112B7180D555 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -359,6 +438,42 @@
 				PRODUCT_NAME = JiuCai;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		50472CADE80D6DA606ECF22D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Watch/JiuCaiWatch.entitlements;
+				INFOPLIST_FILE = WatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wuhank.jiucai.watchkitapp.widget;
+				PRODUCT_NAME = JiuCaiWatchWidget;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		601CAF0EB11EE62D7838B318 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Watch/JiuCaiWatch.entitlements;
+				INFOPLIST_FILE = WatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wuhank.jiucai.watchkitapp.widget;
+				PRODUCT_NAME = JiuCaiWatchWidget;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
 			};
 			name = Release;
 		};
@@ -410,7 +525,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -467,6 +582,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Watch/JiuCaiWatch.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Watch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "韭菜紀錄";
@@ -551,7 +667,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -568,6 +684,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Watch/JiuCaiWatch.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Watch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "韭菜紀錄";
@@ -607,6 +724,15 @@
 			buildConfigurations = (
 				933DDE252384D7910CFA8F2A /* Debug */,
 				05FBFD1D7E59EE3FDD5EE4FF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BCDE998EED68CE0CF6CBF921 /* Build configuration list for PBXNativeTarget "JiuCaiWatchWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				50472CADE80D6DA606ECF22D /* Debug */,
+				601CAF0EB11EE62D7838B318 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
