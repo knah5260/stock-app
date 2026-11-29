@@ -63,16 +63,38 @@
   }
   function tokenOk() { const t = getTok(); return !!(t && t.exp > Date.now()); }
   function signedIn() { return !!getTok(); }
-  async function ensureTok() {
+  // iPhone App：通行證過期時請 App 用鑰匙圈裡的長期權杖換新的，不用重新登入、也不用重新載入頁面
+  const isNative = () => !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jiucai);
+  let nativeWait = null;
+  function nativeRefresh() {
+    if (nativeWait) return nativeWait;
+    nativeWait = new Promise(res => {
+      const done = r => { window.zqNativeTok = null; nativeWait = null; clearTimeout(tm); res(r); };
+      const tm = setTimeout(() => done({error: 'timeout'}), 20000);
+      window.zqNativeTok = done;
+      window.webkit.messageHandlers.jiucai.postMessage({type: 'token'});
+    });
+    return nativeWait;
+  }
+  async function ensureTok(force) {
     const t = getTok();
-    if (t && t.exp > Date.now()) return t.t;
+    if (!force && t && t.exp > Date.now()) return t.t;
     if (!t) err('請先登入 Google');
+    if (isNative()) {
+      const r = await nativeRefresh();
+      if (r && r.t) {
+        LS.set(TK, JSON.stringify({t: r.t, exp: Date.now() + (+r.e || 3600) * 1000 - 60e3, email: t.email || ''}));
+        return r.t;
+      }
+      if (window.zqLog) zqLog('nativeTok', r && r.error);
+    }
     return signIn({silent: true, back: 'resume'});
   }
   function signOut() {
     const t = getTok();
     if (t && t.t) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t.t), {method: 'POST'}).catch(() => {});
     LS.set(TK, null); LS.set(FK, null); LS.set('zqGMe', null); DB = null; FILE = null;
+    if (isNative()) window.webkit.messageHandlers.jiucai.postMessage({type: 'signout'});
   }
 
   async function gapi(url, opt) {
@@ -81,7 +103,11 @@
     const r = await fetch(url, {method: opt.method || 'GET', headers: Object.assign({Authorization: 'Bearer ' + tok}, opt.body ? {'Content-Type': 'application/json'} : {}),
       body: opt.body ? JSON.stringify(opt.body) : undefined});
     if (!r.ok && window.zqLog) zqLog('gapi', r.status + ' ' + url.split('?')[0].slice(-60));
-    if (r.status === 401) { const t = getTok(); if (t) { t.exp = 0; LS.set(TK, JSON.stringify(t)); } return signIn({silent: true, back: 'resume'}); }
+    if (r.status === 401) {
+      const t = getTok(); if (t) { t.exp = 0; LS.set(TK, JSON.stringify(t)); }
+      if (isNative() && !opt.retried) { await ensureTok(true); return gapi(url, Object.assign({}, opt, {retried: true})); }
+      return signIn({silent: true, back: 'resume'});
+    }
     if (r.status === 204) return null;
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
