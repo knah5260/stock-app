@@ -1,0 +1,31 @@
+#if os(iOS)
+import ActivityKit
+import Foundation
+
+// 即時動態／動態島的資料
+struct JiuCaiLiveAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var mv: Double
+        var day: Double
+        var dayR: Double
+        var pl: Double
+        var plR: Double
+        var when: String
+        var top: [Row]      // 市值最大的幾檔
+    }
+    struct Row: Codable, Hashable {
+        var n: String
+        var p: Double
+        var r: Double
+    }
+    var title: String = "韭菜紀錄"
+}
+
+extension JiuCaiLiveAttributes.ContentState {
+    init(_ s: Summary) {
+        self.init(mv: s.mv, day: s.day, dayR: s.dayR, pl: s.pl, plR: s.plR,
+                  when: s.live ? "盤中 " + String(s.t.prefix(5)) : s.when,
+                  top: s.items.prefix(3).map { .init(n: $0.n, p: $0.p, r: $0.r) })
+    }
+}
+#endif
