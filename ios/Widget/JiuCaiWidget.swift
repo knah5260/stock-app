@@ -120,6 +120,12 @@ struct JiuCaiWidget: Widget {
 }
 
 // ---------- 即時動態（鎖定畫面）與動態島 ----------
+// 版面在 App 設定裡挑：動態島 island（day／pct／mv／top）、鎖定畫面 lock（std／big／list／line）
+// 數字變動時用 numericText 讓數字滾動
+private extension Text {
+    func roll(_ v: Double) -> some View { self.monospacedDigit().contentTransition(.numericText(value: v)) }
+}
+
 struct JiuCaiLive: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: JiuCaiLiveAttributes.self) { ctx in
@@ -128,44 +134,112 @@ struct JiuCaiLive: Widget {
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
             let s = ctx.state
+            let lock = s.lock ?? "std"
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("持股市值").font(.caption2).foregroundStyle(.secondary)
-                        Text(Fmt.int(s.mv)).font(.title3.bold()).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
+                    if lock != "big" {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("持股市值").font(.caption2).foregroundStyle(.secondary)
+                            Text(Fmt.int(s.mv)).font(.title3.bold()).roll(s.mv).minimumScaleFactor(0.6).lineLimit(1)
+                        }
+                        .padding(.leading, 10).padding(.top, 8)   // 避開動態島的圓角
                     }
-                    .padding(.leading, 10).padding(.top, 8)   // 避開動態島的圓角
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("今日").font(.caption2).foregroundStyle(.secondary)
-                        Text(Fmt.signed(s.day)).font(.title3.bold()).monospacedDigit().foregroundStyle(Color.trend(s.day)).minimumScaleFactor(0.6).lineLimit(1)
+                    if lock != "big" {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("今日損益").font(.caption2).foregroundStyle(.secondary)
+                            Text(Fmt.signed(s.day)).font(.title3.bold()).roll(s.day).foregroundStyle(Color.trend(s.day)).minimumScaleFactor(0.6).lineLimit(1)
+                        }
+                        .padding(.trailing, 10).padding(.top, 8)
                     }
-                    .padding(.trailing, 10).padding(.top, 8)
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    if lock == "big" {
+                        VStack(spacing: 0) {
+                            Text("今日損益").font(.caption2).foregroundStyle(.secondary)
+                            Text(Fmt.signed(s.day)).font(.system(size: 30, weight: .bold, design: .rounded)).roll(s.day).foregroundStyle(Color.trend(s.day))
+                            Text(Fmt.pct(s.dayR)).font(.caption).roll(s.dayR).foregroundStyle(Color.trend(s.day))
+                        }
+                        .padding(.top, 6)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 4) {
-                        HStack {
-                            Text("未實現 \(Fmt.signed(s.pl))（\(Fmt.pct(s.plR))）").font(.caption).monospacedDigit().foregroundStyle(Color.trend(s.pl))
-                            Spacer()
-                            Text(s.when).font(.caption2).foregroundStyle(.secondary)
-                        }
-                        HStack(spacing: 10) {
-                            ForEach(s.top, id: \.n) { r in
-                                Text("\(r.n) \(Fmt.pct(r.r))").font(.caption2).monospacedDigit().foregroundStyle(Color.trend(r.r)).lineLimit(1)
+                        switch lock {
+                        case "list":
+                            ForEach(s.top, id: \.n) { r in HoldRow(r: r) }
+                        case "big":
+                            HStack {
+                                Text("市值 \(Fmt.int(s.mv))").font(.caption).roll(s.mv)
+                                Spacer()
+                                Text("未實現 \(Fmt.signed(s.pl))").font(.caption).roll(s.pl).foregroundStyle(Color.trend(s.pl))
+                            }
+                        case "line":
+                            HStack {
+                                Text("未實現 \(Fmt.signed(s.pl))（\(Fmt.pct(s.plR))）").font(.caption).roll(s.pl).foregroundStyle(Color.trend(s.pl))
+                                Spacer()
+                                Text(s.when).font(.caption2).foregroundStyle(.secondary)
+                            }
+                        default:
+                            HStack {
+                                Text("未實現 \(Fmt.signed(s.pl))（\(Fmt.pct(s.plR))）").font(.caption).roll(s.pl).foregroundStyle(Color.trend(s.pl))
+                                Spacer()
+                                Text(s.when).font(.caption2).foregroundStyle(.secondary)
+                            }
+                            HStack(spacing: 10) {
+                                ForEach(s.top.prefix(3), id: \.n) { r in
+                                    Text("\(r.n) \(Fmt.pct(r.r))").font(.caption2).roll(r.r).foregroundStyle(Color.trend(r.r)).lineLimit(1)
+                                }
                             }
                         }
                     }
                     .padding(.horizontal, 10).padding(.bottom, 6)
                 }
             } compactLeading: {
-                Text(s.day >= 0 ? "▲" : "▼").foregroundStyle(Color.trend(s.day))
+                IslandSide(s: s, leading: true).padding(.leading, 2)
             } compactTrailing: {
-                Text(Fmt.wan(s.day)).monospacedDigit().foregroundStyle(Color.trend(s.day))
+                IslandSide(s: s, leading: false).padding(.trailing, 2)
             } minimal: {
-                Text(s.day >= 0 ? "▲" : "▼").foregroundStyle(Color.trend(s.day))
+                Text(Fmt.wan(s.day)).font(.caption2.bold()).roll(s.day).foregroundStyle(Color.trend(s.day)).minimumScaleFactor(0.5).lineLimit(1)
             }
             .widgetURL(URL(string: "jiucai://open"))
+            .keylineTint(Color.trend(s.day))
+        }
+    }
+}
+
+// 動態島收合時左右兩邊
+struct IslandSide: View {
+    let s: JiuCaiLiveAttributes.ContentState
+    let leading: Bool
+    var body: some View {
+        let c = Color.trend(s.day)
+        switch (s.island ?? "day", leading) {
+        case ("pct", true): Text(Fmt.signed(s.day)).roll(s.day).foregroundStyle(c)
+        case ("pct", false): Text(Fmt.pct(s.dayR)).roll(s.dayR).foregroundStyle(c)
+        case ("mv", true): Text(Fmt.wan(s.mv)).roll(s.mv).foregroundStyle(.white)
+        case ("top", true): Text(s.top.first?.n ?? "—").foregroundStyle(.white).lineLimit(1).frame(maxWidth: 110, alignment: .leading)
+        case ("top", false):
+            let r = s.top.first?.r ?? 0
+            Text(Fmt.pct(r)).roll(r).foregroundStyle(Color.trend(r))
+        case (_, true): Text("今日損益").foregroundStyle(c)
+        default: Text(Fmt.signed(s.day)).roll(s.day).foregroundStyle(c)
+        }
+    }
+}
+
+struct HoldRow: View {
+    let r: JiuCaiLiveAttributes.Row
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(r.n).font(.caption).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(Fmt.price(r.p)).font(.caption).roll(r.p)
+            Text(Fmt.pct(r.r)).font(.caption).roll(r.r).foregroundStyle(Color.trend(r.r)).frame(minWidth: 52, alignment: .trailing)
+            if let d = r.d {
+                Text(Fmt.signed(d)).font(.caption).roll(d).foregroundStyle(Color.trend(d)).frame(minWidth: 52, alignment: .trailing)
+            }
         }
     }
 }
@@ -173,18 +247,59 @@ struct JiuCaiLive: Widget {
 struct LockView: View {
     let s: JiuCaiLiveAttributes.ContentState
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("持股市值").font(.caption2).foregroundStyle(.secondary)
-                Text(Fmt.int(s.mv)).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
-                Text(s.when).font(.caption2).foregroundStyle(.secondary)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("今日 \(Fmt.signed(s.day))（\(Fmt.pct(s.dayR))）").font(.subheadline.bold()).monospacedDigit().foregroundStyle(Color.trend(s.day))
-                Text("未實現 \(Fmt.signed(s.pl))（\(Fmt.pct(s.plR))）").font(.caption).monospacedDigit().foregroundStyle(Color.trend(s.pl))
-                ForEach(s.top, id: \.n) { r in
-                    Text("\(r.n) \(Fmt.price(r.p)) \(Fmt.pct(r.r))").font(.caption2).monospacedDigit().foregroundStyle(Color.trend(r.r)).lineLimit(1)
+        Group {
+            switch s.lock ?? "std" {
+            case "big":
+                VStack(spacing: 2) {
+                    Text("今日損益").font(.caption2).foregroundStyle(.secondary)
+                    Text(Fmt.signed(s.day)).font(.system(size: 36, weight: .bold, design: .rounded)).roll(s.day).foregroundStyle(Color.trend(s.day))
+                    Text(Fmt.pct(s.dayR)).font(.subheadline).roll(s.dayR).foregroundStyle(Color.trend(s.day))
+                    HStack(spacing: 14) {
+                        Text("市值 \(Fmt.int(s.mv))").roll(s.mv)
+                        Text("未實現 \(Fmt.signed(s.pl))").roll(s.pl).foregroundStyle(Color.trend(s.pl))
+                    }
+                    .font(.caption)
+                    Text(s.when).font(.caption2).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+            case "list":
+                VStack(spacing: 5) {
+                    HStack {
+                        Text("今日損益").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(Fmt.signed(s.day))（\(Fmt.pct(s.dayR))）").font(.subheadline.bold()).roll(s.day).foregroundStyle(Color.trend(s.day))
+                    }
+                    ForEach(s.top, id: \.n) { r in HoldRow(r: r) }
+                    HStack {
+                        Text("市值 \(Fmt.int(s.mv))").roll(s.mv)
+                        Spacer()
+                        Text(s.when).foregroundStyle(.secondary)
+                    }
+                    .font(.caption2)
+                }
+            case "line":
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) { Text("市值").font(.caption2).foregroundStyle(.secondary); Text(Fmt.int(s.mv)).font(.subheadline.bold()).roll(s.mv) }
+                    Spacer()
+                    VStack(spacing: 1) { Text("今日損益").font(.caption2).foregroundStyle(.secondary); Text(Fmt.signed(s.day)).font(.subheadline.bold()).roll(s.day).foregroundStyle(Color.trend(s.day)) }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 1) { Text("未實現").font(.caption2).foregroundStyle(.secondary); Text(Fmt.signed(s.pl)).font(.subheadline.bold()).roll(s.pl).foregroundStyle(Color.trend(s.pl)) }
+                }
+            default:
+                HStack(alignment: .top, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("持股市值").font(.caption2).foregroundStyle(.secondary)
+                        Text(Fmt.int(s.mv)).font(.system(size: 24, weight: .bold, design: .rounded)).roll(s.mv)
+                        Text(s.when).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("今日損益 \(Fmt.signed(s.day))（\(Fmt.pct(s.dayR))）").font(.subheadline.bold()).roll(s.day).foregroundStyle(Color.trend(s.day))
+                        Text("未實現 \(Fmt.signed(s.pl))（\(Fmt.pct(s.plR))）").font(.caption).roll(s.pl).foregroundStyle(Color.trend(s.pl))
+                        ForEach(s.top.prefix(3), id: \.n) { r in
+                            Text("\(r.n) \(Fmt.price(r.p)) \(Fmt.pct(r.r))").font(.caption2).roll(r.r).foregroundStyle(Color.trend(r.r)).lineLimit(1)
+                        }
+                    }
                 }
             }
         }
@@ -192,3 +307,29 @@ struct LockView: View {
         .padding(14)
     }
 }
+
+// MARK: - Xcode 預覽（右邊的畫布）
+extension JiuCaiLiveAttributes.ContentState {
+    static func sample(_ island: String = "day", _ lock: String = "std") -> Self {
+        var s = JiuCaiLiveAttributes.ContentState(Sample.summary)
+        s.island = island; s.lock = lock
+        return s
+    }
+    static let sample = sample()
+}
+
+#Preview("小工具・小", as: .systemSmall) { JiuCaiWidget() } timeline: { Entry(date: .now, summary: Sample.summary, hasHoldings: true) }
+#Preview("小工具・中", as: .systemMedium) { JiuCaiWidget() } timeline: { Entry(date: .now, summary: Sample.summary, hasHoldings: true) }
+#Preview("鎖定畫面", as: .accessoryRectangular) { JiuCaiWidget() } timeline: { Entry(date: .now, summary: Sample.summary, hasHoldings: true) }
+#Preview("即時動態・鎖定畫面", as: .content, using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample }
+#Preview("動態島・展開", as: .dynamicIsland(.expanded), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample }
+#Preview("動態島・小", as: .dynamicIsland(.compact), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample }
+#Preview("動態島・最小", as: .dynamicIsland(.minimal), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample }
+#Preview("鎖定畫面・大字", as: .content, using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample("day", "big") }
+#Preview("鎖定畫面・清單", as: .content, using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample("day", "list") }
+#Preview("鎖定畫面・一行", as: .content, using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample("day", "line") }
+#Preview("動態島・四種收合", as: .dynamicIsland(.compact), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: {
+    JiuCaiLiveAttributes.ContentState.sample("day"); JiuCaiLiveAttributes.ContentState.sample("pct"); JiuCaiLiveAttributes.ContentState.sample("mv"); JiuCaiLiveAttributes.ContentState.sample("top")
+}
+#Preview("動態島・展開清單", as: .dynamicIsland(.expanded), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample("day", "list") }
+#Preview("動態島・展開大字", as: .dynamicIsland(.expanded), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample("day", "big") }
