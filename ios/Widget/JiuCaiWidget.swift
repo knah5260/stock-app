@@ -134,12 +134,14 @@ struct JiuCaiLive: Widget {
                         Text("持股市值").font(.caption2).foregroundStyle(.secondary)
                         Text(Fmt.int(s.mv)).font(.title3.bold()).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
                     }
+                    .padding(.leading, 10).padding(.top, 8)   // 避開動態島的圓角
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("今日").font(.caption2).foregroundStyle(.secondary)
                         Text(Fmt.signed(s.day)).font(.title3.bold()).monospacedDigit().foregroundStyle(Color.trend(s.day)).minimumScaleFactor(0.6).lineLimit(1)
                     }
+                    .padding(.trailing, 10).padding(.top, 8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 4) {
@@ -154,6 +156,7 @@ struct JiuCaiLive: Widget {
                             }
                         }
                     }
+                    .padding(.horizontal, 10).padding(.bottom, 6)
                 }
             } compactLeading: {
                 Text(s.day >= 0 ? "▲" : "▼").foregroundStyle(Color.trend(s.day))
