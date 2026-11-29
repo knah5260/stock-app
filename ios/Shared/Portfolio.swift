@@ -27,7 +27,8 @@ struct Summary: Codable, Equatable {
 }
 
 enum Portfolio {
-    static let group = "group.com.wuhank.jiucai"
+    // 用 SideStore／AltStore 安裝時，App Group 會被改名，新名字寫在 Info.plist 的 ALTAppGroups
+    static let group = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first ?? "group.com.wuhank.jiucai"
     static let quoteURL = "https://zq-quote.pages.dev/q"
     static let webApp = URL(string: "https://knah5260.github.io/stock-app/")!
 
