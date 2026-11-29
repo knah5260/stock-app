@@ -63,7 +63,13 @@ enum Portfolio {
 
     // 抓即時報價，在手機上算出市值、今日損益、未實現損益（算法和網頁版持股頁一樣）
     static func fetch(_ h: String = holdings) async throws -> Summary {
-        let hold: [(c: String, u: Double, cost: Double)] = h.split(separator: "_").compactMap { part in
+        // 「@基準-日期」：網頁算好的今日損益基準（市值 − 今日損益），同一個交易日內用它算今日損益，和網頁一致
+        var base: (v: Double, d: String)?
+        for part in h.split(separator: "_") where part.hasPrefix("@") {
+            let x = part.dropFirst().split(separator: "-").map(String.init)
+            if x.count == 2, let v = Double(x[0]) { base = (v, x[1]) }
+        }
+        let hold: [(c: String, u: Double, cost: Double)] = h.split(separator: "_").filter { !$0.hasPrefix("@") }.compactMap { part in
             let x = part.split(separator: "-").map(String.init)
             guard x.count >= 2, let u = Double(x[1]), u > 0 else { return nil }
             return (x[0].uppercased(), u, x.count > 2 ? (Double(x[2]) ?? 0) : 0)
@@ -90,6 +96,7 @@ enum Portfolio {
             items.append(.init(c: x.c, n: q.n ?? x.c, p: p, r: (q.y ?? 0) > 0 ? p / q.y! - 1 : 0, u: x.u, v: v, d: d, pl: ipl))
         }
         items.sort { $0.v > $1.v }
+        if let b = base, b.d == qs.d, b.v > 0 { day = mv - b.v; prev = b.v }
         let today = taipeiDay()
         let d = qs.d ?? "", t = qs.t ?? ""
         let live = d == today && t < "13:30:00" && isMarketHours()
