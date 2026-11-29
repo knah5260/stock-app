@@ -11,7 +11,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: WU9PB6ADV5
 targets:
   JiuCai:
     type: application
@@ -40,6 +40,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSSupportsLiveActivities: true
+        NSCameraUsageDescription: 拍攝券商對帳單來匯入交易紀錄
+        NSPhotoLibraryUsageDescription: 選擇券商對帳單截圖來匯入交易紀錄
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.wuhank.jiucai.refresh]
     dependencies:
