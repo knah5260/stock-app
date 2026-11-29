@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <title>韭菜紀錄</title>
-<script>(function(){var h=location.hash;if(/access_token=|error=/.test(h)&&/(^#|&)state=n\./.test(h))location.replace("jiucai://auth"+h);})();</script>
+<script>(function(){var h=location.hash,w=window.webkit;if(!(w&&w.messageHandlers&&w.messageHandlers.jiucai)&&/access_token=|error=/.test(h)&&/(^#|&)state=n\./.test(h))location.replace("jiucai://auth"+h);})();</script>
 <style>
 :root{--bg:#000000;--card:#171A20;--card2:#1F232B;--line:#262A32;--bd:#23272F;--tx:#F2F3F5;--mut:#A3A9B2;--dim:#6B717B;--acc:#F59A4A;--up:#FF6B6B;--dn:#4ADE95}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1002,6 +1002,7 @@ const WANT_LOGIN = /[?&]login=1\b/.test(location.search);
 let needLogin = false, loginMsg = '';
 // Google 登入回來：網址帶著登入結果
 const RED = (!DEMO && window.ZQ) ? ZQ.takeRedirect() : null;
+if (RED) diagLog('redirect', JSON.stringify(RED));
 // 還沒登入的人：直接看示範資料（引導模式會自動開啟）
 if (MODE === 'new' && !(RED && RED.ok) && !WANT_LOGIN && !(window.ZQ && ZQ.signedIn())) location.replace(location.pathname + '?demo=1');
 if (WANT_LOGIN && window.ZQ && ZQ.ready()) { history.replaceState(null, '', location.pathname); lsSet('zqMode', 'google'); ZQ.signIn({select: true}); }
@@ -1064,10 +1065,12 @@ async function rawCall(fn, args, acct) {
   }
   if (MODE === 'new') { await welcome(); return rawCall(fn, args, acct); }
   if (MODE === 'google') {
+    if (NATIVE && (needLogin || !ZQ.signedIn())) diagLog('login', 'need ' + needLogin + ' signed ' + ZQ.signedIn());
     if (needLogin) await loginSheet(loginMsg);
     if (!ZQ.signedIn()) await loginSheet();
     let r;
-    try { r = await ZQ.call(fn, args || [], acct === undefined ? ACCT : acct); } catch (e) { throw new Error(errMsg(e)); }
+    if (NATIVE) diagLog('call', fn);
+    try { r = await ZQ.call(fn, args || [], acct === undefined ? ACCT : acct); } catch (e) { diagLog('callErr', fn + ' ' + errMsg(e)); throw new Error(errMsg(e)); }
     return r === undefined ? r : JSON.parse(JSON.stringify(r));
   }
   throw new Error('請先登入');
@@ -1129,7 +1132,9 @@ let toastT;
 const divMode = () => { try { return localStorage.getItem('zqDivMode') === '1'; } catch (e) { return false; } };
 // 問題回報用：記住最近的錯誤和提示訊息
 const DIAG_LOG = [];
+const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jiucai);
 const diagLog = (k, m) => { DIAG_LOG.push([new Date().toISOString(), k, String(m).slice(0, 500)]); if (DIAG_LOG.length > 80) DIAG_LOG.shift(); };
+window.zqLog = diagLog;
 window.addEventListener('error', e => diagLog('error', (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
 window.addEventListener('unhandledrejection', e => diagLog('reject', errMsg(e.reason)));
 function toast(msg, ms) {
@@ -2326,6 +2331,11 @@ $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
       ['安全區 上／下', cs.paddingTop + ' ／ ' + cs.paddingBottom],
       ['devicePixelRatio', devicePixelRatio]
     ];
+    if (NATIVE) {
+      let tk = null; try { tk = JSON.parse(localStorage.getItem('zqGTok') || 'null'); } catch (e) {}
+      info.push(['iPhone App', '是'], ['模式', MODE], ['登入', tk ? (tk.exp > Date.now() ? '有效（剩 ' + Math.round((tk.exp - Date.now()) / 60000) + ' 分）' : '已過期') : '沒有']);
+      DIAG_LOG.slice(-12).forEach(x => info.push([x[0].slice(11, 19) + ' ' + x[1], x[2]]));
+    }
     p.remove();
     openSheet('<h2>問題回報</h2><span class="sub">App 算出來的數字怪怪的？按下面的按鈕匯出回報檔，傳給作者就能幫你查。檔案裡有你的交易紀錄和設定，但不含 Google 登入資訊。</span>' +
       '<button class="primary" id="sh-diag">匯出問題回報檔</button><div class="card est col" style="gap:8px">' +
@@ -2339,7 +2349,6 @@ $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 
 // ---------- iPhone App（原生殼）----------
 // 在原生 App 裡執行時，持股會自動送給 App，給桌面小工具、Apple Watch 和動態島使用
-const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jiucai);
 const nativePost = m => { try { window.webkit.messageHandlers.jiucai.postMessage(m); } catch (e) {} };
 const nativeAcct = () => lsGet('zqNativeAcct') || '*';
 function holdStr(h) {

@@ -43,6 +43,7 @@
     else if (opt.select) p.set('prompt', 'select_account consent');
     if (tok && tok.email) p.set('login_hint', tok.email);
     const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + p.toString();
+    if (window.zqLog) zqLog('signIn', JSON.stringify(opt) + (native ? ' native' : ''));
     if (native) window.webkit.messageHandlers.jiucai.postMessage({type: 'auth', url: url});
     else location.href = url;
     return new Promise(() => {});   // 頁面會離開
@@ -79,6 +80,7 @@
     const tok = await ensureTok();
     const r = await fetch(url, {method: opt.method || 'GET', headers: Object.assign({Authorization: 'Bearer ' + tok}, opt.body ? {'Content-Type': 'application/json'} : {}),
       body: opt.body ? JSON.stringify(opt.body) : undefined});
+    if (!r.ok && window.zqLog) zqLog('gapi', r.status + ' ' + url.split('?')[0].slice(-60));
     if (r.status === 401) { const t = getTok(); if (t) { t.exp = 0; LS.set(TK, JSON.stringify(t)); } return signIn({silent: true, back: 'resume'}); }
     if (r.status === 204) return null;
     const j = await r.json().catch(() => ({}));
