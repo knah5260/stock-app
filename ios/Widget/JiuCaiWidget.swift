@@ -129,7 +129,7 @@ private extension Text {
 struct JiuCaiLive: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: JiuCaiLiveAttributes.self) { ctx in
-            LockView(s: ctx.state)
+            LiveContent(s: ctx.state)
                 .activityBackgroundTint(Color(red: 0.09, green: 0.10, blue: 0.13))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
@@ -206,6 +206,58 @@ struct JiuCaiLive: Widget {
             .widgetURL(URL(string: "jiucai://open"))
             .keylineTint(Color.trend(s.day))
         }
+        .supplementalActivityFamilies([.small])   // Apple Watch 智慧型疊放
+    }
+}
+
+// 鎖定畫面用 LockView；Apple Watch（.small）用 WatchLiveView
+struct LiveContent: View {
+    @Environment(\.activityFamily) private var family
+    let s: JiuCaiLiveAttributes.ContentState
+    var body: some View {
+        if family == .small { WatchLiveView(s: s) } else { LockView(s: s) }
+    }
+}
+
+// Apple Watch 上的即時動態：版面在手機 App 設定裡挑（day／mv／top）
+struct WatchLiveView: View {
+    let s: JiuCaiLiveAttributes.ContentState
+    var body: some View {
+        Group {
+            switch s.watch ?? "day" {
+            case "mv":
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("持股市值").font(.caption2).foregroundStyle(.secondary)
+                    Text(Fmt.int(s.mv)).font(.system(size: 20, weight: .bold, design: .rounded)).roll(s.mv)
+                    Text("今日損益 \(Fmt.signed(s.day))").font(.caption).roll(s.day).foregroundStyle(Color.trend(s.day))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            case "top":
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("今日損益").font(.caption2).foregroundStyle(.secondary)
+                        Spacer()
+                        Text(Fmt.signed(s.day)).font(.caption.bold()).roll(s.day).foregroundStyle(Color.trend(s.day))
+                    }
+                    ForEach(s.top.prefix(2), id: \.n) { r in
+                        HStack {
+                            Text(r.n).font(.caption2).lineLimit(1)
+                            Spacer(minLength: 2)
+                            Text(Fmt.pct(r.r)).font(.caption2).roll(r.r).foregroundStyle(Color.trend(r.r))
+                        }
+                    }
+                }
+            default:
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("今日損益").font(.caption2).foregroundStyle(.secondary)
+                    Text(Fmt.signed(s.day)).font(.system(size: 24, weight: .bold, design: .rounded)).roll(s.day).foregroundStyle(Color.trend(s.day))
+                    Text(Fmt.pct(s.dayR)).font(.caption).roll(s.dayR).foregroundStyle(Color.trend(s.day))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(10)
     }
 }
 
@@ -310,9 +362,9 @@ struct LockView: View {
 
 // MARK: - Xcode 預覽（右邊的畫布）
 extension JiuCaiLiveAttributes.ContentState {
-    static func sample(_ island: String = "day", _ lock: String = "std") -> Self {
+    static func sample(_ island: String = "day", _ lock: String = "std", _ watch: String = "day") -> Self {
         var s = JiuCaiLiveAttributes.ContentState(Sample.summary)
-        s.island = island; s.lock = lock
+        s.island = island; s.lock = lock; s.watch = watch
         return s
     }
     static let sample = sample()
@@ -333,3 +385,6 @@ extension JiuCaiLiveAttributes.ContentState {
 }
 #Preview("動態島・展開清單", as: .dynamicIsland(.expanded), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample("day", "list") }
 #Preview("動態島・展開大字", as: .dynamicIsland(.expanded), using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: { JiuCaiLiveAttributes.ContentState.sample("day", "big") }
+#Preview("手錶即時動態", as: .content, using: JiuCaiLiveAttributes()) { JiuCaiLive() } contentStates: {
+    JiuCaiLiveAttributes.ContentState.sample("day", "std", "day"); JiuCaiLiveAttributes.ContentState.sample("day", "std", "mv"); JiuCaiLiveAttributes.ContentState.sample("day", "std", "top")
+}
