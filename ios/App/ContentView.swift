@@ -1,6 +1,8 @@
 import SwiftUI
 import WebKit
 import AuthenticationServices
+import CryptoKit
+import Security
 
 // App 的主畫面就是韭菜紀錄網頁版（功能完全相同）；
 // 網頁會把持股送過來，App 再提供給桌面小工具、Apple Watch 和動態島。
@@ -46,6 +48,7 @@ struct WebAppView: UIViewRepresentable {
         wv.uiDelegate = context.coordinator
         if #available(iOS 16.4, *) { wv.isInspectable = true }
         context.coordinator.webView = wv
+        LiveManager.shared.onChange = { [weak c = context.coordinator] in c?.notifyLive() }
         model.web = context.coordinator
         wv.load(URLRequest(url: Portfolio.webApp))
         return wv
@@ -82,8 +85,22 @@ struct WebAppView: UIViewRepresentable {
                     }
                     notifyLive()
                 }
+            case "liveStyle":
+                LiveManager.shared.setStyle(island: m["island"] as? String, lock: m["lock"] as? String)
             case "auth":
                 if let s = m["url"] as? String, let u = URL(string: s) { signIn(u) }
+            case "token":
+                // 網頁的通行證過期：用存在鑰匙圈的長期權杖換新的，不用跳登入視窗
+                Task {
+                    do {
+                        let t = try await GoogleAuth.refresh()
+                        webView?.evaluateJavaScript("window.zqNativeTok && zqNativeTok({t:" + Self.js(t.token) + ",e:\(t.expires)})", completionHandler: nil)
+                    } catch {
+                        webView?.evaluateJavaScript("window.zqNativeTok && zqNativeTok({error:" + Self.js(String(describing: error)) + "})", completionHandler: nil)
+                    }
+                }
+            case "signout":
+                GoogleAuth.signOut()
             case "share":
                 if let name = m["name"] as? String, let b64 = m["b64"] as? String, let data = Data(base64Encoded: b64) { share(name: name, data: data) }
             default: break
@@ -91,37 +108,62 @@ struct WebAppView: UIViewRepresentable {
         }
 
         func notifyLive() {
-            webView?.evaluateJavaScript("window.onNativeLive && onNativeLive(\(LiveManager.shared.running))", completionHandler: nil)
+            let m = LiveManager.shared
+            webView?.evaluateJavaScript("window.onNativeLive && onNativeLive(\(m.running), " + Self.js(m.status) + ")", completionHandler: nil)
         }
 
-        // Google 不允許在 App 內嵌網頁登入：用系統登入視窗，登入完網頁會跳回 jiucai://auth#access_token=…
+        // Google 登入：用 iOS 專用的登入憑證（PKCE），拿到長期權杖存在鑰匙圈，之後自動換新，直到登出
+        // 網頁送來的網址只拿 state／prompt／login_hint，登入完把通行證用網頁原本的格式帶回去
         private func signIn(_ url: URL) {
-            if auth != nil { return }   // 已經開著登入視窗（網頁可能同時要求好幾次）
-            let s = ASWebAuthenticationSession(url: url, callbackURLScheme: "jiucai") { [weak self] cb, err in
-                Task { @MainActor in
-                    guard let self, let wv = self.webView else { return }
-                    self.auth = nil
-                    let msg = cb != nil ? "callback" : "error " + (err.map { String(describing: $0) } ?? "nil")
-                    print("JIUCAI-AUTH", msg, cb?.fragment?.contains("access_token") ?? false, cb?.fragment?.contains("error") ?? false)
-                    wv.evaluateJavaScript("window.zqLog && zqLog('native', " + Self.js(msg) + ")", completionHandler: nil)
-                    if let e = err as? ASWebAuthenticationSessionError, e.code != .canceledLogin { self.alert("登入沒有完成：\(e.localizedDescription)") }
-                    // 網址只差 # 後面時 WebKit 不會重新載入頁面，所以加上 ?t= 讓它一定重新載入
-                    if let cb, let frag = cb.fragment, var c = URLComponents(url: Portfolio.webApp, resolvingAgainstBaseURL: false) {
-                        c.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
-                        c.fragment = frag
-                        if let u = c.url { wv.load(URLRequest(url: u)); return }
+            if auth != nil || signing { return }   // 已經在登入（網頁可能同時要求好幾次）
+            let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let state = q.first { $0.name == "state" }?.value ?? ""
+            let prompt = q.first { $0.name == "prompt" }?.value ?? ""
+            let hint = q.first { $0.name == "login_hint" }?.value
+            signing = true
+            Task {
+                defer { signing = false }
+                var tok: GoogleAuth.Token?
+                if !prompt.contains("select_account") { tok = try? await GoogleAuth.refresh() }
+                if tok == nil && prompt != "none" || tok == nil && !GoogleAuth.hasRefresh {
+                    do { tok = try await interactive(select: prompt.contains("select_account"), hint: hint) }
+                    catch {
+                        if let e = error as? ASWebAuthenticationSessionError, e.code == .canceledLogin {} else { alert("登入沒有完成：\(error.localizedDescription)") }
                     }
-                    wv.reload()   // 取消登入：重新整理，網頁會再顯示登入按鈕
+                }
+                guard let wv = webView else { return }
+                var frag = "state=" + state
+                if let t = tok { frag += "&access_token=" + t.token + "&expires_in=\(t.expires)&token_type=Bearer" }
+                else if prompt == "none" { frag += "&error=interaction_required" }
+                else { wv.reload(); return }   // 取消登入：重新整理，網頁會再顯示登入按鈕
+                // 網址只差 # 後面時 WebKit 不會重新載入頁面，所以加上 ?t= 讓它一定重新載入
+                if var c = URLComponents(url: Portfolio.webApp, resolvingAgainstBaseURL: false) {
+                    c.queryItems = [URLQueryItem(name: "t", value: String(Int(Date().timeIntervalSince1970)))]
+                    c.fragment = frag
+                    if let u = c.url { wv.load(URLRequest(url: u)) }
                 }
             }
-            s.presentationContextProvider = self
-            s.prefersEphemeralWebBrowserSession = false
-            auth = s
-            if !s.start() {
-                auth = nil
-                alert("沒辦法打開 Google 登入視窗，請再按一次登入。")
-                webView?.load(URLRequest(url: Portfolio.webApp))
+        }
+        private var signing = false
+
+        private func interactive(select: Bool, hint: String?) async throws -> GoogleAuth.Token {
+            let verifier = GoogleAuth.randomString(64)
+            let url = GoogleAuth.authURL(challenge: GoogleAuth.challenge(verifier), select: select, hint: hint)
+            let cb: URL = try await withCheckedThrowingContinuation { k in
+                let s = ASWebAuthenticationSession(url: url, callbackURLScheme: GoogleAuth.scheme) { [weak self] cb, err in
+                    Task { @MainActor in self?.auth = nil }
+                    if let cb { k.resume(returning: cb) } else { k.resume(throwing: err ?? URLError(.cancelled)) }
+                }
+                s.presentationContextProvider = self
+                s.prefersEphemeralWebBrowserSession = false
+                auth = s
+                if !s.start() { auth = nil; k.resume(throwing: URLError(.cannotLoadFromNetwork)) }
             }
+            let items = URLComponents(url: cb, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            guard let code = items.first(where: { $0.name == "code" })?.value else {
+                throw NSError(domain: "JiuCai", code: 1, userInfo: [NSLocalizedDescriptionKey: items.first { $0.name == "error" }?.value ?? "沒有拿到授權碼"])
+            }
+            return try await GoogleAuth.exchange(code: code, verifier: verifier)
         }
 
         static func js(_ s: String) -> String {
@@ -217,4 +259,85 @@ struct WebAppView: UIViewRepresentable {
             await ask(prompt, field: .some(defaultText), buttons: [("取消", .cancel, { _ in nil }), ("確定", .default, { $0.textFields?.first?.text })], fallback: nil)
         }
     }
+}
+
+// ---------- Google 登入（iOS 專用憑證，長期權杖存在鑰匙圈）----------
+enum GoogleAuth {
+    static let clientID = "853599421618-hua10m9mhvarkqbn2krdopjf4lidpjue.apps.googleusercontent.com"
+    static let scheme = "com.googleusercontent.apps.853599421618-hua10m9mhvarkqbn2krdopjf4lidpjue"
+    static var redirect: String { scheme + ":/oauth2redirect" }
+    static let scopes = "https://www.googleapis.com/auth/drive.file openid email profile"
+    struct Token { let token: String; let expires: Int }
+
+    static func randomString(_ n: Int) -> String {
+        var b = [UInt8](repeating: 0, count: n)
+        _ = SecRandomCopyBytes(kSecRandomDefault, n, &b)
+        return b64url(Data(b))
+    }
+    static func b64url(_ d: Data) -> String {
+        d.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+    static func challenge(_ v: String) -> String { b64url(Data(SHA256.hash(data: Data(v.utf8)))) }
+
+    static func authURL(challenge: String, select: Bool, hint: String?) -> URL {
+        var c = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
+        var q = [URLQueryItem(name: "client_id", value: clientID), URLQueryItem(name: "redirect_uri", value: redirect),
+                 URLQueryItem(name: "response_type", value: "code"), URLQueryItem(name: "scope", value: scopes),
+                 URLQueryItem(name: "code_challenge", value: challenge), URLQueryItem(name: "code_challenge_method", value: "S256")]
+        if select { q.append(URLQueryItem(name: "prompt", value: "select_account consent")) }
+        if let hint, !hint.isEmpty, !select { q.append(URLQueryItem(name: "login_hint", value: hint)) }
+        c.queryItems = q
+        return c.url!
+    }
+
+    private static func post(_ fields: [String: String]) async throws -> [String: Any] {
+        var r = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
+        r.httpMethod = "POST"
+        r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var c = URLComponents(); c.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
+        r.httpBody = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        let (d, resp) = try await URLSession.shared.data(for: r)
+        let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]
+        if (resp as? HTTPURLResponse)?.statusCode != 200 {
+            let e = j["error"] as? String ?? "HTTP error"
+            if e == "invalid_grant" { signOut() }   // 長期權杖被撤銷或失效：清掉，下次重新登入
+            throw NSError(domain: "JiuCai", code: 2, userInfo: [NSLocalizedDescriptionKey: e])
+        }
+        return j
+    }
+
+    static func exchange(code: String, verifier: String) async throws -> Token {
+        let j = try await post(["code": code, "client_id": clientID, "redirect_uri": redirect, "grant_type": "authorization_code", "code_verifier": verifier])
+        if let r = j["refresh_token"] as? String { keychain(set: r) }
+        guard let t = j["access_token"] as? String else { throw URLError(.badServerResponse) }
+        return Token(token: t, expires: j["expires_in"] as? Int ?? 3600)
+    }
+
+    static func refresh() async throws -> Token {
+        guard let r = keychain() else { throw NSError(domain: "JiuCai", code: 3, userInfo: [NSLocalizedDescriptionKey: "need_login"]) }
+        let j = try await post(["refresh_token": r, "client_id": clientID, "grant_type": "refresh_token"])
+        guard let t = j["access_token"] as? String else { throw URLError(.badServerResponse) }
+        return Token(token: t, expires: j["expires_in"] as? Int ?? 3600)
+    }
+
+    static var hasRefresh: Bool { keychain() != nil }
+    static func signOut() { keychain(set: nil) }
+
+    private static let kc: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.wuhank.jiucai.google", kSecAttrAccount as String: "refresh"]
+    private static func keychain() -> String? {
+        var q = kc; q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+    private static func keychain(set v: String?) {
+        SecItemDelete(kc as CFDictionary)
+        guard let v else { return }
+        var q = kc; q[kSecValueData as String] = Data(v.utf8); q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(q as CFDictionary, nil)
+    }
+}
+
+#Preview("App 主畫面") {
+    ContentView().environmentObject(PhoneModel())
 }

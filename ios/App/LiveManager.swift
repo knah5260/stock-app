@@ -17,6 +17,42 @@ final class LiveManager: ObservableObject {
 
     init() { running = activity != nil }
 
+    // 給網頁顯示的狀態，方便確認即時動態到底有沒有在跑
+    var status: String {
+        let all = Activity<JiuCaiLiveAttributes>.activities
+        let names = all.map { a -> String in
+            switch a.activityState {
+            case .active: return "進行中"
+            case .stale: return "過期"
+            case .ended: return "已結束"
+            case .dismissed: return "已移除"
+            default: return "其他"
+            }
+        }
+        return (enabled ? "" : "系統設定未允許即時動態・") + (all.isEmpty ? "目前沒有即時動態" : "即時動態：" + names.joined(separator: "、")) + (lastError.isEmpty ? "" : "・錯誤：" + lastError)
+    }
+    @Published private(set) var lastError = ""
+
+    private func request(_ content: ActivityContent<JiuCaiLiveAttributes.ContentState>) -> Bool {
+        do {
+            let a = try Activity.request(attributes: JiuCaiLiveAttributes(), content: content, pushType: nil)
+            lastError = ""
+            print("JIUCAI-LIVE request ok", a.id, a.activityState)
+            Task { [weak self] in
+                for await st in a.activityStateUpdates {
+                    print("JIUCAI-LIVE state", a.id, st)
+                    await MainActor.run { self?.running = self?.activity != nil; self?.onChange?() }
+                }
+            }
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            print("JIUCAI-LIVE request failed", error)
+            return false
+        }
+    }
+    var onChange: (() -> Void)?
+
     var enabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
     // 使用者有開即時動態（重新安裝 App 時 iOS 會把即時動態關掉，打開 App 時自動恢復）
@@ -36,7 +72,7 @@ final class LiveManager: ObservableObject {
             for a in Activity<JiuCaiLiveAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
             UserDefaults.standard.set(Date(), forKey: "liveStartedAt")
             let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: nil)
-            running = (try? Activity.request(attributes: JiuCaiLiveAttributes(), content: content, pushType: nil)) != nil
+            running = request(content)
         }
     }
 
@@ -51,7 +87,7 @@ final class LiveManager: ObservableObject {
         } else {
             // 清掉已結束但還留在鎖定畫面的舊即時動態
             for a in Activity<JiuCaiLiveAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
-            running = (try? Activity.request(attributes: JiuCaiLiveAttributes(), content: content, pushType: nil)) != nil
+            running = request(content)
         }
         scheduleBackground()
     }
@@ -60,6 +96,18 @@ final class LiveManager: ObservableObject {
         guard let a = activity else { running = false; return }
         let content = ActivityContent(state: JiuCaiLiveAttributes.ContentState(s), staleDate: nil)
         Task { await a.update(content) }
+    }
+
+    // 版面（App 設定裡挑），改了馬上套用到目前的即時動態
+    func setStyle(island: String?, lock: String?) {
+        let d = UserDefaults.standard
+        if d.string(forKey: "liveIsland") == island && d.string(forKey: "liveLock") == lock { return }
+        d.set(island, forKey: "liveIsland"); d.set(lock, forKey: "liveLock")
+        if let a = activity {
+            var st = a.content.state
+            st.island = island; st.lock = lock
+            Task { await a.update(ActivityContent(state: st, staleDate: nil)) }
+        }
     }
 
     func stop() {
