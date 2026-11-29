@@ -32,7 +32,9 @@
   function signIn(opt) {
     opt = opt || {};
     if (!CLIENT_ID) err('尚未設定 Google 登入');
-    const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    // iPhone App（原生殼）：Google 不允許在 App 內嵌網頁登入，改用系統的登入視窗，登入完再帶回 App
+    const native = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jiucai);
+    const st = (native ? 'n.' : '') + Math.random().toString(36).slice(2) + Date.now().toString(36);
     LS.set('zqGState', JSON.stringify({s: st, back: opt.back || '', silent: !!opt.silent}));
     const tok = getTok();
     const p = new URLSearchParams({client_id: CLIENT_ID, redirect_uri: redirectUri(), response_type: 'token', scope: SCOPE,
@@ -40,7 +42,9 @@
     if (opt.silent) p.set('prompt', 'none');
     else if (opt.select) p.set('prompt', 'select_account consent');
     if (tok && tok.email) p.set('login_hint', tok.email);
-    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + p.toString();
+    const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + p.toString();
+    if (native) window.webkit.messageHandlers.jiucai.postMessage({type: 'auth', url: url});
+    else location.href = url;
     return new Promise(() => {});   // 頁面會離開
   }
   // 登入回來：網址 # 後面帶著 access_token

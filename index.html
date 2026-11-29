@@ -13,6 +13,7 @@
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
 <title>韭菜紀錄</title>
+<script>(function(){var h=location.hash;if(/access_token=|error=/.test(h)&&/(^#|&)state=n\./.test(h))location.replace("jiucai://auth"+h);})();</script>
 <style>
 :root{--bg:#000000;--card:#171A20;--card2:#1F232B;--line:#262A32;--bd:#23272F;--tx:#F2F3F5;--mut:#A3A9B2;--dim:#6B717B;--acc:#F59A4A;--up:#FF6B6B;--dn:#4ADE95}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -893,14 +894,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.21.0"></script>
-<script src="localapi.js?v=2.21.0"></script>
-<script src="importer.js?v=2.21.0"></script>
+<script src="engine.js?v=2.22.0"></script>
+<script src="localapi.js?v=2.22.0"></script>
+<script src="importer.js?v=2.22.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.21.0';
+const APP_VERSION = '2.22.0';
 const CHANGELOG = [
+  ['2.22.0', '2026-11-29 15:30', ['支援 iPhone App 版（自己安裝的原生 App）：功能和網頁版完全相同，另外會自動把持股同步到桌面小工具、Apple Watch 和動態島，不用再複製網址']],
   ['2.21.0', '2026-11-28 23:07', ['新增「Apple Watch 捷徑」（選單）：產生一個專屬網址，用 iPhone「捷徑」App 做成捷徑後，在手錶上點一下就能看到持股市值、今日損益、未實現損益和每檔即時漲跌，也能放到錶面']],
   ['2.20.2', '2026-11-27 13:27', ['App 更新後一定會載入新版的計算程式（之前可能沿用手機快取裡的舊版，修正要等一陣子才生效）']],
   ['2.20.1', '2026-11-27 13:26', ['修正持股股數錯亂：補記日期比較早的紀錄（例如記錄除權息帶入的股利、或先記新的再補記舊的買進）後，持股會用那筆的股數，造成已賣完的股票又出現、股數和均價不對；現在一律照日期先後判斷']],
@@ -1095,6 +1097,7 @@ async function callIn(acct, fn, ...args) {
   if (!READS.test(fn)) {
     const r = await rawCall(fn, args, acct);
     cache = {}; saveCache();
+    nativeSync();
     return r;
   }
   const key = acct + '|' + fn + '|' + JSON.stringify(args), c = cache[key];
@@ -1418,6 +1421,7 @@ async function loadOverview() {
     renderCmp();
     renderRisk();
     checkCA();
+    nativeSync();
     renderOvChart();
     loadHeat();
   } catch (e) { toast('讀取失敗：' + errMsg(e)); }
@@ -2333,10 +2337,48 @@ $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 })();
 
 
+// ---------- iPhone App（原生殼）----------
+// 在原生 App 裡執行時，持股會自動送給 App，給桌面小工具、Apple Watch 和動態島使用
+const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jiucai);
+const nativePost = m => { try { window.webkit.messageHandlers.jiucai.postMessage(m); } catch (e) {} };
+const nativeAcct = () => lsGet('zqNativeAcct') || '*';
+function holdStr(h) {
+  const by = {};
+  h.filter(x => !x.short && x.units > 0 && x.code).forEach(x => { const k = String(x.code).toUpperCase(); const o = by[k] || (by[k] = {u: 0, c: 0}); o.u += x.units; o.c += x.cost || 0; });
+  return Object.keys(by).map(k => k + '-' + by[k].u + '-' + Math.round(by[k].c)).join('_');
+}
+let nativeT, nativeLast = null;
+function nativeSync(now) {
+  if (!NATIVE || DEMO || MODE !== 'google') return;
+  clearTimeout(nativeT);
+  nativeT = setTimeout(async () => {
+    try {
+      const a = nativeAcct();
+      const h = holdStr(await callIn(a === '*' && !multi() ? ACCT : a, 'appHoldings'));
+      if (h === nativeLast) return;
+      nativeLast = h;
+      nativePost({type: 'holdings', h: h, acct: a === '*' ? '全部帳戶' : acctName(a)});
+    } catch (e) {}
+  }, now ? 0 : 1500);
+}
+// 分享檔案（匯出 CSV、問題回報檔）：原生 App 用系統分享選單
+function nativeShare(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { nativePost({type: 'share', name: file.name, b64: String(r.result).split(',')[1] || ''}); res(); };
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(file);
+  });
+}
+let NATIVE_LIVE = false;
+window.onNativeLive = on => { NATIVE_LIVE = !!on; if (pageCur === 'watch') loadWatch(); };
+if (NATIVE) document.addEventListener('visibilitychange', () => { if (!document.hidden) nativeSync(); });
+
 // Apple Watch 捷徑：把持股（代號-股數-成本）放進報價中轉站的網址，捷徑抓這個網址就會回傳文字摘要
 let wtAcct = null;
 async function loadWatch() {
   const box = $('#wt-box');
+  if ($('#wt-native')) $('#wt-native').remove();
   if (DEMO) { box.innerHTML = '<span class="lbl">示範模式不能產生捷徑，請先登入。</span>'; return; }
   if (wtAcct === null) wtAcct = multi() ? '*' : ACCT;
   box.innerHTML = '<span class="lbl">產生中…</span>';
@@ -2352,6 +2394,16 @@ async function loadWatch() {
       '<div class="row" style="gap:8px"><button class="primary" id="wt-copy" style="flex:1">複製網址</button><button class="ghost" id="wt-try" style="flex:1">先試看看</button></div>'
       : '<span class="lbl">這個帳戶目前沒有持股。</span>');
   if ($('#wt-acct')) $('#wt-acct').onchange = e => { wtAcct = e.target.value; loadWatch(); };
+  if (NATIVE) {
+    const na = nativeAcct();
+    box.insertAdjacentHTML('beforebegin', '<div class="card col" id="wt-native" style="gap:10px"><span style="font-weight:600">iPhone App</span>' +
+      '<span class="lbl">桌面小工具、Apple Watch App 和動態島會自動顯示下面這個帳戶的持股，買賣後會自動更新。</span>' +
+      (multi() ? '<select id="wt-nacct"><option value="*"' + (na === '*' ? ' selected' : '') + '>全部帳戶</option>' + ACCTS.map(a => '<option value="' + esc(a.id) + '"' + (a.id === na ? ' selected' : '') + '>' + esc(a.name) + '</option>').join('') + '</select>' : '') +
+      '<button class="' + (NATIVE_LIVE ? 'ghost' : 'primary') + '" id="wt-live">' + (NATIVE_LIVE ? '關閉即時動態' : '開啟即時動態（鎖定畫面・動態島）') + '</button>' +
+      '<span class="note">App 開著時每 5 秒更新；在背景時 iOS 會偶爾更新，收盤後自動結束。</span></div>');
+    if ($('#wt-nacct')) $('#wt-nacct').onchange = e => { lsSet('zqNativeAcct', e.target.value); nativeLast = null; nativeSync(true); toast('小工具和手錶會改顯示這個帳戶'); };
+    $('#wt-live').onclick = () => { nativeLast = null; nativeSync(true); nativePost({type: 'live', on: !NATIVE_LIVE}); };
+  }
   if ($('#wt-copy')) $('#wt-copy').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('已複製網址，接著到「捷徑」App 貼上'); } catch (e) { prompt('複製這個網址', url); } };
   if ($('#wt-try')) $('#wt-try').onclick = async () => {
     const b = $('#wt-try'); b.disabled = true; b.textContent = '讀取中…';
@@ -2375,7 +2427,8 @@ async function exportDiag(screenInfo) {
   const name = '韭菜紀錄_問題回報_' + TODAY.replace(/-/g, '') + '_' + new Date().toTimeString().slice(0, 5).replace(':', '') + '.json';
   const file = new File([JSON.stringify(out, null, 1)], name, {type: 'application/json'});
   try {
-    if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); }
+    if (NATIVE) await nativeShare(file);
+    else if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title: name}); }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('已下載 ' + name); }
   } catch (e) { if (e.name !== 'AbortError') toast('匯出失敗：' + errMsg(e), 4000); }
   if (b) { b.disabled = false; b.textContent = '匯出問題回報檔'; }
@@ -3170,6 +3223,7 @@ async function exportCSV() {
     }
     const name = '交易紀錄_' + acctName(ACCT) + '_' + TODAY + '.csv';
     const file = new File(['﻿' + lines.join('\r\n')], name, {type: 'text/csv'});
+    if (NATIVE) { await nativeShare(file); return; }
     if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: name}); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     toast('已匯出 ' + rows.length + ' 筆');
@@ -3225,7 +3279,8 @@ function wipeSheet() {
     const name = '清除前備份_' + acctName(W.acct) + '_' + TODAY + '.csv';
     const file = new File(['﻿' + lines.join('\r\n')], name, {type: 'text/csv'});
     try {
-      if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: name});
+      if (NATIVE) await nativeShare(file);
+      else if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: name});
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
       W.backed = true; $('#wp-backup').textContent = '已下載備份 ✓';
     } catch (e) { if (e.name !== 'AbortError') toast('備份失敗：' + errMsg(e)); }
