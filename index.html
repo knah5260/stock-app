@@ -2362,8 +2362,11 @@ function nativeSync(now) {
   clearTimeout(nativeT);
   nativeT = setTimeout(async () => {
     try {
-      const a = nativeAcct();
-      const h = holdStr(await callIn(a === '*' && !multi() ? ACCT : a, 'appHoldings'));
+      const a = nativeAcct(), aa = a === '*' && !multi() ? ACCT : a;
+      const [hh, o] = await Promise.all([callIn(aa, 'appHoldings'), callIn(aa, 'appOverview', ovRange.from, ovRange.to).catch(() => null)]);
+      let h = holdStr(hh);
+      // 今日損益的基準（= 市值 − 今日損益，含今天才買的股票用買進價計算），讓 App 算出和網頁一樣的今日損益
+      if (h && o && !o.empty && o.mv && o.todayPl !== null && o.todayPl !== undefined && o.asOf) h += '_@' + Math.round(o.mv - o.todayPl) + '-' + String(o.asOf).replace(/-/g, '');
       if (h === nativeLast) return;
       nativeLast = h;
       nativePost({type: 'holdings', h: h, acct: a === '*' ? '全部帳戶' : acctName(a)});
