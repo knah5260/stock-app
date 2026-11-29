@@ -35,6 +35,10 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSCameraUsageDescription</key>
+	<string>拍攝券商對帳單來匯入交易紀錄</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>選擇券商對帳單截圖來匯入交易紀錄</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>
