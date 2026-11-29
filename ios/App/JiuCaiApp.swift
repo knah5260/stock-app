@@ -24,6 +24,7 @@ final class PhoneModel: ObservableObject {
     @Published var error: String?
     @Published var loading = false
     private var timer: Timer?
+    weak var web: WebAppView.Coordinator?
 
     init() {
         WatchLink.shared.start()
@@ -32,7 +33,7 @@ final class PhoneModel: ObservableObject {
 
     // 網頁版按「傳到 iPhone App」會打開 jiucai://set?h=…
     func receive(_ url: URL) {
-        if url.host == "open" { Task { await refresh() }; return }   // 從小工具點進來
+        if url.host == "open" || url.host == "auth" { Task { await refresh() }; return }   // 從小工具點進來
         guard let h = Portfolio.parseHoldings(from: url) else { error = "網址裡沒有持股資料"; return }
         save(h)
     }
@@ -44,7 +45,8 @@ final class PhoneModel: ObservableObject {
         save(h)
     }
 
-    private func save(_ h: String) {
+    func save(_ h: String) {
+        if h == holdings, summary != nil { return }
         Portfolio.holdings = h
         holdings = h
         error = nil
@@ -53,7 +55,10 @@ final class PhoneModel: ObservableObject {
     }
 
     func refresh() async {
-        guard !holdings.isEmpty, !loading else { return }
+        guard !holdings.isEmpty, !loading else {
+            if holdings.isEmpty { summary = nil; WidgetCenter.shared.reloadAllTimelines() }
+            return
+        }
         loading = true
         defer { loading = false }
         do {

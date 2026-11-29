@@ -1,107 +1,187 @@
 import SwiftUI
+import WebKit
+import AuthenticationServices
 
+// App 的主畫面就是韭菜紀錄網頁版（功能完全相同）；
+// 網頁會把持股送過來，App 再提供給桌面小工具、Apple Watch 和動態島。
 struct ContentView: View {
     @EnvironmentObject var model: PhoneModel
     @ObservedObject private var live = LiveManager.shared
     @Environment(\.scenePhase) private var phase
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        NavigationStack {
-            List {
-                if model.holdings.isEmpty {
-                    setupSection
-                } else if let s = model.summary {
-                    Section { header(s) }
-                    Section {
-                        if live.running {
-                            Button("關閉即時動態", role: .destructive) { live.stop() }
-                        } else {
-                            Button("開啟即時動態（鎖定畫面・動態島）") { live.start(with: s) }
+        WebAppView(model: model)
+            .ignoresSafeArea()
+            .background(Color.black)
+            .task { await model.refresh() }
+            .onAppear { model.startTimer() }
+            .onChange(of: phase) { _, p in
+                if p == .active { model.startTimer(); Task { await model.refresh() } }
+                else { model.stopTimer() }
+                if p == .background { live.scheduleBackground() }
+            }
+    }
+}
+
+struct WebAppView: UIViewRepresentable {
+    let model: PhoneModel
+
+    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .default()
+        cfg.allowsInlineMediaPlayback = true
+        let ucc = WKUserContentController()
+        ucc.add(context.coordinator, name: "jiucai")
+        cfg.userContentController = ucc
+        let wv = WKWebView(frame: .zero, configuration: cfg)
+        wv.isOpaque = false
+        wv.backgroundColor = UIColor(red: 0.06, green: 0.063, blue: 0.067, alpha: 1)
+        wv.scrollView.backgroundColor = wv.backgroundColor
+        wv.scrollView.contentInsetAdjustmentBehavior = .never
+        wv.scrollView.bounces = false
+        wv.allowsBackForwardNavigationGestures = false
+        wv.navigationDelegate = context.coordinator
+        wv.uiDelegate = context.coordinator
+        if #available(iOS 16.4, *) { wv.isInspectable = true }
+        context.coordinator.webView = wv
+        model.web = context.coordinator
+        wv.load(URLRequest(url: Portfolio.webApp))
+        return wv
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+
+    @MainActor
+    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, ASWebAuthenticationPresentationContextProviding {
+        let model: PhoneModel
+        weak var webView: WKWebView?
+        private var auth: ASWebAuthenticationSession?
+
+        init(model: PhoneModel) { self.model = model }
+
+        // 網頁送來的訊息
+        func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let m = message.body as? [String: Any], let type = m["type"] as? String else { return }
+            switch type {
+            case "holdings":
+                model.save(m["h"] as? String ?? "")
+            case "live":
+                let on = m["on"] as? Bool ?? false
+                Task {
+                    if on {
+                        if model.summary == nil { await model.refresh() }
+                        if let s = model.summary { LiveManager.shared.start(with: s) }
+                        if !LiveManager.shared.running {
+                            alert("沒辦法開啟即時動態。請到「設定 → 韭菜紀錄」確認「即時動態」有打開，並確定已有持股。")
                         }
-                    } footer: {
-                        Text("App 開著時每 5 秒更新；切到背景後由 iOS 安排偶爾更新，打開 App 就會立刻更新。收盤後會自動結束。")
+                    } else {
+                        LiveManager.shared.stop()
                     }
-                    Section("持股") {
-                        ForEach(s.items) { row($0) }
+                    notifyLive()
+                }
+            case "auth":
+                if let s = m["url"] as? String, let u = URL(string: s) { signIn(u) }
+            case "share":
+                if let name = m["name"] as? String, let b64 = m["b64"] as? String, let data = Data(base64Encoded: b64) { share(name: name, data: data) }
+            default: break
+            }
+        }
+
+        func notifyLive() {
+            webView?.evaluateJavaScript("window.onNativeLive && onNativeLive(\(LiveManager.shared.running))", completionHandler: nil)
+        }
+
+        // Google 不允許在 App 內嵌網頁登入：用系統登入視窗，登入完網頁會跳回 jiucai://auth#access_token=…
+        private func signIn(_ url: URL) {
+            let s = ASWebAuthenticationSession(url: url, callbackURLScheme: "jiucai") { [weak self] cb, _ in
+                Task { @MainActor in
+                    guard let self, let wv = self.webView else { return }
+                    if let cb, let frag = cb.fragment, var c = URLComponents(url: Portfolio.webApp, resolvingAgainstBaseURL: false) {
+                        c.fragment = frag
+                        if let u = c.url { wv.load(URLRequest(url: u)); return }
                     }
-                } else {
-                    Section { HStack { ProgressView(); Text("讀取中…").foregroundStyle(.secondary) } }
-                }
-                if let e = model.error {
-                    Section { Text(e).foregroundStyle(.orange) }
-                }
-                Section {
-                    Button("打開韭菜紀錄（網頁版）") { openURL(Portfolio.webApp) }
-                    if !model.holdings.isEmpty {
-                        Button("貼上新的捷徑網址") { model.pasteFromClipboard() }
-                    }
-                } footer: {
-                    Text("買賣之後，到網頁版「選單 → Apple Watch 捷徑」按「傳到 iPhone App」，這裡、小工具和手錶就會更新持股。")
+                    wv.load(URLRequest(url: Portfolio.webApp))   // 取消登入：重新整理，網頁會再顯示登入按鈕
                 }
             }
-            .navigationTitle("韭菜紀錄")
-            .refreshable { await model.refresh() }
+            s.presentationContextProvider = self
+            s.prefersEphemeralWebBrowserSession = false
+            auth = s
+            s.start()
         }
-        .task { await model.refresh() }
-        .onChange(of: phase) { _, p in
-            if p == .active { model.startTimer(); Task { await model.refresh() } } else { model.stopTimer() }
-        }
-        .onAppear { model.startTimer() }
-        .onChange(of: phase) { _, p in if p == .background { live.scheduleBackground() } }
-    }
 
-    private var setupSection: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("還沒有持股資料").font(.headline)
-                Text("1. 用 Safari 打開韭菜紀錄網頁版並登入\n2. 選單 → Apple Watch 捷徑\n3. 按「傳到 iPhone App」\n\n或是在那頁按「複製網址」，再回來按下面的按鈕。")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Button("貼上捷徑網址") { model.pasteFromClipboard() }
-                    .buttonStyle(.borderedProminent)
-            }
-            .padding(.vertical, 6)
+        nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+            MainActor.assumeIsolated { webView?.window ?? ASPresentationAnchor() }
         }
-    }
 
-    private func header(_ s: Summary) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(s.live ? "盤中即時 \(String(s.t.prefix(5)))" : s.when).font(.caption).foregroundStyle(.secondary)
-            Text(Fmt.int(s.mv)).font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
-                .contentTransition(.numericText(value: s.mv))
-                .animation(.easeOut(duration: 0.6), value: s.mv)
-            HStack(alignment: .top) {
-                stat("今日損益", s.day, s.dayR)
-                Spacer()
-                stat("未實現損益", s.pl, s.plR)
+        private func share(name: String, data: Data) {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            do { try data.write(to: url, options: .atomic) } catch { alert("匯出失敗"); return }
+            let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            vc.popoverPresentationController?.sourceView = webView
+            top()?.present(vc, animated: true)
+        }
+
+        private func top() -> UIViewController? {
+            var vc = webView?.window?.rootViewController
+            while let p = vc?.presentedViewController { vc = p }
+            return vc
+        }
+
+        private func alert(_ msg: String) {
+            let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "好", style: .default))
+            top()?.present(a, animated: true)
+        }
+
+        // 只在韭菜紀錄網站裡瀏覽，其他連結（Google 試算表等）用 Safari 開
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+            guard let url = action.request.url else { return .cancel }
+            let scheme = url.scheme ?? ""
+            if scheme == "about" || scheme == "blob" || scheme == "data" { return .allow }
+            if url.host == Portfolio.webApp.host || action.targetFrame?.isMainFrame == false { return .allow }
+            if scheme == "jiucai" { model.receive(url); return .cancel }
+            await UIApplication.shared.open(url)
+            return .cancel
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { notifyLive() }
+
+        // 網頁被系統回收時重新載入
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+
+        // target=_blank 的連結
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if let url = action.request.url {
+                if url.host == Portfolio.webApp.host { webView.load(action.request) } else { UIApplication.shared.open(url) }
+            }
+            return nil
+        }
+
+        // 網頁的 alert / confirm / prompt
+        private func ask<T>(_ msg: String, field: String?? = nil, buttons: [(String, UIAlertAction.Style, (UIAlertController) -> T)], fallback: T) async -> T {
+            guard let t = top() else { return fallback }
+            return await withCheckedContinuation { (k: CheckedContinuation<T, Never>) in
+                let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
+                if let f = field { a.addTextField { $0.text = f } }
+                for (title, style, value) in buttons {
+                    a.addAction(UIAlertAction(title: title, style: style) { _ in k.resume(returning: value(a)) })
+                }
+                t.present(a, animated: true)
             }
         }
-        .padding(.vertical, 6)
-    }
 
-    private func stat(_ t: String, _ v: Double, _ r: Double) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(t).font(.caption).foregroundStyle(.secondary)
-            Text(Fmt.signed(v)).font(.title3.bold()).monospacedDigit().foregroundStyle(Color.trend(v))
-                .contentTransition(.numericText(value: v))
-                .animation(.easeOut(duration: 0.6), value: v)
-            Text(Fmt.pct(r)).font(.caption).monospacedDigit().foregroundStyle(Color.trend(v))
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+            await ask(message, buttons: [("好", .default, { _ in () })], fallback: ())
         }
-    }
 
-    private func row(_ i: Summary.Item) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(i.n).font(.body.weight(.semibold))
-                Text("\(i.c) · \(Fmt.int(i.u)) 股").font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(Fmt.price(i.p)).monospacedDigit()
-                Text(Fmt.pct(i.r)).font(.caption).monospacedDigit().foregroundStyle(Color.trend(i.r))
-            }
-            .contentTransition(.numericText(value: i.p))
-            .animation(.easeOut(duration: 0.6), value: i.p)
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+            await ask(message, buttons: [("取消", .cancel, { _ in false }), ("確定", .default, { _ in true })], fallback: false)
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? {
+            await ask(prompt, field: .some(defaultText), buttons: [("取消", .cancel, { _ in nil }), ("確定", .default, { $0.textFields?.first?.text })], fallback: nil)
         }
     }
 }
