@@ -303,6 +303,7 @@
     fees.sort((a, b) => a.from < b.from ? -1 : 1); fees[0] = Object.assign({}, fees[0], {from: FEE_FLOOR});
     return {fees: fees, minFee: s.minFee !== undefined ? s.minFee : 20, minOdd: s.minOdd !== undefined ? s.minOdd : 1};
   }
+  const feesSet = id => { const s = acctSet(id); return Array.isArray(s.fees) && s.fees.length > 0; };   // 使用者自己存過手續費設定沒
   const creditOf = id => Object.assign({mp: 6, ss: 9, si: 0.001, sf: 0.0008, mi: 0.0645}, acctSet(id).credit || {});
   const nhiOf = id => acctSet(id).nhi !== false;
   function cfgOf(id) {
@@ -486,7 +487,7 @@
       const r = base > 0 ? dpl / base : 0;
       nav = nav * (1 + r);
       const i = bi[d] !== undefined ? bi[d] : B.d.length - 1;   // 盤中的今天：大盤先沿用最近收盤
-      out.push({d: d, mv: Math.round(mv), inv: Math.round(-cumNet), pl: Math.round(pl), dpl: Math.round(dpl), r: r, nav: nav,
+      out.push({d: d, base: base, mv: Math.round(mv), inv: Math.round(-cumNet), pl: Math.round(pl), dpl: Math.round(dpl), r: r, nav: nav,
         txp: B.tx[i], trx: B.tr ? B.tr[i] : null, e50tr: B.e50 ? B.e50[i] : null});
       prevMV = mv; prevPL = pl;
     });
@@ -503,13 +504,13 @@
         const r = await dailyOne(id);
         if (r.status && r.status !== '完整') status = r.status;
         r.rows.forEach(x => {
-          const o = by[x.d] || (by[x.d] = {d: x.d, mv: 0, inv: 0, pl: 0, dpl: 0, txp: x.txp, trx: x.trx, e50tr: x.e50tr});
-          o.mv += x.mv; o.inv += x.inv; o.pl += x.pl; o.dpl += x.dpl;
+          const o = by[x.d] || (by[x.d] = {d: x.d, base: 0, mv: 0, inv: 0, pl: 0, dpl: 0, txp: x.txp, trx: x.trx, e50tr: x.e50tr});
+          o.base += x.base || 0; o.mv += x.mv; o.inv += x.inv; o.pl += x.pl; o.dpl += x.dpl;
         });
       }
       const rows = Object.keys(by).sort().map(k => by[k]);
-      let nav = 100, prev = null;
-      rows.forEach(o => { const r = prev && prev.mv > 0 ? o.dpl / prev.mv : 0; nav *= 1 + r; o.r = r; o.nav = nav; prev = o; });
+      let nav = 100;
+      rows.forEach(o => { const r = o.base > 0 ? o.dpl / o.base : 0; nav *= 1 + r; o.r = r; o.nav = nav; });   // 各帳戶「昨日市值＋今日新投入」加總當分母，跟單一帳戶算法一致
       D = {rows: rows, status: status};
     }
     D.benchTx = D.rows.length > 0 && D.rows.every(x => x.trx);
@@ -622,7 +623,7 @@
     const f = feesOf(id);
     return {fees: f.fees, minFee: f.minFee, minOdd: f.minOdd, credit: creditOf(id), plans: DB.set.plans || [],
       sheetUrl: FILE ? 'https://docs.google.com/spreadsheets/d/' + FILE.id + '/edit' : '', dismissed: (acctSet(id).dismissed || []).length,
-      accounts: accountsOut(), nhi: nhiOf(id)};
+      accounts: accountsOut(), nhi: nhiOf(id), feesSet: feesSet(id)};
   }
   const accountsOut = () => accts().map(a => ({id: a.id, name: a.name, url: FILE ? 'https://docs.google.com/spreadsheets/d/' + FILE.id + '/edit' : ''}));
 
@@ -661,7 +662,7 @@
       acctIds(acct).forEach(id => compute(id).V.stocks.forEach(s => { const x = by[s.name] || (by[s.name] = {name: s.name, code: s.code, held: 0, short: 0}); x.held += s.held; x.short += s.ss; }));
       const id = acctIds(acct)[0], f = feesOf(id), now = todayKey();
       let disc = 10; f.fees.forEach(x => { if (x.from <= now) disc = x.disc; });
-      return {stocks: Object.keys(by).map(k => by[k]), disc: disc, fees: f.fees, minFee: f.minFee, minOdd: f.minOdd, credit: creditOf(id), today: now};
+      return {stocks: Object.keys(by).map(k => by[k]), disc: disc, fees: f.fees, minFee: f.minFee, minOdd: f.minOdd, credit: creditOf(id), today: now, feesSet: feesSet(id)};
     },
     async appLookup(acct, code) { code = String(code).trim().toUpperCase(); const m = await symMap(); const s = m[code]; return s ? s[1] + '（' + code + '）' : ''; },
     async appSymbols() {
