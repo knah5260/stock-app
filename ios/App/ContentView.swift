@@ -109,6 +109,8 @@ struct WebAppView: UIViewRepresentable {
                 }
             case "signout":
                 GoogleAuth.signOut()
+            case "pdf":
+                makePDF(name: (m["name"] as? String) ?? "韭菜紀錄報表.pdf")
             case "share":
                 if let name = m["name"] as? String, let b64 = m["b64"] as? String, let data = Data(base64Encoded: b64) { share(name: name, data: data) }
             default: break
@@ -190,6 +192,24 @@ struct WebAppView: UIViewRepresentable {
             let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
             vc.popoverPresentationController?.sourceView = webView
             top()?.present(vc, animated: true)
+        }
+
+        // 年度報表存成 PDF：WKWebView 不支援 window.print()，改用列印版面（@media print）排成 A4 PDF 後分享
+        private func makePDF(name: String) {
+            guard let wv = webView else { return }
+            let r = UIPrintPageRenderer()
+            r.addPrintFormatter(wv.viewPrintFormatter(), startingAtPageAt: 0)
+            let paper = CGRect(x: 0, y: 0, width: 595.2, height: 841.8)
+            r.setValue(paper, forKey: "paperRect")
+            r.setValue(paper.insetBy(dx: 30, dy: 36), forKey: "printableRect")
+            let data = NSMutableData()
+            UIGraphicsBeginPDFContextToData(data, paper, nil)
+            r.prepare(forDrawingPages: NSRange(location: 0, length: r.numberOfPages))
+            let bounds = UIGraphicsGetPDFContextBounds()
+            for i in 0..<r.numberOfPages { UIGraphicsBeginPDFPage(); r.drawPage(at: i, in: bounds) }
+            UIGraphicsEndPDFContext()
+            if data.length == 0 || r.numberOfPages == 0 { alert("PDF 產生失敗，請再試一次"); return }
+            share(name: name, data: data as Data)
         }
 
         private func top() -> UIViewController? {
