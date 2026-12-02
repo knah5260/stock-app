@@ -212,6 +212,11 @@ struct WebAppView: UIViewRepresentable {
             share(name: name, data: data as Data)
         }
 
+        // 資產目標進度條要用手機傾斜角度（網頁的 DeviceOrientation）：自己的網頁直接允許，不另外跳權限
+        func webView(_ webView: WKWebView, requestDeviceOrientationAndMotionPermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo) async -> WKPermissionDecision {
+            origin.host.hasSuffix("github.io") ? .grant : .prompt
+        }
+
         private func top() -> UIViewController? {
             var vc = webView?.window?.rootViewController
             while let p = vc?.presentedViewController { vc = p }
