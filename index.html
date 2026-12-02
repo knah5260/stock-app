@@ -882,14 +882,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.23.0"></script>
-<script src="localapi.js?v=2.23.0"></script>
-<script src="importer.js?v=2.23.0"></script>
+<script src="engine.js?v=2.23.1"></script>
+<script src="localapi.js?v=2.23.1"></script>
+<script src="importer.js?v=2.23.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.23.0';
+const APP_VERSION = '2.23.1';
 const CHANGELOG = [
+  ['2.23.1', '2026-12-02 10:40', ['修正：公開資料漏抓前一個交易日時（GitHub 排程整天沒跑），盤中的今日損益會變成兩天加在一起；現在會用即時報價的昨收補上那一天。另外增加隔天早上的補抓排程；區間跨年時日期加上年份']],
   ['2.23.0', '2026-12-01 17:00', ['新增「交易設定」提醒：帳戶還沒設定手續費折數時，首頁會提醒先去設定（可選稍後提醒或用預設值）；新增紀錄頁也會顯示提示條', 'iPhone App 的年度報表「存成 PDF」改用原生方式產生 A4 PDF 並開分享選單（需更新 App）', '修正「全部帳戶」淨值報酬：加碼當天的報酬率分母漏算當天新投入的資金', '修正債券 ETF 免證交稅的截止日（2036-12-31）', '引導模式補上新功能的說明：含息／不含息、今日表現、持股配置、年度報表、當沖試算、主題、App 設定、iPhone App 設定；更新今日損益、投入報酬、持股、匯入的說明']],
   ['2.22.0', '2026-11-29 15:30', ['支援 iPhone App 版（自己安裝的原生 App）：功能和網頁版完全相同，另外會自動把持股同步到桌面小工具、Apple Watch 和動態島', 'App 設定多了「iPhone App」區塊：即時動態開關、動態島和鎖定畫面的版面可以挑', '拿掉 Apple Watch 捷徑（改用 iPhone App 的手錶 App）']],
   ['2.21.0', '2026-11-28 23:07', ['新增「Apple Watch 捷徑」（選單）：產生一個專屬網址，用 iPhone「捷徑」App 做成捷徑後，在手錶上點一下就能看到持股市值、今日損益、未實現損益和每檔即時漲跌，也能放到錶面']],
@@ -1380,6 +1381,7 @@ function drawChart(box, series, xs, opts) {
 // ---------- 總覽 ----------
 const loaded = {};
 let ovData = null, ovChart = 'mv';
+const rangeTxt = (a, b) => a.slice(0, 4) === b.slice(0, 4) ? md(a) + ' – ' + md(b) : a.slice(2, 4) + '/' + md(a) + ' – ' + b.slice(2, 4) + '/' + md(b);   // 跨年時加上年份
 const ovRange = rangeBox($('#ov-rangebox'), ['一週', '一月', '一季', '今年', '一年'], '一季', () => loadOverview());
 function setNum(id, v, signed) { const e = $(id); e.textContent = signed ? sgn(v) : fmt(v); e.className = signed ? cls(v) : ''; }
 async function loadOverview() {
@@ -1391,7 +1393,7 @@ async function loadOverview() {
     if (d.empty) {
       $('#ov-sub').textContent = (multi() ? acctName(ACCT) + ' · ' : '') + (d.hasRecs ? '下個交易日收盤後就會有資產走勢' : '還沒有紀錄，到「交易」新增第一筆');
       ['#ov-mv', '#ov-today', '#ov-range', '#ov-ret-h', '#ov-ret-m', '#ov-ret-t', '#ov-r1', '#ov-r2', '#ov-r3'].forEach(id => { $(id).textContent = '—'; $(id).className = 'zero'; });
-      $('#ov-todayr').textContent = ''; $('#ov-rangeh').textContent = md(ovRange.from) + ' – ' + md(ovRange.to);
+      $('#ov-todayr').textContent = ''; $('#ov-rangeh').textContent = rangeTxt(ovRange.from, ovRange.to);
       $('#ov-chart').innerHTML = '<div class="empty">還沒有資產走勢</div>'; $('#ov-legend').innerHTML = ''; $('#ov-risk').innerHTML = ''; $('#ov-heat').innerHTML = '';
       ['#ov-mt', '#ov-due', '#ov-st'].forEach(id => $(id).classList.remove('on'));
       return;
@@ -1404,7 +1406,7 @@ async function loadOverview() {
     const setRet = (id, v) => { $(id).textContent = v === null || v === undefined || isNaN(v) ? '—' : pct(v); $(id).className = v === null || v === undefined || isNaN(v) ? 'zero' : cls(v); };
     { const base = (d.mv || 0) - (d.rangePl || 0); setRet('#ov-ret-m', base > 0 && d.mv > 0 ? d.rangePl / base : null); }
     setRet('#ov-ret-t', d.rangeR);
-    $('#ov-rangeh').textContent = md(ovRange.from) + ' – ' + md(ovRange.to);
+    $('#ov-rangeh').textContent = rangeTxt(ovRange.from, ovRange.to);
     call('appHoldings').then(h => {
       const cost = h.reduce((a, x) => a + (x.cost || 0), 0), pl = h.reduce((a, x) => a + (x.pl || 0), 0);
       setRet('#ov-ret-h', cost > 0 ? pl / cost : null); HSUM = {cost: cost, pl: pl, n: h.length};
@@ -3669,12 +3671,12 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
       const j = await r.json();
       const t = tw(), ymd = String(t.getFullYear()) + p2(t.getMonth() + 1) + p2(t.getDate());
       if (j.d && j.d !== ymd) { if (t.getHours() * 60 + t.getMinutes() >= 550) closedDay = today; return; }   // 今天沒開盤（假日、颱風）
-      const px = {};
-      Object.keys(j.q || {}).forEach(c => { const v = j.q[c].p; if (v > 0) px[c] = v; });
+      const px = {}, prev = {};
+      Object.keys(j.q || {}).forEach(c => { const v = j.q[c].p; if (v > 0) px[c] = v; if (j.q[c].y > 0) prev[c] = j.q[c].y; });
       if (!Object.keys(px).length) return;
       const old = window.ZQ_LIVE;
       const same = old && old.day === today && JSON.stringify(old.px) === JSON.stringify(Object.assign({}, old.px, px));
-      window.ZQ_LIVE = {day: today, px: Object.assign({}, old && old.day === today ? old.px : {}, px), t: j.t || '', rev: ++rev};
+      window.ZQ_LIVE = {day: today, px: Object.assign({}, old && old.day === today ? old.px : {}, px), prev: Object.assign({}, old && old.day === today ? old.prev : {}, prev), t: j.t || '', rev: ++rev};
       if (same && old.t === window.ZQ_LIVE.t && !force) return;
       await refresh();
     } catch (e) {

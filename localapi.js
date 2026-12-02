@@ -393,7 +393,8 @@
         const L = F === 0 ? 0 : W - u.J;
         // 今日漲跌：盤中（或收盤後正式資料還沒進來）跟最近一個收盤比；否則跟前一個收盤比
         const t2 = two[code.toUpperCase()] || [];
-        const lp = livePx(code), prev = lp ? t2[t2.length - 1] : t2.length > 1 ? t2[0] : null;
+        const lp = livePx(code), LV = live(), ly = lp && LV && LV.prev ? LV.prev[code.toUpperCase()] : 0;   // 盤中優先用即時報價的昨收
+        const prev = ly > 0 ? ly : lp ? t2[t2.length - 1] : t2.length > 1 ? t2[0] : null;
         // 今天才買的股數：今日損益跟買進價比，不是跟昨收比
         const tb = short ? [] : ((u.p && u.p.u.rows) || []).filter(r => r._kind === '買進' && !r.dt && r.d === today);
         const bq = Math.min(E, tb.reduce((a, r) => a + r.units, 0)), bv = tb.length ? tb.reduce((a, r) => a + r.O, 0) * bq / tb.reduce((a, r) => a + r.units, 0) : 0;
@@ -461,6 +462,15 @@
     const start = trades[0].key, today = todayKey();
     const days = B.d.filter(d => d >= start && d <= today);
     const L = live();
+    // 盤中補洞：公開資料還沒抓到「上一個交易日」時（GitHub 排程偶爾整天沒跑），用即時報價的昨收補一天，
+    // 不然今日損益會變成兩天的漲跌加在一起
+    let gap = null;
+    if (L && L.prev && days.length && days[days.length - 1] < today) {
+      const lastD = days[days.length - 1];
+      const dt = new Date(today + 'T12:00:00'); do dt.setDate(dt.getDate() - 1); while (dt.getDay() === 0 || dt.getDay() === 6);
+      const pd = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+      if (pd > lastD) gap = pd;
+    }
     if (L && today >= start && (!days.length || days[days.length - 1] < today)) days.push(today);   // 盤中：今天還沒收盤，先用即時價算一天
     const codes = [...new Set(trades.map(t => t.code))];
     const yms = [...new Set(days.filter(d => !L || d !== today || B.d.indexOf(d) >= 0).map(d => d.slice(0, 7)))];
@@ -469,6 +479,12 @@
     const price = {}; let missing = false;
     yms.forEach(ym => { const m = M[ym]; if (m.failed) missing = true; m.d.forEach((d, i) => codes.forEach(c => { const l = m.c[c]; if (l && l[i] !== null && l[i] !== undefined) (price[c] = price[c] || {})[d] = l[i]; })); });
     if (L) codes.forEach(c => { const p = livePx(c); if (p) (price[c] = price[c] || {})[today] = p; });
+    if (gap) {
+      // 只有昨收跟最後一天收盤價不一樣才算真的缺一天（上一個平日休市的話，昨收會等於最後收盤）
+      const lastD = days[days.length - 2], P = L.prev;
+      const diff = codes.some(c => P[c] > 0 && price[c] && price[c][lastD] !== undefined && Math.abs(price[c][lastD] - P[c]) > 1e-9);
+      if (diff) { days.splice(days.length - 1, 0, gap); codes.forEach(c => { if (P[c] > 0) (price[c] = price[c] || {})[gap] = P[c]; }); }
+    }
     const out = [], lastPx = {}, hold = {};
     let ti = 0, prevMV = 0, prevPL = 0, nav = 100, cumNet = 0;
     const bi = {}; B.d.forEach((d, i) => bi[d] = i);
