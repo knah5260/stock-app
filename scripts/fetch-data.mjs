@@ -275,7 +275,7 @@ function writeCagr(ca) {
   const from10 = addDays(TODAY, -3653), out = {};
   Object.keys(ser).forEach(c => {
     const a = ser[c].filter(x => x[0] >= from10).sort((x, y) => x[0] < y[0] ? -1 : 1);
-    if (a.length < 120) return;
+    if (a.length < 20) return;
     let I = 1;
     for (let i = 1; i < a.length; i++) {
       const prev = a[i - 1][1], px = a[i][1];
@@ -296,8 +296,38 @@ function writeCagr(ca) {
       if (g > 0.45 && g < 2.2) I *= g;   // 超出合理範圍多半是漏掉的除權或資料錯誤，跳過這天
     }
     const days = (Date.parse(a[a.length - 1][0]) - Date.parse(a[0][0])) / 864e5;
-    if (days < 180 || !(I > 0)) return;
-    out[c] = [Math.round((Math.pow(I, 365.25 / days) - 1) * 10000) / 10000, Math.round(days / 365.25 * 10) / 10];
+    // 近三年平均殖利率：現金股利照之後的分割還原成「現在一股」，除以現在股價；上市不滿三年就用上市以來的年數
+    const all = ser[c], lastPx = all[all.length - 1][1], lastD = all[all.length - 1][0], from3 = addDays(lastD, -1096), from1 = addDays(lastD, -365);
+    const sp = [];
+    Object.keys(ev).forEach(k => { if (k.startsWith(c + '|')) ev[k].forEach(e => { if ((e.kind === 'split' || e.kind === 'rsplit') && e.ratio) sp.push([e.date, e.kind === 'split' ? e.ratio : 1 / e.ratio]); }); });
+    // 每一年：那一年領到的現金股利 ÷ 那一年的平均股價（都還原成現在一股），再取近三年平均
+    const adj = (d, v) => { sp.forEach(x => { if (x[0] > d) v /= x[1]; }); return v; };
+    const divs = [];
+    Object.keys(ev).forEach(k => {
+      if (!k.startsWith(c + '|')) return;
+      ev[k].forEach(e => {
+        if (e.kind !== 'div' || e.date < from3) return;
+        const det = ca.detail && ca.detail[c + '|' + e.date];
+        const v = e.mkt === 'tpex' ? (e.cash || 0) : det && !det.none ? (det.cash || 0) : e.cash !== undefined && e.cash !== null ? e.cash : (e.tag === '息' ? e.val || 0 : 0);
+        if (v > 0) divs.push([e.date, adj(e.date, v)]);
+      });
+    });
+    const n1 = divs.filter(x => x[0] > from1).length;
+    const ys = [];
+    for (let y = 0; y < 3; y++) {
+      const hi = addDays(lastD, -365 * y), lo = addDays(lastD, -365 * (y + 1));
+      const px = all.filter(x => x[0] > lo && x[0] <= hi).map(x => adj(x[0], x[1]));
+      if (px.length < 60) break;   // 這一年資料太少（剛上市）就不算
+      const avg = px.reduce((s2, v) => s2 + v, 0) / px.length;
+      const cs = divs.filter(x => x[0] > lo && x[0] <= hi).reduce((s2, x) => s2 + x[1], 0);
+      ys.push(avg > 0 ? cs / avg : 0);
+    }
+    let yld = ys.length ? ys.reduce((s2, v) => s2 + v, 0) / ys.length : 0;
+    if (!ys.length && divs.length && lastPx > 0) { const yrs = Math.max(0.25, (Date.parse(lastD) - Date.parse(all[0][0])) / 864e5 / 365.25); yld = divs.reduce((s2, x) => s2 + x[1], 0) / yrs / lastPx; }   // 上市不滿一年：先用目前股價估
+    yld = Math.round(yld * 10000) / 10000;
+    const okC = days >= 180 && I > 0;
+    if (!okC && !(yld > 0)) return;
+    out[c] = [okC ? Math.round((Math.pow(I, 365.25 / days) - 1) * 10000) / 10000 : null, Math.round(days / 365.25 * 10) / 10, yld, n1];
   });
   writeJ('cagr.json', {at: TODAY, c: out});
   console.log('長期年化報酬', Object.keys(out).length, '檔；0050', out['0050']);
