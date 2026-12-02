@@ -261,6 +261,48 @@ function writeBench(ca) {
   writeJ('bench.json', {d: ds, tx: ds.map(d => benchMap[d][0]), tr: ds.map(d => benchMap[d][1]), e50: e50});
 }
 
+// ---- 每檔股票的長期含息年化報酬（App「資產目標」用）----
+// 除息、除權照參考價還原（現金股利再投入），分割、反分割、減資照比例調整；最多取近 10 年
+function writeCagr(ca) {
+  const files = fs.readdirSync(path.join(DATA, 'px')).filter(f => /^\d{4}-\d{2}\.json$/.test(f)).sort();
+  const ser = {};   // 代號 → [[日期, 收盤], ...]
+  files.forEach(f => {
+    const M = readJ('px/' + f, null); if (!M) return;
+    Object.keys(M.c).forEach(c => { const l = M.c[c]; M.d.forEach((d, i) => { if (l[i] !== null && l[i] > 0) (ser[c] = ser[c] || []).push([d, l[i]]); }); });
+  });
+  const ev = {};
+  (ca.ev || []).forEach(e => { if (e.code && e.date) (ev[e.code + '|' + e.date] = ev[e.code + '|' + e.date] || []).push(e); });
+  const from10 = addDays(TODAY, -3653), out = {};
+  Object.keys(ser).forEach(c => {
+    const a = ser[c].filter(x => x[0] >= from10).sort((x, y) => x[0] < y[0] ? -1 : 1);
+    if (a.length < 120) return;
+    let I = 1;
+    for (let i = 1; i < a.length; i++) {
+      const prev = a[i - 1][1], px = a[i][1];
+      let f = 1;
+      (ev[c + '|' + a[i][0]] || []).forEach(e => {
+        if (e.kind === 'div') {
+          const det = ca.detail && ca.detail[c + '|' + e.date];
+          let ref = null;
+          if (e.mkt === 'tpex') ref = (prev - (e.cash || 0)) / (1 + (e.perK || 0) / 1000);
+          else if (det && !det.none) ref = (prev - (det.cash || 0)) / (1 + (det.perK || 0) / 1000);
+          else if (e.val > 0) ref = prev - e.val;
+          if (ref > 0 && ref < prev) f *= prev / ref;
+        } else if (e.kind === 'split' && e.ratio) f *= e.ratio;
+        else if (e.kind === 'rsplit' && e.ratio) f /= e.ratio;
+        else if (e.kind === 'reduce' && e.ratio) f /= e.ratio;
+      });
+      const g = px / prev * f;
+      if (g > 0.45 && g < 2.2) I *= g;   // 超出合理範圍多半是漏掉的除權或資料錯誤，跳過這天
+    }
+    const days = (Date.parse(a[a.length - 1][0]) - Date.parse(a[0][0])) / 864e5;
+    if (days < 180 || !(I > 0)) return;
+    out[c] = [Math.round((Math.pow(I, 365.25 / days) - 1) * 10000) / 10000, Math.round(days / 365.25 * 10) / 10];
+  });
+  writeJ('cagr.json', {at: TODAY, c: out});
+  console.log('長期年化報酬', Object.keys(out).length, '檔；0050', out['0050']);
+}
+
 // ---- 主程式 ----
 fs.mkdirSync(path.join(DATA, 'px'), {recursive: true});
 console.log('開始', TODAY, '台北', HOUR, '點；最早補到', START);
@@ -275,6 +317,7 @@ Object.keys(months).forEach(ym => {
 const ca = await corpActions();
 await symbols();
 writeBench(ca);
+try { writeCagr(ca); } catch (e) { console.log('年化報酬計算失敗', e.message); }
 const twLeft = pending('tw').length, tpLeft = pending('tp').length;
 writeJ('state.json', state);
 writeJ('meta.json', {updated: new Date().toISOString(), start: START, lastDay: Object.keys(benchMap).sort().pop() || '', backfillLeft: twLeft + tpLeft});
