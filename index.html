@@ -67,6 +67,23 @@ h2{margin:0;font-size:15px;font-weight:600}
 .seg{display:grid;gap:4px;background:var(--card);border-radius:12px;padding:4px}
 .seg button{height:36px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;white-space:nowrap;padding:0 2px}
 .seg button.on{background:#2C313B;color:var(--tx);font-weight:700}
+.goal .gbar{height:16px;border-radius:9px;background:var(--line);overflow:hidden;position:relative}
+/* 進度條：像水在流動，兩層波浪往相反方向移動，加上一道反光 */
+.goal .gbar i{--a:0px;--b:0px;display:block;height:100%;border-radius:9px 0 0 9px;position:relative;overflow:hidden;background:linear-gradient(90deg,var(--acc,#6CA8FF),#7FE0B5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:width 1.2s cubic-bezier(.2,.8,.2,1);
+  /* 前緣是圓弧的水面；--a、--b 由手機傾斜角度控制：往右傾下緣往前湧、往左傾上緣往前 */
+  clip-path:polygon(0 0,calc(100% - var(--a) * 1.000 - var(--b) * 0.000 - 4.00px) 0.0%,calc(100% - var(--a) * 0.875 - var(--b) * 0.125 - 2.25px) 12.5%,calc(100% - var(--a) * 0.750 - var(--b) * 0.250 - 1.00px) 25.0%,calc(100% - var(--a) * 0.625 - var(--b) * 0.375 - 0.25px) 37.5%,calc(100% - var(--a) * 0.500 - var(--b) * 0.500 - 0.00px) 50.0%,calc(100% - var(--a) * 0.375 - var(--b) * 0.625 - 0.25px) 62.5%,calc(100% - var(--a) * 0.250 - var(--b) * 0.750 - 1.00px) 75.0%,calc(100% - var(--a) * 0.125 - var(--b) * 0.875 - 2.25px) 87.5%,calc(100% - var(--a) * 0.000 - var(--b) * 1.000 - 4.00px) 100.0%,0 100%)}
+.goal .gbar i::before,.goal .gbar i::after{content:"";position:absolute;inset:0 -64px 0 -64px;background-repeat:repeat-x;background-position:0 100%}
+.goal .gbar i::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Cpath d='M0 6 Q12 0 24 6 T48 6 V16 H0Z' fill='%23fff' fill-opacity='.28'/%3E%3C/svg%3E");background-size:48px 100%;animation:gwave 2.2s linear infinite}
+.goal .gbar i::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 9 Q16 3 32 9 T64 9 V16 H0Z' fill='%23fff' fill-opacity='.18'/%3E%3C/svg%3E");background-size:64px 100%;animation:gwave2 3.4s linear infinite}
+.goal .gbar b{position:absolute;top:0;bottom:0;width:40%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:gshine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes gwave{from{transform:translateX(0)}to{transform:translateX(48px)}}
+@keyframes gwave2{from{transform:translateX(0)}to{transform:translateX(-64px)}}
+@keyframes gshine{0%{left:-40%}60%,100%{left:110%}}
+@media (prefers-reduced-motion:reduce){.goal .gbar i::before,.goal .gbar i::after,.goal .gbar b{animation:none}}
+.goal .gsc{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;font-size:15px}
+.goal .gsc .nm{display:flex;flex-direction:column;gap:1px}
+.goal .gsc .nm .lbl{font-size:12px}
+.goal .gsc .eta{font-weight:700;text-align:right}
 .feewarn{display:flex;align-items:center;gap:10px;justify-content:space-between;border-color:#5A4520!important;background:#2A2110!important;color:#F5C04A;font-size:14px;padding:10px 14px}
 .feewarn .small{flex-shrink:0}
 .divtg{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
@@ -544,6 +561,7 @@ window.ZQ_THEMES = [
       <div class="col" style="gap:2px"><span class="lbl">淨值報酬</span><span style="font-size:17px;font-weight:700" id="ov-ret-t">—</span><span style="font-size:11px;color:var(--dim)">區間・操作績效</span></div>
     </div>
   </div>
+  <div class="card col goal" id="ov-goal" style="gap:10px;display:none"></div>
   <div id="ov-rangebox"></div>
   <div class="card col" style="gap:10px">
     <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="ov-chartseg">
@@ -677,6 +695,7 @@ window.ZQ_THEMES = [
     <button class="di" data-pg="corp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>除權息與股利<span class="n" id="dr-ca" style="display:none"></span></button>
     <button class="di" data-pg="dca"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><path d="M12 7v5l3 2"/></svg>定期定額</button>
     <button class="di" data-pg="dtcalc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/></svg>當沖試算</button>
+    <button class="di" data-pg="goal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>資產目標試算</button>
     <button class="di" data-pg="year"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 17v-3M12 17v-6M16 17v-4"/></svg>年度報表</button>
     <button class="di" data-pg="import"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>匯入券商對帳單</button>
     <button class="di" id="dr-export"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>匯出交易紀錄（CSV）</button>
@@ -805,6 +824,10 @@ window.ZQ_THEMES = [
   <span class="note" style="padding:0 4px">設定好扣款日和金額後，App 會找出還沒記錄的扣款，帶入當天收盤價和預估股數，你核對券商成交明細後一次存起來。</span>
 </section>
 
+<section class="page" id="pg-goal" aria-label="資產目標試算">
+  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1 style="flex:1">資產目標試算</h1><button class="link" id="gp-edit" style="height:auto;display:none">修改</button></div>
+  <div id="gp-body" class="col goal" style="gap:14px"><div class="skel"></div></div>
+</section>
 <section class="page" id="pg-year" aria-label="年度報表">
   <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1 style="flex:1">年度報表</h1><button class="link" id="yr-pdf" style="height:auto">存成 PDF</button></div>
   <div class="chips" id="yr-years"></div>
@@ -882,14 +905,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.23.2"></script>
-<script src="localapi.js?v=2.23.2"></script>
-<script src="importer.js?v=2.23.2"></script>
+<script src="engine.js?v=2.24.0"></script>
+<script src="localapi.js?v=2.24.0"></script>
+<script src="importer.js?v=2.24.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.23.2';
+const APP_VERSION = '2.24.0';
 const CHANGELOG = [
+  ['2.24.0', '2026-12-02 11:15', ['新增「資產目標試算」（側邊欄）：設定目標金額，選帳戶總資產或單一持股、定期定額或一次投入，用保守 4%、過去表現、0050 長期含息報酬和自訂報酬推算達成時間；也能填希望達成的時間，反推每年需要的報酬率。進度條像水在流動，iPhone 傾斜時水面會跟著晃；可選擇是否顯示在總覽']],
   ['2.23.2', '2026-12-02 11:00', ['交易試算、當沖試算、券商對帳單匯入檢查改用和試算表相同的無條件捨去算法（之前部分價位的成交金額會差 1 元、匯入時可能誤報「交易稅看起來不對」）；零股不適用當沖減半稅率；TDR 交易稅 0.1%']],
   ['2.23.1', '2026-12-02 10:40', ['修正：公開資料漏抓前一個交易日時（GitHub 排程整天沒跑），盤中的今日損益會變成兩天加在一起；現在會用即時報價的昨收補上那一天。另外增加隔天早上的補抓排程；區間跨年時日期加上年份']],
   ['2.23.0', '2026-12-01 17:00', ['新增「交易設定」提醒：帳戶還沒設定手續費折數時，首頁會提醒先去設定（可選稍後提醒或用預設值）；新增紀錄頁也會顯示提示條', 'iPhone App 的年度報表「存成 PDF」改用原生方式產生 A4 PDF 並開分享選單（需更新 App）', '修正「全部帳戶」淨值報酬：加碼當天的報酬率分母漏算當天新投入的資金', '修正債券 ETF 免證交稅的截止日（2036-12-31）', '引導模式補上新功能的說明：含息／不含息、今日表現、持股配置、年度報表、當沖試算、主題、App 設定、iPhone App 設定；更新今日損益、投入報酬、持股、匯入的說明']],
@@ -1067,7 +1091,7 @@ async function rawCall(fn, args, acct) {
 }
 // 快取：讀過的資料先立刻顯示，背景再向試算表拿最新的；有變動才重畫。
 // 資料存在手機裡，下次打開 App 也能馬上看到上次的畫面。
-const READS = /^app(Overview|Holdings|Realized|Performance|Records|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart)$/;
+const READS = /^app(Overview|Holdings|Realized|Performance|Records|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart|Goal)$/;
 const CK = 'zqCache2', inflight = {}, USED = {};
 let cache = {};
 if (!DEMO) { try { cache = JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { cache = {}; } }
@@ -1417,6 +1441,7 @@ async function loadOverview() {
     { const p = $('#ov-st'); const bad = d.status && d.status !== '完整'; p.textContent = '部分收盤價未抓到，下次更新會補'; p.classList.toggle('on', !!bad); }
     renderCmp();
     renderRisk();
+    loadGoal();
     checkCA();
     nativeSync();
     renderOvChart();
@@ -2128,6 +2153,7 @@ const HELP = {
   fees: ['手續費設定', () => '手續費＝成交金額 × 0.1425% × 折數，不足最低手續費以最低計。券商折扣有變動時，新增一段「從某天開始用新折數」，舊紀錄仍用舊折數。'],
   credit: ['信用交易設定', () => '融資成數、融券保證金成數和利率，用來計算融資金額、擔保品、保證金和利息。依你的券商實際條件填寫。'],
   nhi: ['二代健保補充保費', () => '單筆現金股利達 2 萬元時，券商會先扣 2.11%。符合免扣資格或實際沒被扣時可以關閉，所有股利紀錄會重新計算。'],
+  goal: ['資產目標試算', () => '用「目前資產＋每月投入＋假設的年報酬」一個月一個月往後推，算出幾個月後會超過目標。<br><b>計算對象</b>：帳戶總資產，或選一檔持股單獨計算。<br><b>投入方式</b>：定期定額（每月固定投入，留白用最近 12 個月平均淨投入）；或一次投入（現在投入一筆，之後不再加碼，設定後實際買進的金額會自動扣掉）。<br><b>自訂年報酬</b>：多算一種你自己假設的報酬率。<br><b>希望達成的時間</b>：反過來算出每年需要多少報酬率才來得及。<br><b>三種情境</b>：保守 4%；過去表現＝總資產用你開始記帳以來的淨值報酬年化、單一持股用這檔股票的長期含息年化報酬（都限制在 −10%～20%）；0050＝0050 長期含息年化報酬（股利再投入）。<br>只用收盤後的資產計算，盤中不會跟著跳。股市不會每年穩定照同一個報酬率漲，預計時間只是參考。'],
   divtg: ['成本計算：不含息／含息', () => '<b>不含息</b>：成本＝買進金額＋手續費，股利另外算。<br><b>含息</b>：把這一批已經領到的現金股利（扣匯費前的金額）從成本扣掉，未實現損益和報酬率會變高，和券商庫存頁的「含息」相同。只影響持股頁的顯示，不會改到你的紀錄。'],
   daycard: ['今日表現', () => '每檔持股今天賺賠多少，依金額排序：（現價－昨收）× 股數；今天才買的用（現價－買進價）計算。收盤後顯示最近一個交易日的結果。'],
   alloc: ['持股配置', () => '每檔持股市值佔總市值的比例。檔數多時，比較小的會合併成「其他」。'],
@@ -2527,7 +2553,7 @@ $('#st-savenick').onclick = async () => {
 };
 $('#st-log').onclick = () => { openSheet('<h2>更新內容</h2>' + CHANGELOG.map(([v, d, l]) => '<div class="col" style="gap:4px"><b style="font-size:15px">版本 ' + v + '<span class="lbl" style="font-weight:400"> · ' + ymd(d) + (d.length > 10 ? ' ' + d.slice(11, 16) : '') + '</span></b><ul style="margin:0;padding-left:1.2em;color:var(--mut);font-size:14px;line-height:1.6">' + l.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '<button class="primary" id="lg-ok">好</button>'); $('#lg-ok').onclick = closeSheet; };
 let pageCur = null;
-const pageLoaders = {theme: () => renderTheme(), appset: () => { loadAppSet(); loadNativeSet(); }, dtcalc: () => loadDtCalc(), year: () => loadYear(), import: () => loadImport(), settings: () => loadSettings(), corp: () => loadCorp(), divinc: () => loadDivinc(), dca: () => loadDca(), batch: () => { if (!btRows.length) openBatch(); }};
+const pageLoaders = {theme: () => renderTheme(), appset: () => { loadAppSet(); loadNativeSet(); }, dtcalc: () => loadDtCalc(), year: () => loadYear(), goal: () => loadGoalPage(), import: () => loadImport(), settings: () => loadSettings(), corp: () => loadCorp(), divinc: () => loadDivinc(), dca: () => loadDca(), batch: () => { if (!btRows.length) openBatch(); }};
 // ===== 主題 =====
 let thView = null;   // 頁面上正在看的套用方式（還沒切換前）
 const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12.5 10 17.5 19 7"/></svg>';
@@ -2690,6 +2716,155 @@ function openPage(p) {
 }
 function closePage() { $$('.page').forEach(x => x.classList.remove('on')); pageCur = null; }
 $$('[data-back]').forEach(b => b.onclick = closePage);
+// ---------- 資產目標 ----------
+let goalData = null;
+const fmtWan = v => PRIV ? MASK : v >= 1e8 ? (v / 1e8).toFixed(2).replace(/\.?0+$/, '') + ' 億' : (v / 10000).toFixed(v >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' 萬';
+function etaTxt(n) {
+  if (n === null || n === undefined) return '很難達成';
+  if (n <= 0) return '已達成';
+  const d = new Date(); d.setMonth(d.getMonth() + Math.ceil(n));
+  const y = n / 12;
+  return (n < 12 ? Math.ceil(n) + ' 個月' : '約 ' + y.toFixed(1).replace(/\.0$/, '') + ' 年') + '<span class="lbl" style="font-weight:400"> · ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '</span>';
+}
+const goalWho = g => g.scope === 'all' ? '全部資產' : esc((g.opts.find(o => o.code === g.scope) || {}).name || g.scope);
+const goalHow = g => g.mode === 'lump' ? '一次投入 ' + fmt(g.lump) + ' 元' + (g.pend > 0 && g.pend < g.lump ? '（還有 ' + fmt(g.pend) + ' 元還沒投入）' : g.pend <= 0 && g.lump > 0 ? '（已投入）' : '') + '，之後不再加碼'
+  : '每月投入 ' + fmt(g.C) + ' 元' + (g.goal.monthly === null || g.goal.monthly === undefined ? '（最近 12 個月平均）' : '');
+// 水的前緣跟著手機左右傾斜晃動（彈簧阻尼，停下來會慢慢回正）；沒有感測器或沒授權時，前緣只會輕輕自己晃
+const slosh = (() => {
+  let x = 0, v = 0, tgt = 0, live = false, raf = 0, asked = false;
+  const bars = () => document.querySelectorAll('.goal .gbar i');
+  const onOri = e => { if (e.gamma === null) return; live = true; tgt = Math.max(-1, Math.min(1, e.gamma / 28)); };
+  function frame(t) {
+    const bs = bars(); if (!bs.length || document.hidden) { raf = 0; return; }
+    const goal = live ? tgt : Math.sin(t / 1400) * 0.25;   // 沒感測器：慢慢自己晃
+    v += (goal - x) * 0.06; v *= 0.86; x += v;
+    const A = Math.max(0, x) * 26, Bm = Math.max(0, -x) * 26;
+    bs.forEach(b => { b.style.setProperty('--a', A.toFixed(1) + 'px'); b.style.setProperty('--b', Bm.toFixed(1) + 'px'); if (b.dataset.w && b.dataset.done) b.style.width = 'calc(' + b.dataset.w + ' + ' + (x * 16).toFixed(1) + 'px)'; });
+    raf = requestAnimationFrame(frame);
+  }
+  function ask() {   // iOS 要在點擊時才能要求動作感測權限
+    if (asked) return; asked = true;
+    const D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') addEventListener('deviceorientation', onOri); }).catch(() => {});
+    else if (D) addEventListener('deviceorientation', onOri);
+  }
+  addEventListener('pointerdown', e => { if (!asked && e.target.closest && e.target.closest('.goal')) ask(); }, {passive: true});   // 點到資產目標的區塊才詢問，避免一打開 App 就跳權限
+  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') { asked = true; addEventListener('deviceorientation', onOri); }
+  return {start() { if (!raf && !matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(frame); }};
+})();
+const fillBars = el => requestAnimationFrame(() => requestAnimationFrame(() => { el.querySelectorAll('.gbar i[data-w]').forEach(i => { i.style.width = i.dataset.w; setTimeout(() => { i.style.transition = 'none'; i.dataset.done = 1; }, 1300); }); slosh.start(); }));   // 打開時像水慢慢注入
+function goalProg(g) {
+  const T = g.goal.target, p = Math.max(0, Math.min(1, g.mv / T));
+  if (p >= 1) return '<div style="font-size:22px;font-weight:700">已達成目標 ' + fmtWan(T) + '！</div>';
+  return '<div class="row" style="justify-content:space-between;align-items:baseline"><span style="font-size:22px;font-weight:700">已達成 ' + (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%</span><span class="lbl">' + fmtWan(g.mv) + '／' + fmtWan(T) + '</span></div><div class="gbar"><i style="width:0" data-w="' + (p * 100).toFixed(1) + '%"><b></b></i></div>';
+}
+// 總覽的精簡卡片：進度＋照 0050 情境的預計時間，點了打開資產目標頁
+async function loadGoal() {
+  const box = $('#ov-goal'); if (!box) return;
+  let g; try { g = await call('appGoal'); } catch (e) { box.style.display = 'none'; return; }
+  goalData = g;
+  if (g.empty || !g.goal || g.goal.home === false) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const bi = g.sc[2] && g.sc[2].a !== null ? 2 : 0;
+  box.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><span class="lbl">資產目標・' + goalWho(g) + '</span><span class="lbl">詳細 ›</span></div>' +
+    (g.noHold ? '<span style="font-size:14px">目前沒有這檔持股了，點這裡換一個計算對象</span>' : goalProg(g) +
+    (g.mv < g.goal.target ? '<span class="lbl">照 ' + g.sc[bi].name.replace(/（含息）/, '') + '（年報酬 ' + (g.sc[bi].a * 100).toFixed(1) + '%）預計 <b style="color:var(--tx)">' + etaTxt(g.eta[bi]).replace(/<span[^>]*>|<\/span>/g, '') + '</b></span>' : ''));
+  box.onclick = () => openPage('goal');
+  fillBars(box);
+}
+// 資產目標獨立頁
+async function loadGoalPage() {
+  const body = $('#gp-body');
+  let g; try { g = await call('appGoal'); } catch (e) { body.innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
+  goalData = g;
+  $('#gp-edit').style.display = g.goal ? '' : 'none';
+  $('#gp-edit').onclick = () => goalEdit();
+  if (g.empty) { body.innerHTML = '<div class="card"><span class="lbl">還沒有資產走勢，記第一筆交易後就能設定目標</span></div>'; return; }
+  if (!g.goal) {
+    body.innerHTML = '<div class="card col" style="gap:10px"><span style="font-size:17px;font-weight:700">設定一個資產目標</span>' +
+      '<span class="lbl" style="line-height:1.6">填目標金額和投入方式，看照不同的年報酬率要多久能達成；也可以填希望達成的時間，反推每年需要多少報酬率。可以算帳戶總資產，也可以只算一檔持股。</span>' +
+      '<span class="lbl">目前資產 ' + fmt(g.mv) + ' 元</span><button class="primary" id="gp-set">開始設定</button></div>';
+    $('#gp-set').onclick = () => goalEdit();
+    return;
+  }
+  if (g.noHold) {
+    body.innerHTML = '<div class="card col" style="gap:10px"><span class="lbl">資產目標・' + goalWho(g) + '</span><span>目前沒有這檔持股了，按右上角「修改」換成其他股票或全部資產。</span></div>';
+    return;
+  }
+  const sc = g.sc.map((x, i) => x.a === null ? '' :
+    '<span class="nm"><span>' + x.name + '</span><span class="lbl">年報酬 ' + (x.a * 100).toFixed(1) + '%' + (x.raw !== undefined && x.raw !== null && Math.abs(x.raw - x.a) > 1e-6 ? '（實際 ' + (x.raw * 100).toFixed(1) + '%，已設上下限）' : '') + (x.weak ? '・資料不滿一年' : '') + '</span></span><span class="eta">' + etaTxt(g.eta[i]) + '</span>').join('');
+  const drift = g.drift === undefined || Math.abs(g.drift) < 0.5 ? '' : '<span class="lbl">比一個月前預估' + (g.drift > 0 ? '<b class="up">提前</b>' : '<b class="dn">延後</b>') + ' ' + Math.round(Math.abs(g.drift)) + ' 個月（照 ' + g.planScen.replace(/（含息）/, '') + '）</span>';
+  const done = g.mv >= g.goal.target;
+  body.innerHTML =
+    '<div class="card col" style="gap:10px"><span class="lbl">' + goalWho(g) + '・目標 ' + fmtWan(g.goal.target) + ' ' + hiB('goal') + '</span>' + goalProg(g) +
+    (done ? '<button class="primary" id="gp-next">設定下一個目標</button>' : '<span class="lbl">' + goalHow(g) + '</span>') + '</div>' +
+    (done ? '' : '<div class="card col" style="gap:12px"><h2>預計達成時間</h2><div class="gsc">' + sc + '</div>' + drift + '</div>' +
+      (g.goal.by ? '<div class="card col" style="gap:6px">' + reqTxt(g).replace(/^<div class="mini col" style="gap:4px">|<\/div>$/g, '') + '</div>' : '')) +
+    (g.path && g.path.length > 1 ? '<div class="card col" style="gap:8px"><h2>計畫和實際走勢</h2><span class="lbl">從設定目標那天開始；灰線是照「' + g.planScen + '」、' + (g.mode === 'lump' ? '一次投入 ' + fmt(g.lump) + ' 元' : '每月投入 ' + fmt(g.C) + ' 元') + '應該走到的位置</span>' +
+      '<div class="chart" id="gp-chart" style="height:200px"><svg></svg><div class="tip"></div></div><div class="legend"><span><i style="background:' + THC.a + '"></i>實際</span><span><i style="background:#8A919C"></i>計畫</span></div></div>' : '') +
+    '<div class="card col" style="gap:0;padding:4px 16px"><div class="srow"><span style="color:var(--tx)">在總覽顯示這張卡片</span><label class="sw"><input type="checkbox" id="gp-home"' + (g.goal.home !== false ? ' checked' : '') + '><span></span></label></div></div>';
+  fillBars(body);
+  if ($('#gp-next')) $('#gp-next').onclick = () => goalEdit(true);
+  $('#gp-home').onchange = async e => {
+    try { goalData = await call('appSaveGoal', Object.assign({}, g.goal, {home: e.target.checked})); toast(e.target.checked ? '總覽會顯示資產目標' : '總覽不顯示資產目標'); loaded.overview = false; }
+    catch (x) { e.target.checked = !e.target.checked; toast(errMsg(x)); }
+  };
+  if ($('#gp-chart')) requestAnimationFrame(() => drawChart($('#gp-chart'), [{v: g.path.map(x => x.mv), c: THC.a, w: 2.4}, {v: g.path.map(x => x.plan), c: '#8A919C', w: 1.6}], g.path.map(x => x.d), {f: v => v === null ? '—' : fmtWan(v)}));
+}
+function reqTxt(g) {
+  if (!g.goal || !g.goal.by) return '';
+  const [y, m] = g.goal.by.split('-');
+  let body;
+  if (g.req === null || g.req === undefined) body = '時間已經過了，請改一個未來的月份';
+  else if (g.req <= 0 && g.mv + (g.pend || 0) >= g.goal.target) body = '已經達成';
+  else if (g.req <= 0) body = '照目前的投入金額，<b>不需要投資報酬</b>也能達成';
+  else {
+    const cmp = g.sc.filter(x => x.a !== null && x.k !== 'custom').map(x => x.name.replace(/（含息）/, '') + ' ' + (x.a * 100).toFixed(1) + '%').join('、');
+    body = '每年需要 <b style="font-size:17px">' + (g.req * 100).toFixed(1) + '%</b>' +
+      (g.req > 0.2 ? '<br><span class="lbl">超過 20%，長期很難維持，建議拉長時間或提高投入</span>' : '') + (cmp ? '<br><span class="lbl">參考：' + cmp + '</span>' : '');
+  }
+  return '<div class="mini col" style="gap:4px"><span class="lbl">想在 ' + y + ' 年 ' + (+m) + ' 月達成</span><span style="font-size:15px">' + body + '</span></div>';
+}
+function goalEdit(next) {
+  const g = goalData || {}, G = !next && g.goal;
+  let mode = G && G.mode === 'lump' ? 'lump' : 'dca';
+  const scope0 = G && G.scope ? G.scope : 'all';
+  const opts = '<option value="all">帳戶總資產' + (multi() && ACCT === '*' ? '（全部帳戶）' : '') + '</option>' + (g.opts || []).map(o => '<option value="' + esc(o.code) + '"' + (o.code === scope0 ? ' selected' : '') + '>' + esc(o.name) + '（' + esc(o.code) + '）</option>').join('');
+  openSheet('<h2>資產目標試算</h2><span class="sub">' + (multi() ? (ACCT === '*' ? '全部帳戶' : '「' + esc(acctName(ACCT)) + '」') + '・' : '') + '設定目標，看照不同報酬率要多久能達成</span>' +
+    '<div class="card col" style="gap:0;margin:12px 0 10px;padding:4px 16px">' +
+    '<label class="selrow"><span>計算對象</span><select id="gl-s">' + opts + '</select></label>' +
+    '<label class="srow"><span>目標金額（元）</span><input class="inp" id="gl-t" type="number" inputmode="numeric" placeholder="例如 2000000" value="' + (G ? G.target : '') + '"></label></div>' +
+    '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" id="gl-mode"><button data-k="dca">定期定額</button><button data-k="lump">一次投入</button></div>' +
+    '<div class="card col" style="gap:0;margin:10px 0;padding:4px 16px">' +
+    '<label class="srow" id="gl-crow"><span>每月投入（元）<br><span class="lbl" id="gl-auto"></span></span><input class="inp" id="gl-c" type="number" inputmode="numeric" placeholder="自動" value="' + (G && G.monthly !== null && G.monthly !== undefined ? G.monthly : '') + '"></label>' +
+    '<label class="srow" id="gl-lrow"><span>一次投入（元）<br><span class="lbl">填 0＝不再投入</span></span><input class="inp" id="gl-l" type="number" inputmode="numeric" placeholder="0" value="' + (G && G.mode === 'lump' ? G.lump || 0 : '') + '"></label></div>' +
+    '<span class="sec" style="padding:8px 4px 0">進階（選填）</span>' +
+    '<div class="card col" style="gap:0;margin:6px 0 10px;padding:4px 16px">' +
+    '<label class="srow"><span>自訂年報酬（%）<br><span class="lbl">多算一種情境</span></span><input class="inp" id="gl-a" type="number" inputmode="decimal" step="0.1" placeholder="例如 7" value="' + (G && G.custom !== null && G.custom !== undefined ? +(G.custom * 100).toFixed(2) : '') + '"></label>' +
+    '<label class="srow"><span>希望達成的時間<br><span class="lbl">算出每年需要的報酬率</span></span><input class="inp" id="gl-by" type="month" value="' + (G && G.by ? G.by : '') + '"></label></div>' +
+    '<span class="lbl" id="gl-note" style="line-height:1.5"></span>' +
+    '<button class="primary" id="gl-save" style="margin-top:14px">儲存</button>' + (G ? '<button class="small" id="gl-del" style="margin-top:10px;width:100%;height:44px">刪除目標</button>' : ''));
+  const sync = () => {
+    document.querySelectorAll('#gl-mode button').forEach(b => b.classList.toggle('on', b.dataset.k === mode));
+    $('#gl-crow').style.display = mode === 'dca' ? '' : 'none'; $('#gl-lrow').style.display = mode === 'lump' ? '' : 'none';
+    const one = $('#gl-s').value !== 'all';
+    $('#gl-auto').textContent = one ? '留白＝自動（這檔近 12 個月平均）' : '留白＝自動 ' + fmt(g.autoC || 0);
+    $('#gl-note').innerHTML = (mode === 'dca' ? '每個月固定投入，留白就用最近 12 個月平均每月淨投入（買進－賣出）。' : '現在投入一筆錢，之後只靠報酬成長。設定後實際買進的金額會自動扣掉，不會重複計算。') +
+      '<br>預計時間用三種年報酬推算：保守 4%、' + (one ? '這檔股票的長期含息年化報酬' : '你的淨值報酬年化') + '、0050 長期含息年化報酬。';
+  };
+  document.querySelectorAll('#gl-mode button').forEach(b => b.onclick = () => { mode = b.dataset.k; sync(); });
+  $('#gl-s').onchange = sync; sync();
+  $('#gl-save').onclick = async () => {
+    const b = $('#gl-save'); b.disabled = true; b.textContent = '儲存中…';
+    try {
+      goalData = await call('appSaveGoal', {target: +$('#gl-t').value, scope: $('#gl-s').value, mode: mode, monthly: $('#gl-c').value === '' ? null : +$('#gl-c').value, lump: +$('#gl-l').value || 0, custom: $('#gl-a').value === '' ? null : +$('#gl-a').value / 100, by: $('#gl-by').value || null});
+      closeSheet(); afterGoal(); toast('已儲存資產目標');
+    } catch (e) { toast(errMsg(e), 3500); b.disabled = false; b.textContent = '儲存'; }
+  };
+  if ($('#gl-del')) $('#gl-del').onclick = async () => { try { goalData = await call('appSaveGoal', null); closeSheet(); afterGoal(); toast('已刪除目標'); } catch (e) { toast(errMsg(e)); } };
+}
+function afterGoal() { loaded.overview = false; if (pageCur === 'goal') loadGoalPage(); loadGoal(); }
+
 // ---------- 提醒先設定手續費折數：初次登入、新帳戶、還沒設定就要記帳時 ----------
 const feeKey = a => 'zqFeeNudge:' + a;
 function goFees(a) { closeSheet(); stAcct = a; openPage('settings'); setTimeout(() => { const e = $('#st-fees'); if (e) e.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 350); }

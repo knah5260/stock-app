@@ -118,6 +118,39 @@
     ['2454', '聯發科', '上市', 1210], ['00878', '國泰永續高股息', '上市', 21.9], ['1303', '南亞', '上市', 47.8], ['2303', '聯電', '上市', 52.1],
     ['2308', '台達電', '上市', 990], ['2882', '國泰金', '上市', 66.3], ['2891', '中信金', '上市', 41.5], ['006208', '富邦台50', '上市', 112.4]];
 
+  // 示範：資產目標（算法和正式版相同，0050 長期報酬用固定 10%）
+  let GOAL = null;
+  function demoGoal() {
+    const dk = x => Date.parse(x) / 864e5;
+    const scope = GOAL && GOAL.scope && GOAL.scope !== 'all' ? GOAL.scope : 'all';
+    const h = holdings.find(x => x.code === scope);
+    const k = h ? h.mv / daily[daily.length - 1].mv : 1;
+    const rows = daily.map(x => ({d: x.d, mv: Math.round(x.mv * k), inv: x.inv * k, nav: x.nav}));
+    const last = rows[rows.length - 1], first = rows[0];
+    const autoC = Math.max(0, Math.round((last.inv - first.inv) / Math.max(1, (dk(last.d) - dk(first.d)) / 30.44) / 100) * 100);
+    const span = dk(last.d) - dk(first.d), hist = h ? ({'0050': 0.152, '2330': 0.268, '2317': 0.121, '3189': 0.093})[h.code] : Math.pow(last.nav / first.nav, 365.25 / span) - 1;
+    const cl = v => Math.max(-0.1, Math.min(0.2, v));
+    const sc = [{k: 'safe', name: '保守', a: 0.04}, {k: 'hist', name: h ? '這檔近 8.9 年' : '你的績效', a: cl(hist), raw: hist, weak: !h && span < 365}, {k: 'bench', name: '0050 近 8.9 年（含息）', a: 0.152, raw: 0.152}];
+    if (GOAL && GOAL.custom !== null && GOAL.custom !== undefined) sc.push({k: 'custom', name: '自訂', a: GOAL.custom});
+    const months = (v0, T, C, a) => { if (v0 >= T) return 0; const r = Math.pow(1 + a, 1 / 12) - 1; let v = v0; for (let n = 1; n <= 1200; n++) { const pv = v; v = v * (1 + r) + C; if (v >= T) return n - 1 + (v - pv ? (T - pv) / (v - pv) : 0); } return null; };
+    const opts = holdings.map(x => ({code: x.code, name: x.name.replace(/（.+）$/, '')}));
+    const out = {goal: GOAL, scope: scope, opts: opts, mv: last.mv, asOf: last.d, autoC: autoC, sc: sc};
+    if (!GOAL) return out;
+    const mode = GOAL.mode === 'lump' ? 'lump' : 'dca', st = rows.find(x => x.d >= GOAL.since) || last;
+    const pend = mode === 'lump' ? GOAL.lump : 0, C = mode === 'lump' ? 0 : (GOAL.monthly === null ? autoC : GOAL.monthly);
+    Object.assign(out, {mode: mode, C: C, lump: GOAL.lump || 0, pend: pend});
+    out.eta = sc.map(x => months(last.mv + pend, GOAL.target, C, x.a));
+    const ago = rows[Math.max(0, rows.length - 22)]; const n0 = months(ago.mv + pend, GOAL.target, C, 0.152); if (n0 !== null && out.eta[2] !== null) out.drift = n0 - 1 - out.eta[2];
+    const r = Math.pow(1.152, 1 / 12) - 1, v0 = st.mv + pend;
+    out.path = rows.filter(x => x.d >= st.d).map(x => { const g = Math.pow(1 + r, (dk(x.d) - dk(st.d)) / 30.44); return {d: x.d, mv: x.mv, plan: Math.round(v0 * g + C * (g - 1) / r)}; });
+    out.planScen = sc[2].name;
+    if (GOAL.by) {
+      const n = (dk(GOAL.by + '-28') - dk(last.d)) / 30.44;
+      if (n > 0.5) { const V = last.mv + pend, fv = a => { const q = Math.pow(1 + a, 1 / 12) - 1, g = Math.pow(1 + q, n); return V * g + (C ? (Math.abs(q) < 1e-12 ? C * n : C * (g - 1) / q) : 0); };
+        let lo = -0.95, hi = 10; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (fv(m) >= GOAL.target) hi = m; else lo = m; } out.req = hi; } else out.req = null;
+    }
+    return out;
+  }
   window.demoCall = function (fn, args) {
     const a = args || [];
     switch (fn) {
@@ -175,6 +208,8 @@
       case 'appUpdateRecord': return window.demoCall('appAddRecord', [a[2]]);
       case 'appDeleteRecord': case 'appDismissAction': return true;
       case 'appSaveFees': FEES = a[0]; return SETTINGS();
+      case 'appSaveGoal': GOAL = a[0] ? Object.assign({}, a[0], {target: Math.round(+a[0].target), since: daily[Math.max(0, daily.length - 60)].d}) : null; return demoGoal();
+      case 'appGoal': return demoGoal();
       case 'appSaveOptions': Object.assign(OPT, a[0]); return SETTINGS();
       case 'appSaveCredit': return SETTINGS();
       case 'appSavePlans': PLANS = a[0].map((x, i) => Object.assign({}, x, {id: x.id || 'p' + i})); return PLANS;
