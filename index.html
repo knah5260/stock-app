@@ -67,23 +67,34 @@ h2{margin:0;font-size:15px;font-weight:600}
 .seg{display:grid;gap:4px;background:var(--card);border-radius:12px;padding:4px}
 .seg button{height:36px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:14px;white-space:nowrap;padding:0 2px}
 .seg button.on{background:#2C313B;color:var(--tx);font-weight:700}
-.goal .gbar{height:16px;border-radius:9px;background:var(--line);overflow:hidden;position:relative}
-/* 進度條：像水在流動，兩層波浪往相反方向移動，加上一道反光 */
-.goal .gbar i{--a:0px;--b:0px;display:block;height:100%;border-radius:9px 0 0 9px;position:relative;overflow:hidden;background:linear-gradient(90deg,var(--acc,#6CA8FF),#7FE0B5);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);transition:width 1.2s cubic-bezier(.2,.8,.2,1);
-  /* 前緣是圓弧的水面；--a、--b 由手機傾斜角度控制：往右傾下緣往前湧、往左傾上緣往前 */
-  clip-path:polygon(0 0,calc(100% - var(--a) * 1.000 - var(--b) * 0.000 - 4.00px) 0.0%,calc(100% - var(--a) * 0.875 - var(--b) * 0.125 - 2.25px) 12.5%,calc(100% - var(--a) * 0.750 - var(--b) * 0.250 - 1.00px) 25.0%,calc(100% - var(--a) * 0.625 - var(--b) * 0.375 - 0.25px) 37.5%,calc(100% - var(--a) * 0.500 - var(--b) * 0.500 - 0.00px) 50.0%,calc(100% - var(--a) * 0.375 - var(--b) * 0.625 - 0.25px) 62.5%,calc(100% - var(--a) * 0.250 - var(--b) * 0.750 - 1.00px) 75.0%,calc(100% - var(--a) * 0.125 - var(--b) * 0.875 - 2.25px) 87.5%,calc(100% - var(--a) * 0.000 - var(--b) * 1.000 - 4.00px) 100.0%,0 100%)}
-.goal .gbar i::before,.goal .gbar i::after{content:"";position:absolute;inset:0 -64px 0 -64px;background-repeat:repeat-x;background-position:0 100%}
-.goal .gbar i::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Cpath d='M0 6 Q12 0 24 6 T48 6 V16 H0Z' fill='%23fff' fill-opacity='.28'/%3E%3C/svg%3E");background-size:48px 100%;animation:gwave 2.2s linear infinite}
-.goal .gbar i::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 9 Q16 3 32 9 T64 9 V16 H0Z' fill='%23fff' fill-opacity='.18'/%3E%3C/svg%3E");background-size:64px 100%;animation:gwave2 3.4s linear infinite}
-.goal .gbar b{position:absolute;top:0;bottom:0;width:40%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:gshine 3.2s ease-in-out infinite;pointer-events:none}
-@keyframes gwave{from{transform:translateX(0)}to{transform:translateX(48px)}}
-@keyframes gwave2{from{transform:translateX(0)}to{transform:translateX(-64px)}}
-@keyframes gshine{0%{left:-40%}60%,100%{left:110%}}
-@media (prefers-reduced-motion:reduce){.goal .gbar i::before,.goal .gbar i::after,.goal .gbar b{animation:none}}
-.goal .gsc{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;font-size:15px}
-.goal .gsc .nm{display:flex;flex-direction:column;gap:1px}
-.goal .gsc .nm .lbl{font-size:12px}
-.goal .gsc .eta{font-weight:700;text-align:right}
+.gc-radio{margin:0}
+.gc-money{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:0 16px;height:56px}
+.gc-money>span{width:26px;height:26px;border-radius:50%;background:var(--acc,#6CA8FF);color:#0b1020;display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0}
+.gc-search>span{background:transparent;color:var(--mut);font-size:20px}
+.gc-money input{flex:1;min-width:0;background:transparent;border:0;color:var(--tx);font-size:20px;font-weight:700;outline:none;font-family:inherit}
+.gc-search input{font-size:17px}
+.gc-sel{background:var(--card2);color:var(--acc,#6CA8FF);border:0;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700;font-family:inherit}
+.gc-big{font-size:32px;font-weight:800;color:var(--tx);background:transparent;border:0;width:5.2em;padding:0;font-family:inherit;outline:none}
+.gc-hero{background:linear-gradient(135deg,rgba(108,168,255,.16),rgba(127,224,181,.12))!important}
+.gc-cmp{justify-content:space-between;background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:14px}
+.gc-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;height:190px;align-items:end;padding-top:4px}
+.gc-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.gc-bar i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#7FE0B5,var(--acc,#6CA8FF));transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.gc-bar .v{font-size:12px;font-weight:700;white-space:nowrap;color:var(--tx)}
+.gc-bar .x{font-size:12px;color:var(--mut);white-space:nowrap}
+.gc-plan .row{justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.gc-plan .row:last-child{border-bottom:0}
+.gc-plan b{font-size:18px;color:#F5C04A}.gc-plan b.ok{font-size:15px;color:#7FE0B5}
+.gc-oth{justify-content:space-between;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--tx);padding:10px 0;font-size:14px;text-align:left;font-family:inherit;gap:10px}
+.gc-oth:last-child{border-bottom:0}
+.gc-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gc-f{gap:6px}.gc-f .inp{width:100%;height:48px;font-size:18px;font-weight:700}
+.gc-f .gc-money{background:var(--card2)}
+.gc-eq{display:flex;align-items:center;gap:10px;font-size:20px;flex-wrap:wrap}
+.gc-eq b{font-size:18px}.gc-eq .c1{color:#5B8DEF}.gc-eq .c2{color:#C9A86A}
+.gc-phase{display:flex;gap:2px;font-size:12px;font-weight:700;text-align:center}
+.gc-phase span{padding:6px 2px;border-radius:6px;white-space:nowrap;overflow:hidden}
+.gc-phase span:first-child{background:#2F5BB8;color:#fff}.gc-phase span:last-child{background:#A8894F;color:#fff}
 .feewarn{display:flex;align-items:center;gap:10px;justify-content:space-between;border-color:#5A4520!important;background:#2A2110!important;color:#F5C04A;font-size:14px;padding:10px 14px}
 .feewarn .small{flex-shrink:0}
 .divtg{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
@@ -561,7 +572,6 @@ window.ZQ_THEMES = [
       <div class="col" style="gap:2px"><span class="lbl">淨值報酬</span><span style="font-size:17px;font-weight:700" id="ov-ret-t">—</span><span style="font-size:11px;color:var(--dim)">區間・操作績效</span></div>
     </div>
   </div>
-  <div class="card col goal" id="ov-goal" style="gap:10px;display:none"></div>
   <div id="ov-rangebox"></div>
   <div class="card col" style="gap:10px">
     <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="ov-chartseg">
@@ -825,8 +835,8 @@ window.ZQ_THEMES = [
 </section>
 
 <section class="page" id="pg-goal" aria-label="資產目標試算">
-  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1 style="flex:1">資產目標試算</h1><button class="link" id="gp-edit" style="height:auto;display:none">修改</button></div>
-  <div id="gp-body" class="col goal" style="gap:14px"><div class="skel"></div></div>
+  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1 style="flex:1">資產目標試算</h1></div>
+  <div id="gp-body" class="col" style="gap:14px"><div class="skel"></div></div>
 </section>
 <section class="page" id="pg-year" aria-label="年度報表">
   <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1 style="flex:1">年度報表</h1><button class="link" id="yr-pdf" style="height:auto">存成 PDF</button></div>
@@ -905,14 +915,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.24.0"></script>
-<script src="localapi.js?v=2.24.0"></script>
-<script src="importer.js?v=2.24.0"></script>
+<script src="engine.js?v=2.25.0"></script>
+<script src="localapi.js?v=2.25.0"></script>
+<script src="importer.js?v=2.25.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.24.0';
+const APP_VERSION = '2.25.0';
 const CHANGELOG = [
+  ['2.25.0', '2026-12-02 11:40', ['資產目標試算改版：「單一標的」可試算任一檔股票的定期定額（每月存入看 3～20 年後資產，或設定目標看每月要存多少）和股息（近三年平均殖利率、配息頻率，和定存與你的其他持股比較）；「退休規劃」算出退休時資產和退休後每月可領的生活費。加上免責聲明']],
   ['2.24.0', '2026-12-02 11:15', ['新增「資產目標試算」（側邊欄）：設定目標金額，選帳戶總資產或單一持股、定期定額或一次投入，用保守 4%、過去表現、0050 長期含息報酬和自訂報酬推算達成時間；也能填希望達成的時間，反推每年需要的報酬率。進度條像水在流動，iPhone 傾斜時水面會跟著晃；可選擇是否顯示在總覽']],
   ['2.23.2', '2026-12-02 11:00', ['交易試算、當沖試算、券商對帳單匯入檢查改用和試算表相同的無條件捨去算法（之前部分價位的成交金額會差 1 元、匯入時可能誤報「交易稅看起來不對」）；零股不適用當沖減半稅率；TDR 交易稅 0.1%']],
   ['2.23.1', '2026-12-02 10:40', ['修正：公開資料漏抓前一個交易日時（GitHub 排程整天沒跑），盤中的今日損益會變成兩天加在一起；現在會用即時報價的昨收補上那一天。另外增加隔天早上的補抓排程；區間跨年時日期加上年份']],
@@ -1091,7 +1102,7 @@ async function rawCall(fn, args, acct) {
 }
 // 快取：讀過的資料先立刻顯示，背景再向試算表拿最新的；有變動才重畫。
 // 資料存在手機裡，下次打開 App 也能馬上看到上次的畫面。
-const READS = /^app(Overview|Holdings|Realized|Performance|Records|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart|Goal)$/;
+const READS = /^app(Overview|Holdings|Realized|Performance|Records|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart|Calc|StockStat)$/;
 const CK = 'zqCache2', inflight = {}, USED = {};
 let cache = {};
 if (!DEMO) { try { cache = JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { cache = {}; } }
@@ -1353,6 +1364,7 @@ function enter(root) {
 
 // ---------- 圖表 ----------
 function drawChart(box, series, xs, opts) {
+  const mdx = opts.xf || md;   // 橫軸文字：預設是日期，可以自訂（例如年齡）
   const svg = $('svg', box), tip = $('.tip', box);
   const W = box.clientWidth || 320, H = box.clientHeight || 150, pl = 4, pr = 4, pt = 18, pb = 20;
   const all = series.flatMap(s => s.v.filter(x => x !== null && !isNaN(x)));
@@ -1378,8 +1390,8 @@ function drawChart(box, series, xs, opts) {
   });
   h += '<text x="' + W + '" y="12" fill="#A3A9B2" font-size="11" text-anchor="end">' + opts.f(hi) + '</text>';
   h += '<text x="' + W + '" y="' + (H - pb - 4) + '" fill="#A3A9B2" font-size="11" text-anchor="end">' + opts.f(lo) + '</text>';
-  h += '<text x="0" y="' + (H - 4) + '" fill="#A3A9B2" font-size="11">' + md(xs[0]) + '</text>';
-  h += '<text x="' + W + '" y="' + (H - 4) + '" fill="#A3A9B2" font-size="11" text-anchor="end">' + md(xs[n - 1]) + '</text>';
+  h += '<text x="0" y="' + (H - 4) + '" fill="#A3A9B2" font-size="11">' + mdx(xs[0]) + '</text>';
+  h += '<text x="' + W + '" y="' + (H - 4) + '" fill="#A3A9B2" font-size="11" text-anchor="end">' + mdx(xs[n - 1]) + '</text>';
   h += '<g id="cross" style="display:none"><line id="cx" x1="0" x2="0" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#F2F3F5" stroke-opacity=".55" stroke-dasharray="3 3"/>' +
     '<line id="cy" x1="0" x2="' + W + '" y1="0" y2="0" stroke="#F2F3F5" stroke-opacity=".55" stroke-dasharray="3 3"/>' +
     '<circle id="cd" r="4.5" fill="' + series[0].c + '" stroke="#0E1014" stroke-width="2"/></g>';
@@ -1396,7 +1408,7 @@ function drawChart(box, series, xs, opts) {
     else { const yy = Y(mv0); cy.setAttribute('y1', yy); cy.setAttribute('y2', yy); cd.setAttribute('cx', X(i)); cd.setAttribute('cy', yy); cy.style.display = ''; cd.style.display = ''; }
     cross.style.display = '';
     tip.style.display = 'block'; tip.style.left = Math.max(50, Math.min(W - 50, X(i))) + 'px';
-    tip.innerHTML = md(xs[i]) + '　' + series.map(s => '<span style="color:' + s.c + '">' + opts.f(s.v[i]) + '</span>').join('　');
+    tip.innerHTML = mdx(xs[i]) + '　' + series.map(s => '<span style="color:' + s.c + '">' + opts.f(s.v[i]) + '</span>').join('　');
   };
   const end = () => { cross.style.display = 'none'; tip.style.display = 'none'; };
   box.ontouchstart = move; box.ontouchmove = e => { move(e); }; box.ontouchend = end;
@@ -1441,7 +1453,6 @@ async function loadOverview() {
     { const p = $('#ov-st'); const bad = d.status && d.status !== '完整'; p.textContent = '部分收盤價未抓到，下次更新會補'; p.classList.toggle('on', !!bad); }
     renderCmp();
     renderRisk();
-    loadGoal();
     checkCA();
     nativeSync();
     renderOvChart();
@@ -2153,7 +2164,10 @@ const HELP = {
   fees: ['手續費設定', () => '手續費＝成交金額 × 0.1425% × 折數，不足最低手續費以最低計。券商折扣有變動時，新增一段「從某天開始用新折數」，舊紀錄仍用舊折數。'],
   credit: ['信用交易設定', () => '融資成數、融券保證金成數和利率，用來計算融資金額、擔保品、保證金和利息。依你的券商實際條件填寫。'],
   nhi: ['二代健保補充保費', () => '單筆現金股利達 2 萬元時，券商會先扣 2.11%。符合免扣資格或實際沒被扣時可以關閉，所有股利紀錄會重新計算。'],
-  goal: ['資產目標試算', () => '用「目前資產＋每月投入＋假設的年報酬」一個月一個月往後推，算出幾個月後會超過目標。<br><b>計算對象</b>：帳戶總資產，或選一檔持股單獨計算。<br><b>投入方式</b>：定期定額（每月固定投入，留白用最近 12 個月平均淨投入）；或一次投入（現在投入一筆，之後不再加碼，設定後實際買進的金額會自動扣掉）。<br><b>自訂年報酬</b>：多算一種你自己假設的報酬率。<br><b>希望達成的時間</b>：反過來算出每年需要多少報酬率才來得及。<br><b>三種情境</b>：保守 4%；過去表現＝總資產用你開始記帳以來的淨值報酬年化、單一持股用這檔股票的長期含息年化報酬（都限制在 −10%～20%）；0050＝0050 長期含息年化報酬（股利再投入）。<br>只用收盤後的資產計算，盤中不會跟著跳。股市不會每年穩定照同一個報酬率漲，預計時間只是參考。'],
+  goal: ['資產目標試算', () => '兩種試算：<br><b>單一標的</b>：任一檔股票的定期定額試算，和用近三年平均殖利率試算股息。<br><b>退休規劃</b>：存到退休後，每月可以領多少生活費，到預估壽命剛好用完。<br>都用月複利計算，只是試算，實際報酬和配息都會變動。'],
+  gcrate: ['年化報酬率', () => '<b>我的歷史績效</b>：開始記帳以來的淨值報酬年化，紀錄不滿一年參考性低。<br><b>0050 長期</b>／<b>歷史</b>：從 2018 年起的含息年化報酬（股利再投入，分割和減資已調整）。<br><b>自訂</b>：自己假設。過去的報酬不代表未來，長期試算建議用保守一點的數字。'],
+  gcyld: ['近三年平均殖利率', () => '每一年的現金股利 ÷ 那一年的平均股價，取近三年平均（股票分割已還原）。上市不滿一年的用目前股價估算。配息頻率看近一年除息幾次。'],
+  gclife: ['預估壽命', () => '退休後的錢要用到幾歲。退休後資產繼續用同樣的報酬率投資，每月固定領出，到這個年齡剛好用完。'],
   divtg: ['成本計算：不含息／含息', () => '<b>不含息</b>：成本＝買進金額＋手續費，股利另外算。<br><b>含息</b>：把這一批已經領到的現金股利（扣匯費前的金額）從成本扣掉，未實現損益和報酬率會變高，和券商庫存頁的「含息」相同。只影響持股頁的顯示，不會改到你的紀錄。'],
   daycard: ['今日表現', () => '每檔持股今天賺賠多少，依金額排序：（現價－昨收）× 股數；今天才買的用（現價－買進價）計算。收盤後顯示最近一個交易日的結果。'],
   alloc: ['持股配置', () => '每檔持股市值佔總市值的比例。檔數多時，比較小的會合併成「其他」。'],
@@ -2716,154 +2730,157 @@ function openPage(p) {
 }
 function closePage() { $$('.page').forEach(x => x.classList.remove('on')); pageCur = null; }
 $$('[data-back]').forEach(b => b.onclick = closePage);
-// ---------- 資產目標 ----------
-let goalData = null;
-const fmtWan = v => PRIV ? MASK : v >= 1e8 ? (v / 1e8).toFixed(2).replace(/\.?0+$/, '') + ' 億' : (v / 10000).toFixed(v >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' 萬';
-function etaTxt(n) {
-  if (n === null || n === undefined) return '很難達成';
-  if (n <= 0) return '已達成';
-  const d = new Date(); d.setMonth(d.getMonth() + Math.ceil(n));
-  const y = n / 12;
-  return (n < 12 ? Math.ceil(n) + ' 個月' : '約 ' + y.toFixed(1).replace(/\.0$/, '') + ' 年') + '<span class="lbl" style="font-weight:400"> · ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '</span>';
+// ---------- 資產目標試算（單一標的／退休規劃） ----------
+const fmtWan = v => PRIV ? MASK : Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2).replace(/\.?0+$/, '') + ' 億' : Math.abs(v) >= 1e4 ? (v / 10000).toFixed(Math.abs(v) >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' 萬' : fmt(v);
+const BANK_RATE = 0.01725;   // 臺灣銀行一年期定期儲蓄存款固定利率（一般），2026/11 牌告
+const HZ = [3, 5, 10, 15, 20];
+// 月複利：年報酬換算成月報酬
+const mr = a => Math.pow(1 + a, 1 / 12) - 1;
+const fvOf = (v0, c, a, years) => { const r = mr(a), n = years * 12, g = Math.pow(1 + r, n); return v0 * g + (Math.abs(r) < 1e-12 ? c * n : c * (g - 1) / r); };
+const needC = (v0, T, a, years) => { const r = mr(a), n = years * 12, g = Math.pow(1 + r, n); return (T - v0 * g) / (Math.abs(r) < 1e-12 ? n : (g - 1) / r); };
+const yrsTo = (v0, T, c, a) => { if (v0 >= T) return 0; const r = mr(a); let v = v0; for (let n = 1; n <= 1200; n++) { const pv = v; v = v * (1 + r) + c; if (v >= T) return (n - 1 + (T - pv) / (v - pv)) / 12; } return null; };
+const freqTxt = n => n >= 10 ? '月配' : n >= 4 ? '季配' : n >= 2 ? '半年配' : n >= 1 ? '年配' : '近一年沒有配息';
+let CS = (() => { try { return JSON.parse(localStorage.getItem('zqCalc') || 'null'); } catch (e) { return null; } })() || {};
+CS = Object.assign({tab: 'st', pf: {}, st: {}, lc: {}}, CS);
+if (CS.tab === 'pf') CS.tab = 'st';
+const csSave = () => { try { localStorage.setItem('zqCalc', JSON.stringify(CS)); } catch (e) {} };
+let CD = null, STK = null;   // 試算資料、目前選的股票
+
+// 年化報酬率卡片：下拉選來源，自訂時可以輸入
+function rateCard(o, opts, id) {
+  const cur = opts.find(x => x.k === o.rk) || opts[0]; o.rk = cur.k;
+  const a = cur.k === 'custom' ? (o.custom === undefined || o.custom === null ? 6 : o.custom) / 100 : cur.a;
+  const warn = cur.k !== 'custom' && cur.years !== undefined && cur.years < 1 ? '資料不滿一年，參考性低' : a > 0.2 ? '高於 20%，長期很難維持，建議也用較低的報酬率試算' : '';
+  return {a: a, html: '<div class="card col gc-rate" style="gap:6px"><div class="row" style="gap:8px;align-items:center"><span class="lbl">年化報酬率 ' + hiB('gcrate') + '</span>' +
+    '<select class="gc-sel" id="' + id + '-rk">' + opts.map(x => '<option value="' + x.k + '"' + (x.k === cur.k ? ' selected' : '') + '>' + x.name + '</option>').join('') + '</select></div>' +
+    (cur.k === 'custom' ? '<label class="row" style="gap:2px;align-items:baseline;justify-content:flex-start"><input class="gc-big" id="' + id + '-cu" type="number" inputmode="decimal" step="0.1" style="width:' + (String((a * 100).toFixed(1).replace(/\.0$/, '')).length + 0.8) + 'ch" oninput="this.style.width=(this.value.length+0.8)+\'ch\'" value="' + (a * 100).toFixed(1).replace(/\.0$/, '') + '"><span class="gc-big" style="width:auto">%</span></label>'
+      : '<span class="gc-big">' + (a === null || a === undefined ? '—' : (a * 100).toFixed(1) + '%') + '</span>') +
+    '<span class="lbl">' + (cur.note || '') + (warn ? (cur.note ? '・' : '') + '<b style="color:#F5C04A">' + warn + '</b>' : '') + '</span></div>'};
 }
-const goalWho = g => g.scope === 'all' ? '全部資產' : esc((g.opts.find(o => o.code === g.scope) || {}).name || g.scope);
-const goalHow = g => g.mode === 'lump' ? '一次投入 ' + fmt(g.lump) + ' 元' + (g.pend > 0 && g.pend < g.lump ? '（還有 ' + fmt(g.pend) + ' 元還沒投入）' : g.pend <= 0 && g.lump > 0 ? '（已投入）' : '') + '，之後不再加碼'
-  : '每月投入 ' + fmt(g.C) + ' 元' + (g.goal.monthly === null || g.goal.monthly === undefined ? '（最近 12 個月平均）' : '');
-// 水的前緣跟著手機左右傾斜晃動（彈簧阻尼，停下來會慢慢回正）；沒有感測器或沒授權時，前緣只會輕輕自己晃
-const slosh = (() => {
-  let x = 0, v = 0, tgt = 0, live = false, raf = 0, asked = false;
-  const bars = () => document.querySelectorAll('.goal .gbar i');
-  const onOri = e => { if (e.gamma === null) return; live = true; tgt = Math.max(-1, Math.min(1, e.gamma / 28)); };
-  function frame(t) {
-    const bs = bars(); if (!bs.length || document.hidden) { raf = 0; return; }
-    const goal = live ? tgt : Math.sin(t / 1400) * 0.25;   // 沒感測器：慢慢自己晃
-    v += (goal - x) * 0.06; v *= 0.86; x += v;
-    const A = Math.max(0, x) * 26, Bm = Math.max(0, -x) * 26;
-    bs.forEach(b => { b.style.setProperty('--a', A.toFixed(1) + 'px'); b.style.setProperty('--b', Bm.toFixed(1) + 'px'); if (b.dataset.w && b.dataset.done) b.style.width = 'calc(' + b.dataset.w + ' + ' + (x * 16).toFixed(1) + 'px)'; });
-    raf = requestAnimationFrame(frame);
-  }
-  function ask() {   // iOS 要在點擊時才能要求動作感測權限
-    if (asked) return; asked = true;
-    const D = window.DeviceOrientationEvent;
-    if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') addEventListener('deviceorientation', onOri); }).catch(() => {});
-    else if (D) addEventListener('deviceorientation', onOri);
-  }
-  addEventListener('pointerdown', e => { if (!asked && e.target.closest && e.target.closest('.goal')) ask(); }, {passive: true});   // 點到資產目標的區塊才詢問，避免一打開 App 就跳權限
-  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') { asked = true; addEventListener('deviceorientation', onOri); }
-  return {start() { if (!raf && !matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(frame); }};
-})();
-const fillBars = el => requestAnimationFrame(() => requestAnimationFrame(() => { el.querySelectorAll('.gbar i[data-w]').forEach(i => { i.style.width = i.dataset.w; setTimeout(() => { i.style.transition = 'none'; i.dataset.done = 1; }, 1300); }); slosh.start(); }));   // 打開時像水慢慢注入
-function goalProg(g) {
-  const T = g.goal.target, p = Math.max(0, Math.min(1, g.mv / T));
-  if (p >= 1) return '<div style="font-size:22px;font-weight:700">已達成目標 ' + fmtWan(T) + '！</div>';
-  return '<div class="row" style="justify-content:space-between;align-items:baseline"><span style="font-size:22px;font-weight:700">已達成 ' + (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%</span><span class="lbl">' + fmtWan(g.mv) + '／' + fmtWan(T) + '</span></div><div class="gbar"><i style="width:0" data-w="' + (p * 100).toFixed(1) + '%"><b></b></i></div>';
+function bindRate(o, id, redraw) {
+  const s0 = $('#' + id + '-rk'); if (s0) s0.onchange = () => { o.rk = s0.value; csSave(); redraw(); };
+  const c0 = $('#' + id + '-cu'); if (c0) c0.onchange = () => { o.custom = +c0.value; csSave(); redraw(); };
 }
-// 總覽的精簡卡片：進度＋照 0050 情境的預計時間，點了打開資產目標頁
-async function loadGoal() {
-  const box = $('#ov-goal'); if (!box) return;
-  let g; try { g = await call('appGoal'); } catch (e) { box.style.display = 'none'; return; }
-  goalData = g;
-  if (g.empty || !g.goal || g.goal.home === false) { box.style.display = 'none'; return; }
-  box.style.display = '';
-  const bi = g.sc[2] && g.sc[2].a !== null ? 2 : 0;
-  box.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><span class="lbl">資產目標・' + goalWho(g) + '</span><span class="lbl">詳細 ›</span></div>' +
-    (g.noHold ? '<span style="font-size:14px">目前沒有這檔持股了，點這裡換一個計算對象</span>' : goalProg(g) +
-    (g.mv < g.goal.target ? '<span class="lbl">照 ' + g.sc[bi].name.replace(/（含息）/, '') + '（年報酬 ' + (g.sc[bi].a * 100).toFixed(1) + '%）預計 <b style="color:var(--tx)">' + etaTxt(g.eta[bi]).replace(/<span[^>]*>|<\/span>/g, '') + '</b></span>' : ''));
-  box.onclick = () => openPage('goal');
-  fillBars(box);
+const radio = (id, val, opts) => '<div class="seg gc-radio" style="grid-template-columns:repeat(' + opts.length + ',minmax(0,1fr))" id="' + id + '">' + opts.map(x => '<button data-k="' + x[0] + '"' + (x[0] === val ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
+const bindRadio = (id, fn) => document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => fn(b.dataset.k));
+const money = (id, v, ph) => '<label class="gc-money"><span>$</span><input id="' + id + '" type="number" inputmode="numeric" placeholder="' + (ph || '') + '" value="' + (v === undefined || v === null || v === '' ? '' : v) + '"></label>';
+// 未來資產長條圖（3／5／10／15／20 年後）
+function barsHtml(vals) {
+  const mx = Math.max(...vals, 1);
+  return '<div class="gc-bars">' + vals.map((v, i) => '<div class="gc-bar"><span class="v">' + fmtWan(v) + '</span><i style="height:' + Math.max(2, v / mx * 100).toFixed(1) + '%"></i><span class="x">' + HZ[i] + ' 年後</span></div>').join('') + '</div>';
 }
-// 資產目標獨立頁
+function planHtml(v0, T, a) {
+  return '<div class="col gc-plan">' + HZ.map(y => { const c = needC(v0, T, a, y); return '<div class="row"><span>' + y + ' 年計畫</span>' + (c <= 0 ? '<b class="ok">不用再投入</b>' : '<span>月存 <b>' + fmt(Math.ceil(c / 10) * 10) + '</b></span>') + '</div>'; }).join('') + '</div>';
+}
+
 async function loadGoalPage() {
   const body = $('#gp-body');
-  let g; try { g = await call('appGoal'); } catch (e) { body.innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
-  goalData = g;
-  $('#gp-edit').style.display = g.goal ? '' : 'none';
-  $('#gp-edit').onclick = () => goalEdit();
-  if (g.empty) { body.innerHTML = '<div class="card"><span class="lbl">還沒有資產走勢，記第一筆交易後就能設定目標</span></div>'; return; }
-  if (!g.goal) {
-    body.innerHTML = '<div class="card col" style="gap:10px"><span style="font-size:17px;font-weight:700">設定一個資產目標</span>' +
-      '<span class="lbl" style="line-height:1.6">填目標金額和投入方式，看照不同的年報酬率要多久能達成；也可以填希望達成的時間，反推每年需要多少報酬率。可以算帳戶總資產，也可以只算一檔持股。</span>' +
-      '<span class="lbl">目前資產 ' + fmt(g.mv) + ' 元</span><button class="primary" id="gp-set">開始設定</button></div>';
-    $('#gp-set').onclick = () => goalEdit();
-    return;
-  }
-  if (g.noHold) {
-    body.innerHTML = '<div class="card col" style="gap:10px"><span class="lbl">資產目標・' + goalWho(g) + '</span><span>目前沒有這檔持股了，按右上角「修改」換成其他股票或全部資產。</span></div>';
-    return;
-  }
-  const sc = g.sc.map((x, i) => x.a === null ? '' :
-    '<span class="nm"><span>' + x.name + '</span><span class="lbl">年報酬 ' + (x.a * 100).toFixed(1) + '%' + (x.raw !== undefined && x.raw !== null && Math.abs(x.raw - x.a) > 1e-6 ? '（實際 ' + (x.raw * 100).toFixed(1) + '%，已設上下限）' : '') + (x.weak ? '・資料不滿一年' : '') + '</span></span><span class="eta">' + etaTxt(g.eta[i]) + '</span>').join('');
-  const drift = g.drift === undefined || Math.abs(g.drift) < 0.5 ? '' : '<span class="lbl">比一個月前預估' + (g.drift > 0 ? '<b class="up">提前</b>' : '<b class="dn">延後</b>') + ' ' + Math.round(Math.abs(g.drift)) + ' 個月（照 ' + g.planScen.replace(/（含息）/, '') + '）</span>';
-  const done = g.mv >= g.goal.target;
-  body.innerHTML =
-    '<div class="card col" style="gap:10px"><span class="lbl">' + goalWho(g) + '・目標 ' + fmtWan(g.goal.target) + ' ' + hiB('goal') + '</span>' + goalProg(g) +
-    (done ? '<button class="primary" id="gp-next">設定下一個目標</button>' : '<span class="lbl">' + goalHow(g) + '</span>') + '</div>' +
-    (done ? '' : '<div class="card col" style="gap:12px"><h2>預計達成時間</h2><div class="gsc">' + sc + '</div>' + drift + '</div>' +
-      (g.goal.by ? '<div class="card col" style="gap:6px">' + reqTxt(g).replace(/^<div class="mini col" style="gap:4px">|<\/div>$/g, '') + '</div>' : '')) +
-    (g.path && g.path.length > 1 ? '<div class="card col" style="gap:8px"><h2>計畫和實際走勢</h2><span class="lbl">從設定目標那天開始；灰線是照「' + g.planScen + '」、' + (g.mode === 'lump' ? '一次投入 ' + fmt(g.lump) + ' 元' : '每月投入 ' + fmt(g.C) + ' 元') + '應該走到的位置</span>' +
-      '<div class="chart" id="gp-chart" style="height:200px"><svg></svg><div class="tip"></div></div><div class="legend"><span><i style="background:' + THC.a + '"></i>實際</span><span><i style="background:#8A919C"></i>計畫</span></div></div>' : '') +
-    '<div class="card col" style="gap:0;padding:4px 16px"><div class="srow"><span style="color:var(--tx)">在總覽顯示這張卡片</span><label class="sw"><input type="checkbox" id="gp-home"' + (g.goal.home !== false ? ' checked' : '') + '><span></span></label></div></div>';
-  fillBars(body);
-  if ($('#gp-next')) $('#gp-next').onclick = () => goalEdit(true);
-  $('#gp-home').onchange = async e => {
-    try { goalData = await call('appSaveGoal', Object.assign({}, g.goal, {home: e.target.checked})); toast(e.target.checked ? '總覽會顯示資產目標' : '總覽不顯示資產目標'); loaded.overview = false; }
-    catch (x) { e.target.checked = !e.target.checked; toast(errMsg(x)); }
-  };
-  if ($('#gp-chart')) requestAnimationFrame(() => drawChart($('#gp-chart'), [{v: g.path.map(x => x.mv), c: THC.a, w: 2.4}, {v: g.path.map(x => x.plan), c: '#8A919C', w: 1.6}], g.path.map(x => x.d), {f: v => v === null ? '—' : fmtWan(v)}));
+  if (!CD) body.innerHTML = '<div class="skel"></div>';
+  try { CD = await call('appCalc'); } catch (e) { body.innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
+  body.innerHTML = radio('gc-tab', CS.tab, [['st', '單一標的'], ['lc', '退休規劃']]) + '<div id="gc-view" class="col" style="gap:14px"></div>' +
+    '<div class="card col" style="gap:4px;margin-top:4px"><span class="lbl" style="font-weight:700">免責聲明</span><span class="lbl" style="line-height:1.6">本試算僅供參考，不構成任何投資建議或推薦。報酬率、殖利率是用歷史資料或你自行輸入的假設計算，過去的績效不代表未來的表現；實際結果會因市場變動、配息調整、交易成本與稅費而不同。投資有風險，請自行評估並承擔投資結果。</span></div>';
+  bindRadio('gc-tab', k => { CS.tab = k; csSave(); document.querySelectorAll('#gc-tab button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); gcView(); });
+  gcView();
 }
-function reqTxt(g) {
-  if (!g.goal || !g.goal.by) return '';
-  const [y, m] = g.goal.by.split('-');
-  let body;
-  if (g.req === null || g.req === undefined) body = '時間已經過了，請改一個未來的月份';
-  else if (g.req <= 0 && g.mv + (g.pend || 0) >= g.goal.target) body = '已經達成';
-  else if (g.req <= 0) body = '照目前的投入金額，<b>不需要投資報酬</b>也能達成';
-  else {
-    const cmp = g.sc.filter(x => x.a !== null && x.k !== 'custom').map(x => x.name.replace(/（含息）/, '') + ' ' + (x.a * 100).toFixed(1) + '%').join('、');
-    body = '每年需要 <b style="font-size:17px">' + (g.req * 100).toFixed(1) + '%</b>' +
-      (g.req > 0.2 ? '<br><span class="lbl">超過 20%，長期很難維持，建議拉長時間或提高投入</span>' : '') + (cmp ? '<br><span class="lbl">參考：' + cmp + '</span>' : '');
+function gcView() { if (CS.tab === 'lc') viewLife(); else viewStock(); }
+
+// ── 單一標的：定期定額／股息試算 ──
+async function viewStock() {
+  const o = CS.st, v = $('#gc-view');
+  o.sub = o.sub || 'dca'; o.mode = o.mode || 'dca'; o.dmode = o.dmode || 'lump';
+  if (!o.code) o.code = CD.holds.length ? CD.holds[0].code : '0050';
+  if (!STK || STK.code !== o.code) { v.innerHTML = '<div class="skel"></div>'; try { STK = await call('appStockStat', o.code); } catch (e) { v.innerHTML = '<div class="empty">' + esc(errMsg(e)) + '</div>'; return; } }
+  const S = STK, st = S.st;
+  let html = '<label class="gc-money gc-search"><span>⌕</span><input id="st-q" type="text" autocomplete="off" placeholder="搜尋股票名稱或代號" value="' + esc(S.name + '（' + S.code + '）') + '"></label>' +
+    radio('st-sub', o.sub, [['dca', '定期定額'], ['div', '股息試算']]);
+  if (o.sub === 'dca') {
+    const V0 = o.withHeld === false ? 0 : S.held.mv;
+    const rc = rateCard(o, [
+      {k: 'hist', name: '歷史', a: st && st.cagr !== null ? st.cagr : null, years: st ? st.years : 0, note: st ? '近 ' + st.years + ' 年含息年化報酬（股利再投入）' : ''},
+      {k: 'custom', name: '自訂', note: '自己假設的年報酬率'}].filter(x => x.k === 'custom' || x.a !== null), 'st');
+    let res;
+    if (o.mode === 'dca') {
+      const C = +o.amt || 0;
+      res = C || V0 ? '<div class="card col" style="gap:10px"><h2>未來資產變化</h2>' + barsHtml(HZ.map(y => fvOf(V0, C, rc.a, y))) + '</div>' : '<div class="card"><span class="lbl">輸入每月存入金額</span></div>';
+    } else {
+      const T = +o.tgt || 0;
+      res = T ? '<div class="card col" style="gap:4px"><h2>要每月存多少</h2>' + planHtml(V0, T, rc.a) + '</div>' : '<div class="card"><span class="lbl">輸入目標金額，看每個年限每月要存多少</span></div>';
+    }
+    html += radio('st-mode', o.mode, [['dca', '每月存入'], ['goal', '設定目標']]) + (o.mode === 'dca' ? money('st-amt', o.amt, '每月存入金額，例如 3000') : money('st-tgt', o.tgt, '目標金額，例如 1000000')) +
+      (S.held.mv > 0 ? '<label class="row lbl" style="gap:8px;margin-top:-4px;justify-content:flex-start"><input type="checkbox" id="st-held"' + (o.withHeld === false ? '' : ' checked') + '>含目前持有的 ' + fmt(S.held.units) + ' 股（' + fmtWan(S.held.mv) + '）</label>' : '') +
+      rc.html + res;
+  } else {
+    const y = st ? st.yld : 0;
+    html += '<span class="lbl" style="margin-top:-4px">近三年平均殖利率：' + (y > 0 ? (y * 100).toFixed(2) + '%' : '—') + '｜' + freqTxt(st ? st.n1 : 0) + ' ' + hiB('gcyld') + '</span>' +
+      radio('st-dm', o.dmode, [['lump', '一次投入'], ['want', '每月想領']]) + (o.dmode === 'lump' ? money('st-lump', o.lump, '投入金額，例如 1000000') : money('st-want', o.want, '每月想領，例如 30000'));
+    if (!(y > 0)) html += '<div class="card"><span class="lbl">這檔近三年沒有現金股利紀錄，沒辦法試算</span></div>';
+    else if (o.dmode === 'lump') {
+      const L = +o.lump || 0, m = L * y / 12, bk = L * BANK_RATE / 12;
+      html += '<div class="card col gc-hero" style="gap:6px"><span class="lbl">每月可領股息（平均）</span><span class="gc-big">' + fmt(m) + '</span>' +
+        '<div class="row gc-cmp"><span>銀行定存 <span class="lbl">年利率 ' + (BANK_RATE * 100).toFixed(3).replace(/0$/, '') + '%</span></span><span>月領 <b>' + fmtWan(bk) + '</b></span></div></div>' + otherHtml(x => '月領 <b>' + fmtWan(L * x / 12) + '</b>');
+    } else {
+      const W = +o.want || 0, need = y > 0 ? W * 12 / y : 0;
+      html += '<div class="card col gc-hero" style="gap:6px"><span class="lbl">需要投入的總額</span><span class="gc-big">' + fmtWan(need) + '</span>' +
+        '<div class="row gc-cmp"><span>銀行定存 <span class="lbl">年利率 ' + (BANK_RATE * 100).toFixed(3).replace(/0$/, '') + '%</span></span><span>需要 <b>' + fmtWan(W * 12 / BANK_RATE) + '</b></span></div></div>' + otherHtml(x => '需要 <b>' + fmtWan(W * 12 / x) + '</b>');
+    }
+    html += '<span class="lbl" style="line-height:1.5">股息按近三年平均殖利率估算，實際配息會變動；未扣二代健保和匯費。</span>';
   }
-  return '<div class="mini col" style="gap:4px"><span class="lbl">想在 ' + y + ' 年 ' + (+m) + ' 月達成</span><span style="font-size:15px">' + body + '</span></div>';
+  v.innerHTML = html;
+  const q = $('#st-q'); attachPicker(q); q.onfocus = () => q.select();
+  q.addEventListener('change', () => { const c = (q.value.match(/（(.+)）$/) || [])[1]; if (c && c !== o.code) { o.code = c; csSave(); viewStock(); } });
+  bindRadio('st-sub', k => { o.sub = k; csSave(); viewStock(); });
+  bindRadio('st-mode', k => { o.mode = k; csSave(); viewStock(); });
+  bindRadio('st-dm', k => { o.dmode = k; csSave(); viewStock(); });
+  bindRate(o, 'st', viewStock);
+  [['st-amt', 'amt'], ['st-tgt', 'tgt'], ['st-lump', 'lump'], ['st-want', 'want']].forEach(([id, k]) => { const e = $('#' + id); if (e) e.onchange = () => { o[k] = +e.value || null; csSave(); viewStock(); }; });
+  const hd = $('#st-held'); if (hd) hd.onchange = () => { o.withHeld = hd.checked; csSave(); viewStock(); };
 }
-function goalEdit(next) {
-  const g = goalData || {}, G = !next && g.goal;
-  let mode = G && G.mode === 'lump' ? 'lump' : 'dca';
-  const scope0 = G && G.scope ? G.scope : 'all';
-  const opts = '<option value="all">帳戶總資產' + (multi() && ACCT === '*' ? '（全部帳戶）' : '') + '</option>' + (g.opts || []).map(o => '<option value="' + esc(o.code) + '"' + (o.code === scope0 ? ' selected' : '') + '>' + esc(o.name) + '（' + esc(o.code) + '）</option>').join('');
-  openSheet('<h2>資產目標試算</h2><span class="sub">' + (multi() ? (ACCT === '*' ? '全部帳戶' : '「' + esc(acctName(ACCT)) + '」') + '・' : '') + '設定目標，看照不同報酬率要多久能達成</span>' +
-    '<div class="card col" style="gap:0;margin:12px 0 10px;padding:4px 16px">' +
-    '<label class="selrow"><span>計算對象</span><select id="gl-s">' + opts + '</select></label>' +
-    '<label class="srow"><span>目標金額（元）</span><input class="inp" id="gl-t" type="number" inputmode="numeric" placeholder="例如 2000000" value="' + (G ? G.target : '') + '"></label></div>' +
-    '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))" id="gl-mode"><button data-k="dca">定期定額</button><button data-k="lump">一次投入</button></div>' +
-    '<div class="card col" style="gap:0;margin:10px 0;padding:4px 16px">' +
-    '<label class="srow" id="gl-crow"><span>每月投入（元）<br><span class="lbl" id="gl-auto"></span></span><input class="inp" id="gl-c" type="number" inputmode="numeric" placeholder="自動" value="' + (G && G.monthly !== null && G.monthly !== undefined ? G.monthly : '') + '"></label>' +
-    '<label class="srow" id="gl-lrow"><span>一次投入（元）<br><span class="lbl">填 0＝不再投入</span></span><input class="inp" id="gl-l" type="number" inputmode="numeric" placeholder="0" value="' + (G && G.mode === 'lump' ? G.lump || 0 : '') + '"></label></div>' +
-    '<span class="sec" style="padding:8px 4px 0">進階（選填）</span>' +
-    '<div class="card col" style="gap:0;margin:6px 0 10px;padding:4px 16px">' +
-    '<label class="srow"><span>自訂年報酬（%）<br><span class="lbl">多算一種情境</span></span><input class="inp" id="gl-a" type="number" inputmode="decimal" step="0.1" placeholder="例如 7" value="' + (G && G.custom !== null && G.custom !== undefined ? +(G.custom * 100).toFixed(2) : '') + '"></label>' +
-    '<label class="srow"><span>希望達成的時間<br><span class="lbl">算出每年需要的報酬率</span></span><input class="inp" id="gl-by" type="month" value="' + (G && G.by ? G.by : '') + '"></label></div>' +
-    '<span class="lbl" id="gl-note" style="line-height:1.5"></span>' +
-    '<button class="primary" id="gl-save" style="margin-top:14px">儲存</button>' + (G ? '<button class="small" id="gl-del" style="margin-top:10px;width:100%;height:44px">刪除目標</button>' : ''));
-  const sync = () => {
-    document.querySelectorAll('#gl-mode button').forEach(b => b.classList.toggle('on', b.dataset.k === mode));
-    $('#gl-crow').style.display = mode === 'dca' ? '' : 'none'; $('#gl-lrow').style.display = mode === 'lump' ? '' : 'none';
-    const one = $('#gl-s').value !== 'all';
-    $('#gl-auto').textContent = one ? '留白＝自動（這檔近 12 個月平均）' : '留白＝自動 ' + fmt(g.autoC || 0);
-    $('#gl-note').innerHTML = (mode === 'dca' ? '每個月固定投入，留白就用最近 12 個月平均每月淨投入（買進－賣出）。' : '現在投入一筆錢，之後只靠報酬成長。設定後實際買進的金額會自動扣掉，不會重複計算。') +
-      '<br>預計時間用三種年報酬推算：保守 4%、' + (one ? '這檔股票的長期含息年化報酬' : '你的淨值報酬年化') + '、0050 長期含息年化報酬。';
-  };
-  document.querySelectorAll('#gl-mode button').forEach(b => b.onclick = () => { mode = b.dataset.k; sync(); });
-  $('#gl-s').onchange = sync; sync();
-  $('#gl-save').onclick = async () => {
-    const b = $('#gl-save'); b.disabled = true; b.textContent = '儲存中…';
-    try {
-      goalData = await call('appSaveGoal', {target: +$('#gl-t').value, scope: $('#gl-s').value, mode: mode, monthly: $('#gl-c').value === '' ? null : +$('#gl-c').value, lump: +$('#gl-l').value || 0, custom: $('#gl-a').value === '' ? null : +$('#gl-a').value / 100, by: $('#gl-by').value || null});
-      closeSheet(); afterGoal(); toast('已儲存資產目標');
-    } catch (e) { toast(errMsg(e), 3500); b.disabled = false; b.textContent = '儲存'; }
-  };
-  if ($('#gl-del')) $('#gl-del').onclick = async () => { try { goalData = await call('appSaveGoal', null); closeSheet(); afterGoal(); toast('已刪除目標'); } catch (e) { toast(errMsg(e)); } };
+// 股息試算：拿你的其他持股來比較
+function otherHtml(f) {
+  const l = CD.holds.filter(x => x.code !== STK.code && x.st && x.st.yld > 0).sort((a, b) => b.st.yld - a.st.yld);
+  if (!l.length) return '';
+  return '<div class="card col" style="gap:2px"><h2>和你的其他持股比較</h2>' + l.map(x => '<button class="row gc-oth" data-c="' + esc(x.code) + '"><span class="col" style="align-items:flex-start;gap:1px"><span>' + esc(x.name) + '（' + esc(x.code) + '）</span><span class="lbl">殖利率 ' + (x.st.yld * 100).toFixed(2) + '%・' + freqTxt(x.st.n1) + '</span></span><span>' + f(x.st.yld) + '</span></button>').join('') + '</div>';
 }
-function afterGoal() { loaded.overview = false; if (pageCur === 'goal') loadGoalPage(); loadGoal(); }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.gc-oth'); if (!b) return; CS.st.code = b.dataset.c; csSave(); viewStock(); $('#pg-goal').scrollTop = 0; });
+
+// ── 退休規劃：存到退休，退休後每月可以領多少到預估壽命用完 ──
+function viewLife() {
+  const o = CS.lc, v = $('#gc-view');
+  const age = o.age || 30, ret = o.ret || 65, life = o.life || 90;
+  const init = o.init === undefined || o.init === null ? CD.mv : o.init, save = o.save === undefined || o.save === null ? CD.autoC : o.save;
+  if (!o.rk) o.rk = 'custom';
+  const rc = rateCard(o, [
+    {k: 'custom', name: '自訂', note: '長期試算建議用保守一點的報酬率'},
+    {k: 'hist', name: '我的歷史績效', a: CD.hist ? CD.hist.a : null, years: CD.hist ? CD.hist.years : 0, note: CD.hist ? '開始記帳以來的淨值報酬年化' : ''},
+    {k: 'bench', name: '0050 長期', a: CD.bench ? CD.bench.a : null, years: CD.bench ? CD.bench.years : 0, note: CD.bench ? '0050 近 ' + CD.bench.years + ' 年含息年化報酬' : ''}].filter(x => x.k === 'custom' || x.a !== null), 'lc');
+  const a = rc.a, ok = ret > age && life > ret;
+  const n1 = (ret - age) * 12, n2 = (life - ret) * 12, r = mr(a);
+  const atRet = ok ? fvOf(init, save, a, ret - age) : 0, saved = init + save * n1;
+  const W = ok ? (Math.abs(r) < 1e-12 ? atRet / n2 : atRet * r / (1 - Math.pow(1 + r, -n2))) : 0;
+  const num = (id, val, lbl) => '<label class="col gc-f"><span class="lbl">' + lbl + '</span><input class="inp" id="' + id + '" type="number" inputmode="numeric" value="' + val + '"></label>';
+  v.innerHTML = '<div class="card col" style="gap:12px"><div class="gc-grid3">' + num('lc-age', age, '目前年齡') + num('lc-ret', ret, '退休年齡') + num('lc-life', life, '預估壽命 ' + hiB('gclife')) + '</div>' +
+    '<label class="col gc-f"><span class="lbl">初期投入（預設＝目前帳戶總資產）</span>' + money('lc-init', init, '') + '</label>' +
+    '<label class="col gc-f"><span class="lbl">每月投入（拿去投資的金額，預設＝近 12 個月平均）</span>' + money('lc-save', save, '') + '</label></div>' + rc.html +
+    (!ok ? '<div class="card"><span class="lbl">退休年齡要大於目前年齡，預估壽命要大於退休年齡</span></div>' :
+    '<div class="card col gc-hero" style="gap:4px"><span class="lbl">退休後，每月生活費</span><span class="gc-big">' + fmtWan(W) + '</span><span class="lbl">退休後資產繼續用同樣的報酬率投資，到 ' + life + ' 歲剛好用完</span></div>' +
+    '<div class="card col" style="gap:10px"><span class="lbl">' + ret + ' 歲退休時，資產市值</span><span style="font-size:26px;font-weight:700">' + fmtWan(atRet) + '</span>' +
+    '<div class="gc-eq"><span>＝</span><span class="col"><span class="lbl">退休前儲蓄</span><b class="c1">' + fmtWan(saved) + '</b></span><span>＋</span><span class="col"><span class="lbl">投資獲利</span><b class="c2">' + fmtWan(atRet - saved) + '</b></span></div></div>' +
+    '<div class="card col" style="gap:8px"><h2>資產變化</h2><div class="gc-phase"><span style="flex:' + (ret - age) + '">每月存 ' + fmtWan(save) + '</span><span style="flex:' + (life - ret) + '">每月領 ' + fmtWan(W) + '</span></div>' +
+    '<div class="chart" id="lc-chart" style="height:200px"><svg></svg><div class="tip"></div></div>' +
+    '<div class="legend"><span><i style="background:#5B8DEF"></i>退休前儲蓄</span><span><i style="background:#C9A86A"></i>資產總額（上方多出來的是投資獲利）</span></div></div>');
+  [['lc-age', 'age'], ['lc-ret', 'ret'], ['lc-life', 'life'], ['lc-init', 'init'], ['lc-save', 'save']].forEach(([id, k]) => { const e = $('#' + id); if (e) e.onchange = () => { o[k] = e.value === '' ? null : +e.value; csSave(); viewLife(); }; });
+  bindRate(o, 'lc', viewLife);
+  if (ok) requestAnimationFrame(() => {
+    const xs = [], tot = [], prin = [];
+    let vv = init, pp = init;
+    for (let y = age; y <= life; y++) {
+      xs.push(y + ' 歲'); tot.push(Math.max(0, vv)); prin.push(Math.max(0, Math.min(pp, vv)));
+      for (let m = 0; m < 12; m++) { if (y < ret) { vv = vv * (1 + r) + save; pp += save; } else { const pv = vv; vv = vv * (1 + r) - W; pp = Math.max(0, pp * (vv / (pv || 1))); } }
+    }
+    drawChart($('#lc-chart'), [{v: tot, c: '#C9A86A', w: 2.4, area: true}, {v: prin, c: '#5B8DEF', area: true}], xs, {f: v2 => v2 === null ? '—' : fmtWan(v2), xf: x => x});
+  });
+}
+
 
 // ---------- 提醒先設定手續費折數：初次登入、新帳戶、還沒設定就要記帳時 ----------
 const feeKey = a => 'zqFeeNudge:' + a;

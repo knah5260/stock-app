@@ -536,100 +536,40 @@
     D.updated = up ? (up.getMonth() + 1) + '/' + up.getDate() + ' ' + pad(up.getHours()) + ':' + pad(up.getMinutes()) : '';
     return (MEMO[k] = D);
   }
-  // ---------- 資產目標：目前資產＋每月投入＋假設年報酬，推算幾個月後達標 ----------
+  // ---------- 資產目標試算：提供試算需要的資料，計算在畫面上做 ----------
   const goalKey = acct => 'goal:' + (acct === '*' ? '*' : acctIds(acct)[0]);
-  function goalMonths(v0, T, C, a) {   // 回傳月數；永遠到不了回傳 null
-    if (v0 >= T) return 0;
-    const r = Math.pow(1 + a, 1 / 12) - 1;
-    let v = v0;
-    for (let n = 1; n <= 1200; n++) { const pv = v; v = v * (1 + r) + C; if (v >= T) return n - 1 + (T - pv) / (v - pv); }   // 最後一個月按比例內插
-    return null;
-  }
   const cagr = (a, b, days) => a > 0 && b > 0 && days > 0 ? Math.pow(b / a, 365.25 / days) - 1 : null;
-  // 單一持股每天的市值和累計淨投入（多帳戶時加總），走勢和自動投入金額用
-  async function codeDaily(acct, code) {
-    const B = await pub('bench.json'); if (!B) return [];
-    const by = {};
-    for (const id of acctIds(acct)) {
-      const tr = compute(id).res.ok.filter(c => c.T && String(c.T).toUpperCase() === code).map(c => ({key: keyOf(c.d), units: (c.G || 0) + (c.H || 0), net: c.AD || 0, price: c.price, row: c.row}));
-      if (!tr.length) continue;
-      tr.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : a.row - b.row);
-      const days = B.d.filter(d => d >= tr[0].key);
-      const yms = [...new Set(days.map(d => d.slice(0, 7)))], M = {};
-      (await Promise.all(yms.map(month))).forEach((m, i) => M[yms[i]] = m);
-      let ti = 0, u = 0, inv = 0, px;
-      days.forEach(d => {
-        while (ti < tr.length && tr[ti].key <= d) { const t = tr[ti++]; u = t.units; inv -= t.net; if (px === undefined && t.price > 0) px = t.price; }
-        const m = M[d.slice(0, 7)], k = m.d.indexOf(d), l = m.c[code];
-        if (l && k >= 0 && l[k] !== null && l[k] !== undefined) px = l[k];
-        const o = by[d] || (by[d] = {d: d, mv: 0, inv: 0});
-        o.mv += Math.round(u * (px || 0)); o.inv += Math.round(inv);
-      });
-    }
-    return Object.keys(by).sort().map(k => by[k]);
-  }
-  async function goal(acct) {
-    const G = DB.set[goalKey(acct)] || null;
-    const scope = G && G.scope && G.scope !== 'all' ? String(G.scope).toUpperCase() : 'all';
+  const cgOf = (CG, code) => { const c = CG && CG.c && CG.c[code]; return c ? {cagr: c[0], years: c[1], yld: c[2] || 0, n1: c[3] || 0} : null; };
+  async function calcData(acct) {
     const L = live(), tk = todayKey();
-    let rows, hist = null, histName = '你的績效', span = 0, weak = false;
+    const D = await daily(acct);
+    const rows = D.rows.filter(x => !(L && x.d === tk));   // 只用收盤資料
     const CG = await pub('cagr.json').catch(() => null);
-    if (scope === 'all') {
-      const D = await daily(acct);
-      rows = D.rows.filter(x => !(L && x.d === tk));   // 只用收盤資料，盤中不跟著跳
-      if (rows.length) { span = ser(rows[rows.length - 1].d) - ser(rows[0].d); hist = cagr(rows[0].nav, rows[rows.length - 1].nav, span); weak = span < 365; }
-    } else {
-      rows = await codeDaily(acct, scope);
-      const c = CG && CG.c && CG.c[scope];
-      if (c) { hist = c[0]; span = c[1] * 365.25; weak = c[1] < 1; histName = '這檔近 ' + (c[1] >= 1 ? c[1].toFixed(1).replace(/\.0$/, '') + ' 年' : Math.max(1, Math.round(c[1] * 12)) + ' 個月'); }
+    const out = {goal: DB.set[goalKey(acct)] || null, mv: 0, autoC: 0, hist: null, bench: null, holds: []};
+    const b = cgOf(CG, '0050'); if (b && b.cagr !== null) out.bench = {a: b.cagr, years: b.years};
+    if (rows.length) {
+      const last = rows[rows.length - 1], first = rows[0], span = ser(last.d) - ser(first.d);
+      out.mv = last.mv;
+      const b0 = rows.filter(x => x.d <= addDays(last.d, -365)).pop() || first;
+      out.autoC = Math.max(0, Math.round((last.inv - b0.inv) / Math.max(1, (ser(last.d) - ser(b0.d)) / 30.44) / 100) * 100);
+      const h = cagr(first.nav, last.nav, span); if (h !== null) out.hist = {a: h, years: Math.round(span / 365.25 * 10) / 10};
     }
-    // 可以選的計算對象：目前持有的股票（不分批號）
-    const opts = [];
-    try { const seen = {}; (await holdings(acct)).forEach(h => { const c = String(h.code).toUpperCase(); if (!seen[c]) { seen[c] = 1; opts.push({code: c, name: String(h.name).replace(/（.+）$/, '')}); } }); } catch (e) {}
-    const base = {goal: G, scope: scope, opts: opts};
-    if (!rows || !rows.length) return Object.assign(base, {empty: scope === 'all', mv: 0, autoC: 0, sc: [], noHold: scope !== 'all'});
-    const last = rows[rows.length - 1], first = rows[0];
-    const y1 = addDays(last.d, -365);
-    const b0 = rows.filter(x => x.d <= y1).pop() || first;
-    const months = Math.max(1, (ser(last.d) - ser(b0.d)) / 30.44);
-    const autoC = Math.max(0, Math.round((last.inv - b0.inv) / months / 100) * 100);
-    let bench = CG && CG.c && CG.c['0050'] ? CG.c['0050'] : null, benchName = '0050';
-    if (bench) { benchName = '0050 近 ' + bench[1].toFixed(1).replace(/\.0$/, '') + ' 年'; bench = bench[0]; }
-    else {
-      const B = await pub('bench.json');
-      if (B && B.e50) { const i0 = B.e50.findIndex(v => v > 0), i1 = B.e50.length - 1; if (i0 >= 0) { bench = cagr(B.e50[i0], B.e50[i1], ser(B.d[i1]) - ser(B.d[i0])); benchName = '0050 近 ' + ((ser(B.d[i1]) - ser(B.d[i0])) / 365.25).toFixed(1) + ' 年'; } }
-    }
-    const clamp = v => v === null ? null : Math.max(-0.1, Math.min(0.2, v));
-    const sc = [{k: 'safe', name: '保守', a: 0.04}, {k: 'hist', name: histName, a: clamp(hist), weak: weak, raw: hist}, {k: 'bench', name: benchName + '（含息）', a: clamp(bench), raw: bench}];
-    if (G && G.custom !== null && G.custom !== undefined) sc.push({k: 'custom', name: '自訂', a: G.custom});
-    const out = Object.assign(base, {mv: last.mv, asOf: last.d, autoC: autoC, sc: sc, noHold: scope !== 'all' && last.mv <= 0});
-    if (!G) return out;
-    const mode = G.mode === 'lump' ? 'lump' : 'dca';
-    const since = G.since || last.d;
-    const st = rows.find(x => x.d >= since) || last;
-    // 一次投入：設定後實際投入的錢會自動扣掉，不重複計算
-    const pend = mode === 'lump' ? Math.max(0, (G.lump || 0) - Math.max(0, last.inv - st.inv)) : 0;
-    const C = mode === 'lump' ? 0 : (G.monthly === null || G.monthly === undefined ? autoC : G.monthly);
-    Object.assign(out, {mode: mode, C: C, lump: G.lump || 0, pend: pend});
-    out.eta = sc.map(x => x.a === null ? null : goalMonths(last.mv + pend, G.target, C, x.a));
-    const bi = sc[2].a !== null ? 2 : 0;
-    const ago = rows.filter(x => x.d <= addDays(last.d, -30)).pop();
-    if (ago && ago.d >= since && out.eta[bi] !== null) { const pa = mode === 'lump' ? Math.max(0, (G.lump || 0) - Math.max(0, ago.inv - st.inv)) : 0; const n0 = goalMonths(ago.mv + pa, G.target, C, sc[bi].a); if (n0 !== null) out.drift = (n0 - 1) - out.eta[bi]; }   // 正數＝提前
-    // 走勢：設定那天起的實際市值，和照比較情境的計畫路徑
-    const r = Math.pow(1 + (sc[bi].a || 0), 1 / 12) - 1, v0 = st.mv + (mode === 'lump' ? (G.lump || 0) : 0);
-    out.path = rows.filter(x => x.d >= st.d).map(x => { const m = (ser(x.d) - ser(st.d)) / 30.44, g = Math.pow(1 + r, m); return {d: x.d, mv: x.mv, plan: Math.round(v0 * g + (C ? C * (g - 1) / (r || 1e-9) : 0))}; });
-    out.planScen = sc[bi].name;
-    // 希望達成的時間 → 每年需要的報酬率（二分法解 終值＝目標）
-    if (G.by) {
-      const n = (ser(G.by + '-28') - ser(last.d)) / 30.44;
-      if (n > 0.5) {
-        const v0 = last.mv + pend, fv = a => { const r = Math.pow(1 + a, 1 / 12) - 1, g = Math.pow(1 + r, n); return v0 * g + (C ? (Math.abs(r) < 1e-12 ? C * n : C * (g - 1) / r) : 0); };
-        let lo = -0.95, hi = 10;
-        if (fv(lo) >= G.target) out.req = lo; else if (fv(hi) < G.target) out.req = hi;
-        else { for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if (fv(mid) >= G.target) hi = mid; else lo = mid; } out.req = hi; }
-      } else out.req = null;
-    }
+    try {
+      const syms = await symMap(), by = {};
+      (await holdings(acct)).forEach(x => { const c = String(x.code).toUpperCase(); const o = by[c] || (by[c] = {code: c, name: String(x.name).replace(/（.+）$/, ''), units: 0, mv: 0}); o.units += x.units || 0; const s0 = syms[c]; o.mv += Math.round((x.units || 0) * (s0 && s0[3] > 0 ? s0[3] : x.price || 0)); });
+      out.holds = Object.values(by).sort((a, b2) => b2.mv - a.mv).map(o => Object.assign(o, {st: cgOf(CG, o.code)}));
+    } catch (e) {}
     return out;
+  }
+  async function stockStat(acct, code) {
+    code = String(code).trim().toUpperCase();
+    const syms = await symMap(), s0 = syms[code];
+    const CG = await pub('cagr.json').catch(() => null);
+    let held = {units: 0, mv: 0};
+    try { (await holdings(acct)).forEach(x => { if (String(x.code).toUpperCase() === code) { held.units += x.units || 0; } }); } catch (e) {}
+    const px = s0 && s0[3] > 0 ? s0[3] : 0;
+    held.mv = Math.round(held.units * px);
+    return {code: code, name: s0 ? s0[1] : code, px: px, st: cgOf(CG, code), held: held};
   }
   async function overview(acct, from, to) {
     const D = await daily(acct);
@@ -934,27 +874,16 @@
       await mutate(db => { const s = acctSet(id); s.fees = list; s.minFee = minFee; s.minOdd = minOdd; });
       return settingsOut(id);
     },
-    async appGoal(acct) { await load(); await meta(); return goal(acct); },
+    async appCalc(acct) { await load(); await meta(); return calcData(acct); },
+    async appStockStat(acct, code) { await load(); await meta(); return stockStat(acct, code); },
     async appSaveGoal(acct, o) {
       await load();
       const k = goalKey(acct);
-      if (!o) { await mutate(() => { delete DB.set[k]; }); return goal(acct); }
+      if (!o) { await mutate(() => { delete DB.set[k]; }); return null; }
       const T = Math.round(Number(o.target));
       if (!(T >= 10000 && T <= 1e11)) err('目標金額請填 1 萬以上');
-      const mode = o.mode === 'lump' ? 'lump' : 'dca';
-      const C = mode === 'lump' || o.monthly === null || o.monthly === '' || o.monthly === undefined ? null : Math.round(Number(o.monthly));
-      if (C !== null && !(C >= 0 && C <= 1e9)) err('每月投入格式錯誤');
-      const Lp = mode === 'lump' ? Math.round(Number(o.lump) || 0) : 0;
-      if (!(Lp >= 0 && Lp <= 1e11)) err('一次投入金額格式錯誤');
-      const scope = o.scope && o.scope !== 'all' ? String(o.scope).toUpperCase() : 'all';
-      const old = DB.set[k];
-      // 目標、對象、投入方式都沒變就保留原本的起算日（計畫路徑從那天開始畫）
-      const keep = old && old.since && old.target === T && (old.scope || 'all') === scope && (old.mode || 'dca') === mode && (old.lump || 0) === Lp;
-      const cu = o.custom === null || o.custom === undefined || o.custom === '' ? null : Number(o.custom);
-      if (cu !== null && !(cu > -0.5 && cu < 1)) err('自訂年報酬請填 -50%～100%');
-      const by = o.by && /^\d{4}-\d{2}$/.test(o.by) ? o.by : null;
-      await mutate(() => { DB.set[k] = {target: T, scope: scope, mode: mode, monthly: C, lump: Lp, custom: cu, by: by, home: o.home === undefined ? (old ? old.home !== false : true) : o.home !== false, since: keep ? old.since : todayKey()}; });
-      return goal(acct);
+      await mutate(() => { DB.set[k] = {target: T, home: o.home !== false}; });
+      return DB.set[k];
     },
     async appSaveCredit(acct, o) {
       const id = writeOnly(acct);
