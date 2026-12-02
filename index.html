@@ -70,6 +70,9 @@ h2{margin:0;font-size:15px;font-weight:600}
 .gc-radio{margin:0}
 .gc-money{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:0 16px;height:56px}
 .gc-money>span{width:26px;height:26px;border-radius:50%;background:var(--acc,#6CA8FF);color:#0b1020;display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0}
+.gc-money>span.u{width:auto;height:auto;background:none;color:var(--mut);border-radius:0;font-size:16px}
+.gc-f .row .gc-money{flex:1;min-width:0}
+.gc-alt{justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.gc-alt:last-child{border-bottom:0}
 .gc-search>span{background:transparent;color:var(--mut);font-size:20px}
 .gc-money input{flex:1;min-width:0;background:transparent;border:0;color:var(--tx);font-size:20px;font-weight:700;outline:none;font-family:inherit}
 .gc-search input{font-size:17px}
@@ -911,14 +914,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.25.1"></script>
-<script src="localapi.js?v=2.25.1"></script>
-<script src="importer.js?v=2.25.1"></script>
+<script src="engine.js?v=2.25.2"></script>
+<script src="localapi.js?v=2.25.2"></script>
+<script src="importer.js?v=2.25.2"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.25.1';
+const APP_VERSION = '2.25.2';
 const CHANGELOG = [
+  ['2.25.2', '2026-12-02 12:00', ['資產目標試算：「單一標的」改成「目標試算」，直接填目前持有金額、一次投入或每月投入、目標金額，選擇「多久能達到」（填年報酬率）或「需要多少報酬率」（填年數），附資產走勢和不同報酬率的對照']],
   ['2.25.1', '2026-12-02 11:50', ['資產目標試算：拿掉股息試算；單一標的可以直接點選自己的持股，報酬率多了「我的操作」（你買賣這檔的年化報酬，內部報酬率含股利）；退休規劃的「每月儲蓄」改名為「每月投入」']],
   ['2.25.0', '2026-12-02 11:40', ['資產目標試算改版：「單一標的」可試算任一檔股票的定期定額（每月存入看 3～20 年後資產，或設定目標看每月要存多少）和股息（近三年平均殖利率、配息頻率，和定存與你的其他持股比較）；「退休規劃」算出退休時資產和退休後每月可領的生活費。加上免責聲明']],
   ['2.24.0', '2026-12-02 11:15', ['新增「資產目標試算」（側邊欄）：設定目標金額，選帳戶總資產或單一持股、定期定額或一次投入，用保守 4%、過去表現、0050 長期含息報酬和自訂報酬推算達成時間；也能填希望達成的時間，反推每年需要的報酬率。進度條像水在流動，iPhone 傾斜時水面會跟著晃；可選擇是否顯示在總覽']],
@@ -2161,8 +2165,8 @@ const HELP = {
   fees: ['手續費設定', () => '手續費＝成交金額 × 0.1425% × 折數，不足最低手續費以最低計。券商折扣有變動時，新增一段「從某天開始用新折數」，舊紀錄仍用舊折數。'],
   credit: ['信用交易設定', () => '融資成數、融券保證金成數和利率，用來計算融資金額、擔保品、保證金和利息。依你的券商實際條件填寫。'],
   nhi: ['二代健保補充保費', () => '單筆現金股利達 2 萬元時，券商會先扣 2.11%。符合免扣資格或實際沒被扣時可以關閉，所有股利紀錄會重新計算。'],
-  goal: ['資產目標試算', () => '兩種試算：<br><b>單一標的</b>：任一檔股票（或直接點你的持股）的定期定額試算：每月存入看 3～20 年後的資產，或設定目標看每月要存多少。報酬率可以用這檔的歷史報酬、你自己操作這檔的報酬或自訂。<br><b>退休規劃</b>：存到退休後，每月可以領多少生活費，到預估壽命剛好用完。<br>都用月複利計算，只是試算，實際報酬和配息都會變動。'],
-  gcrate: ['年化報酬率', () => '<b>我的操作</b>（單一標的）：你買賣這檔股票的年化報酬，用內部報酬率計算，包含股利和目前的持股市值。<br><b>我的操作績效</b>（退休規劃）：整個帳戶開始記帳以來的淨值報酬年化。紀錄不滿一年參考性低。<br><b>0050 長期</b>／<b>歷史</b>：從 2018 年起的含息年化報酬（股利再投入，分割和減資已調整）。<br><b>自訂</b>：自己假設。過去的報酬不代表未來，長期試算建議用保守一點的數字。'],
+  goal: ['資產目標試算', () => '兩種試算：<br><b>目標試算</b>：填目前持有金額、一次投入或每月投入、目標金額，再選「多久能達到」（填年報酬率）或「需要多少報酬率」（填年數）。「帶入我的資產」會填入你帳戶目前的總資產。<br><b>退休規劃</b>：存到退休後，每月可以領多少生活費，到預估壽命剛好用完。<br>都用月複利計算，假設每年報酬都一樣，沒有考慮通膨和市場起伏，只是試算。'],
+  gcrate: ['年化報酬率', () => '<b>我的操作績效</b>：整個帳戶開始記帳以來的淨值報酬年化。紀錄不滿一年參考性低。<br><b>0050 長期</b>：從 2018 年起的含息年化報酬（股利再投入，分割和減資已調整）。<br><b>自訂</b>：自己假設。過去的報酬不代表未來，長期試算建議用保守一點的數字。'],
   gclife: ['預估壽命', () => '退休後的錢要用到幾歲。退休後資產繼續用同樣的報酬率投資，每月固定領出，到這個年齡剛好用完。'],
   divtg: ['成本計算：不含息／含息', () => '<b>不含息</b>：成本＝買進金額＋手續費，股利另外算。<br><b>含息</b>：把這一批已經領到的現金股利（扣匯費前的金額）從成本扣掉，未實現損益和報酬率會變高，和券商庫存頁的「含息」相同。只影響持股頁的顯示，不會改到你的紀錄。'],
   daycard: ['今日表現', () => '每檔持股今天賺賠多少，依金額排序：（現價－昨收）× 股數；今天才買的用（現價－買進價）計算。收盤後顯示最近一個交易日的結果。'],
@@ -2735,10 +2739,10 @@ const fvOf = (v0, c, a, years) => { const r = mr(a), n = years * 12, g = Math.po
 const needC = (v0, T, a, years) => { const r = mr(a), n = years * 12, g = Math.pow(1 + r, n); return (T - v0 * g) / (Math.abs(r) < 1e-12 ? n : (g - 1) / r); };
 const yrsTo = (v0, T, c, a) => { if (v0 >= T) return 0; const r = mr(a); let v = v0; for (let n = 1; n <= 1200; n++) { const pv = v; v = v * (1 + r) + c; if (v >= T) return (n - 1 + (T - pv) / (v - pv)) / 12; } return null; };
 let CS = (() => { try { return JSON.parse(localStorage.getItem('zqCalc') || 'null'); } catch (e) { return null; } })() || {};
-CS = Object.assign({tab: 'st', pf: {}, st: {}, lc: {}}, CS);
-if (CS.tab === 'pf') CS.tab = 'st';
+CS = Object.assign({tab: 'gt', gt: {}, lc: {}}, CS);
+if (CS.tab !== 'lc') CS.tab = 'gt';
 const csSave = () => { try { localStorage.setItem('zqCalc', JSON.stringify(CS)); } catch (e) {} };
-let CD = null, STK = null;   // 試算資料、目前選的股票
+let CD = null;   // 試算資料（目前資產、近 12 個月平均投入、報酬率參考）
 
 // 年化報酬率卡片：下拉選來源，自訂時可以輸入
 function rateCard(o, opts, id) {
@@ -2771,48 +2775,80 @@ async function loadGoalPage() {
   const body = $('#gp-body');
   if (!CD) body.innerHTML = '<div class="skel"></div>';
   try { CD = await call('appCalc'); } catch (e) { body.innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
-  body.innerHTML = radio('gc-tab', CS.tab, [['st', '單一標的'], ['lc', '退休規劃']]) + '<div id="gc-view" class="col" style="gap:14px"></div>' +
+  body.innerHTML = radio('gc-tab', CS.tab, [['gt', '目標試算'], ['lc', '退休規劃']]) + '<div id="gc-view" class="col" style="gap:14px"></div>' +
     '<div class="card col" style="gap:4px;margin-top:4px"><span class="lbl" style="font-weight:700">免責聲明</span><span class="lbl" style="line-height:1.6">本試算僅供參考，不構成任何投資建議或推薦。報酬率是用歷史資料或你自行輸入的假設計算，過去的績效不代表未來的表現；實際結果會因市場變動、配息調整、交易成本與稅費而不同。投資有風險，請自行評估並承擔投資結果。</span></div>';
   bindRadio('gc-tab', k => { CS.tab = k; csSave(); document.querySelectorAll('#gc-tab button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); gcView(); });
   gcView();
 }
-function gcView() { if (CS.tab === 'lc') viewLife(); else viewStock(); }
+function gcView() { if (CS.tab === 'lc') viewLife(); else viewGoalCalc(); }
 
-// ── 單一標的：定期定額 ──
-async function viewStock() {
-  const o = CS.st, v = $('#gc-view');
-  o.mode = o.mode || 'dca';
-  if (!o.code) o.code = CD.holds.length ? CD.holds[0].code : '0050';
-  if (!STK || STK.code !== o.code) { v.innerHTML = '<div class="skel"></div>'; try { STK = await call('appStockStat', o.code); } catch (e) { v.innerHTML = '<div class="empty">' + esc(errMsg(e)) + '</div>'; return; } }
-  const S = STK, st = S.st;
-  let html = '<label class="gc-money gc-search"><span>⌕</span><input id="st-q" type="text" autocomplete="off" placeholder="搜尋股票名稱或代號" value="' + esc(S.name + '（' + S.code + '）') + '"></label>' +
-    (CD.holds.length ? '<div class="chips gc-chips">' + CD.holds.map(h => '<button class="chip' + (h.code === S.code ? ' on' : '') + '" data-c="' + esc(h.code) + '">' + esc(h.name) + '</button>').join('') + '</div>' : '') +
-    '';
-    const V0 = o.withHeld === false ? 0 : S.held.mv;
-  const rc = rateCard(o, [
-    {k: 'hist', name: '歷史', a: st && st.cagr !== null ? st.cagr : null, years: st ? st.years : 0, note: st ? '這檔近 ' + st.years + ' 年含息年化報酬（股利再投入）' : ''},
-    {k: 'my', name: '我的操作', a: S.my ? S.my.a : null, years: S.my ? S.my.years : 0, note: S.my ? '你買賣這檔的年化報酬（內部報酬率，含股利），' + S.my.years + ' 年、累計損益 ' + (S.my.pl >= 0 ? '+' : '') + fmt(S.my.pl) : ''},
-    {k: 'custom', name: '自訂', note: '自己假設的年報酬率'}].filter(x => x.k === 'custom' || x.a !== null), 'st');
-  let res;
-  if (o.mode === 'dca') {
-    const C = +o.amt || 0;
-    res = C || V0 ? '<div class="card col" style="gap:10px"><h2>未來資產變化</h2>' + barsHtml(HZ.map(y => fvOf(V0, C, rc.a, y))) + '</div>' : '<div class="card"><span class="lbl">輸入每月存入金額</span></div>';
+// ── 目標試算：目前持有＋一次投入或定期定額，填報酬率算時間，或填時間算報酬率 ──
+function viewGoalCalc() {
+  const o = CS.gt, v = $('#gc-view');
+  o.mode = o.mode || 'dca'; o.solve = o.solve || 'time';
+  const held = +o.held || 0, lump = o.mode === 'lump' ? (+o.lump || 0) : 0, C = o.mode === 'dca' ? (+o.amt || 0) : 0, T = +o.tgt || 0;
+  const V0 = held + lump;
+  const num = (id, val, ph, unit) => '<label class="gc-money"><input id="' + id + '" type="number" inputmode="decimal" step="any" placeholder="' + ph + '" value="' + (val === undefined || val === null ? '' : val) + '"><span class="u">' + unit + '</span></label>';
+  let res = '';
+  const yTxt = y => { const m = Math.round(y * 12), yy = Math.floor(m / 12), mm = m % 12; return (yy ? yy + ' 年' : '') + (mm ? (yy ? ' ' : '') + mm + ' 個月' : '') || '不到 1 個月'; };
+  const dTxt = y => { const d = new Date(); d.setMonth(d.getMonth() + Math.round(y * 12)); return d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月'; };
+  if (!T) res = '<div class="card"><span class="lbl">填目標金額開始試算</span></div>';
+  else if (V0 >= T) res = '<div class="card col" style="gap:4px"><span class="lbl">結果</span><span class="gc-big">已經達成</span><span class="lbl">目前持有' + (lump ? '加上一次投入' : '') + '已經超過目標</span></div>';
+  else if (!V0 && !C) res = '<div class="card"><span class="lbl">' + (o.mode === 'dca' ? '填目前持有金額或每月投入' : '填目前持有金額或一次投入金額') + '</span></div>';
+  else if (o.solve === 'time') {
+    const a = (o.rate === undefined || o.rate === null || o.rate === '' ? 6 : +o.rate) / 100;
+    const y = yrsTo(V0, T, C, a);
+    if (y === null) res = '<div class="card col" style="gap:4px"><span class="lbl">結果</span><span class="gc-big" style="font-size:24px">100 年內達不到</span><span class="lbl">提高投入金額或報酬率再試試看</span></div>';
+    else {
+      const prin = V0 + C * y * 12;
+      res = '<div class="card col" style="gap:6px"><span class="lbl">年報酬 ' + (a * 100).toFixed(1).replace(/\.0$/, '') + '% 時，大約需要</span><span class="gc-big">' + yTxt(y) + '</span><span class="lbl">預計 ' + dTxt(y) + ' 達到 ' + fmtWan(T) + '</span>' +
+        '<div class="gc-eq" style="margin-top:6px"><span class="col"><span class="lbl">投入本金</span><b class="c1">' + fmtWan(prin) + '</b></span><span>＋</span><span class="col"><span class="lbl">投資獲利</span><b class="c2">' + fmtWan(T - prin) + '</b></span></div></div>' +
+        '<div class="card col" style="gap:2px"><h2>換個報酬率</h2>' + [2, 4, 6, 8, 10].filter(x => Math.abs(x / 100 - a) > 1e-9).map(x => { const yy = yrsTo(V0, T, C, x / 100); return '<div class="row gc-alt"><span>年報酬 ' + x + '%</span><b>' + (yy === null ? '100 年內達不到' : yTxt(yy)) + '</b></div>'; }).join('') + '</div>';
+      res += pathCard(V0, C, a, y, T);
+    }
   } else {
-    const T = +o.tgt || 0;
-    res = T ? '<div class="card col" style="gap:4px"><h2>要每月存多少</h2>' + planHtml(V0, T, rc.a) + '</div>' : '<div class="card"><span class="lbl">輸入目標金額，看每個年限每月要存多少</span></div>';
+    const n = +o.years || 0;
+    if (!(n > 0)) res = '<div class="card"><span class="lbl">填希望幾年內達到</span></div>';
+    else {
+      const prin = V0 + C * n * 12;
+      let lo = -0.95, hi = 10;
+      if (fvOf(V0, C, hi, n) < T) res = '<div class="card col" style="gap:4px"><span class="lbl">結果</span><span class="gc-big" style="font-size:24px">需要超過 1000%</span><span class="lbl">時間太短或投入太少，拉長時間或提高投入再試試看</span></div>';
+      else {
+        for (let k = 0; k < 90; k++) { const m = (lo + hi) / 2; if (fvOf(V0, C, m, n) >= T) hi = m; else lo = m; }
+        const a = hi;
+        res = '<div class="card col" style="gap:6px"><span class="lbl">' + n + ' 年內達到 ' + fmtWan(T) + '，每年需要</span>' +
+          (prin >= T ? '<span class="gc-big" style="font-size:26px">不需要投資報酬</span><span class="lbl">只靠投入的本金 ' + fmtWan(prin) + ' 就夠了</span>'
+            : '<span class="gc-big">' + (a * 100).toFixed(1) + '%</span>' + (a > 0.12 ? '<span class="lbl"><b style="color:#F5C04A">高於 12%，長期很難穩定做到</b>，可以拉長時間或提高投入</span>' : '')) +
+          '<div class="gc-eq" style="margin-top:6px"><span class="col"><span class="lbl">投入本金</span><b class="c1">' + fmtWan(prin) + '</b></span><span>＋</span><span class="col"><span class="lbl">需要的投資獲利</span><b class="c2">' + fmtWan(Math.max(0, T - prin)) + '</b></span></div></div>';
+        if (prin < T) res += pathCard(V0, C, a, n, T);
+      }
+    }
   }
-  html += radio('st-mode', o.mode, [['dca', '每月存入'], ['goal', '設定目標']]) + (o.mode === 'dca' ? money('st-amt', o.amt, '每月存入金額，例如 3000') : money('st-tgt', o.tgt, '目標金額，例如 1000000')) +
-    (S.held.mv > 0 ? '<label class="row lbl" style="gap:8px;margin-top:-4px;justify-content:flex-start"><input type="checkbox" id="st-held"' + (o.withHeld === false ? '' : ' checked') + '>含目前持有的 ' + fmt(S.held.units) + ' 股（' + fmtWan(S.held.mv) + '）</label>' : '') +
-    rc.html + res;
-  v.innerHTML = html;
-  const q = $('#st-q'); attachPicker(q); q.onfocus = () => q.select();
-  q.addEventListener('change', () => { const c = (q.value.match(/（(.+)）$/) || [])[1]; if (c && c !== o.code) { o.code = c; csSave(); viewStock(); } });
-  document.querySelectorAll('.gc-chips .chip').forEach(b => b.onclick = () => { if (b.dataset.c !== o.code) { o.code = b.dataset.c; csSave(); viewStock(); } });
-  bindRadio('st-mode', k => { o.mode = k; csSave(); viewStock(); });
-  bindRate(o, 'st', viewStock);
-  [['st-amt', 'amt'], ['st-tgt', 'tgt']].forEach(([id, k]) => { const e = $('#' + id); if (e) e.onchange = () => { o[k] = +e.value || null; csSave(); viewStock(); }; });
-  const hd = $('#st-held'); if (hd) hd.onchange = () => { o.withHeld = hd.checked; csSave(); viewStock(); };
+  v.innerHTML = '<div class="card col" style="gap:12px">' +
+    '<label class="col gc-f"><span class="lbl">投入方式</span>' + radio('gt-mode', o.mode, [['lump', '一次投入'], ['dca', '定期定額']]) + '</label>' +
+    '<label class="col gc-f"><span class="lbl">目前持有金額</span><span class="row" style="gap:8px">' + money('gt-held', o.held, '0') + (CD && CD.mv ? '<button class="small" id="gt-mine" style="flex-shrink:0;height:44px">帶入我的資產</button>' : '') + '</span></label>' +
+    (o.mode === 'lump' ? '<label class="col gc-f"><span class="lbl">這次一次投入</span>' + money('gt-lump', o.lump, '0') + '</label>' : '<label class="col gc-f"><span class="lbl">每月投入</span>' + money('gt-amt', o.amt, '例如 10000') + '</label>') +
+    '<label class="col gc-f"><span class="lbl">目標金額</span>' + money('gt-tgt', o.tgt, '例如 10000000') + '</label></div>' +
+    '<div class="card col" style="gap:12px"><label class="col gc-f"><span class="lbl">要算什麼</span>' + radio('gt-solve', o.solve, [['time', '多久能達到'], ['rate', '需要多少報酬率']]) + '</label>' +
+    (o.solve === 'time' ? '<label class="col gc-f"><span class="lbl">預期年報酬率</span>' + num('gt-rate', o.rate === undefined || o.rate === null ? 6 : o.rate, '6', '%') + '</label>'
+      : '<label class="col gc-f"><span class="lbl">希望幾年內達到</span>' + num('gt-years', o.years, '例如 10', '年') + '</label>') + '</div>' + res;
+  bindRadio('gt-mode', k => { o.mode = k; csSave(); viewGoalCalc(); });
+  bindRadio('gt-solve', k => { o.solve = k; csSave(); viewGoalCalc(); });
+  [['gt-held', 'held'], ['gt-lump', 'lump'], ['gt-amt', 'amt'], ['gt-tgt', 'tgt'], ['gt-rate', 'rate'], ['gt-years', 'years']].forEach(([id, k]) => { const e = $('#' + id); if (e) e.onchange = () => { o[k] = e.value === '' ? null : +e.value; csSave(); viewGoalCalc(); }; });
+  const mine = $('#gt-mine'); if (mine) mine.onclick = () => { o.held = CD.mv; csSave(); viewGoalCalc(); };
+  const ch = $('#gt-chart'); if (ch) requestAnimationFrame(() => drawChart(ch, JSON.parse(ch.dataset.s), JSON.parse(ch.dataset.x), {f: x => x === null ? '—' : fmtWan(x), xf: x => x}));
 }
+// 資產成長走勢（到達成為止），加一條目標線
+function pathCard(V0, C, a, years, T) {
+  const n = Math.max(1, Math.ceil(years * 12)), r = mr(a), xs = [], vs = [], ts = [];
+  let vv = V0;
+  for (let m = 0; m <= n; m++) { if (m % Math.max(1, Math.round(n / 60)) === 0 || m === n) { xs.push(m < 12 ? m + ' 個月' : (m / 12).toFixed(1).replace(/\.0$/, '') + ' 年'); vs.push(Math.round(vv)); ts.push(T); } vv = vv * (1 + r) + C; }
+  xs[0] = '現在';
+  const S = [{v: vs, c: THC.a, w: 2.4, area: true}, {v: ts, c: '#8A919C', w: 1.2}];
+  return '<div class="card col" style="gap:8px"><h2>資產走勢</h2><div class="chart" id="gt-chart" style="height:190px" data-s=\'' + JSON.stringify(S).replace(/'/g, '&#39;') + '\' data-x=\'' + JSON.stringify(xs).replace(/'/g, '&#39;') + '\'><svg></svg><div class="tip"></div></div>' +
+    '<div class="legend"><span><i style="background:' + THC.a + '"></i>預估資產</span><span><i style="background:#8A919C"></i>目標</span></div></div>';
+}
+
 // ── 退休規劃：存到退休，退休後每月可以領多少到預估壽命用完 ──
 function viewLife() {
   const o = CS.lc, v = $('#gc-view');
