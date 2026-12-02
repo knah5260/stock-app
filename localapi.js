@@ -569,7 +569,20 @@
     try { (await holdings(acct)).forEach(x => { if (String(x.code).toUpperCase() === code) { held.units += x.units || 0; } }); } catch (e) {}
     const px = s0 && s0[3] > 0 ? s0[3] : 0;
     held.mv = Math.round(held.units * px);
-    return {code: code, name: s0 ? s0[1] : code, px: px, st: cgOf(CG, code), held: held};
+    // 你自己操作這檔的年化報酬（XIRR）：每筆買賣、股利的現金流，加上目前持股市值當最後一筆
+    let my = null;
+    try {
+      const fl = records(acct, '1900-01-01', '9999-12-31').filter(r => codeOf(r.name).toUpperCase() === code && r.net).map(r => [ser(r.d), r.net]);
+      if (fl.length) {
+        const t0 = Math.min(...fl.map(x => x[0])), tN = ser(todayKey());
+        if (held.mv > 0) fl.push([tN, held.mv]);
+        const days = tN - t0, inv = -fl.filter(x => x[1] < 0).reduce((a2, x) => a2 + x[1], 0), pl = fl.reduce((a2, x) => a2 + x[1], 0);
+        const npv = r => fl.reduce((a2, x) => a2 + x[1] / Math.pow(1 + r, (x[0] - t0) / 365.25), 0);
+        let lo = -0.99, hi = 10, ok = npv(lo) > 0 && npv(hi) < 0;
+        if (ok && days >= 30) { for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2; if (npv(m) > 0) lo = m; else hi = m; } my = {a: (lo + hi) / 2, years: Math.round(days / 365.25 * 10) / 10, pl: Math.round(pl), inv: Math.round(inv)}; }
+      }
+    } catch (e) {}
+    return {code: code, name: s0 ? s0[1] : code, px: px, st: cgOf(CG, code), held: held, my: my};
   }
   async function overview(acct, from, to) {
     const D = await daily(acct);

@@ -130,7 +130,7 @@
   }
   function demoStock(code) {
     const s0 = SYMS.find(x => x[0] === code), h = holdings.find(x => x.code === code);
-    return {code: code, name: s0 ? s0[1] : code, px: s0 ? s0[3] : 0, st: dst(code), held: {units: h ? h.units : 0, mv: h ? h.mv : 0}};
+    return {code: code, name: s0 ? s0[1] : code, px: s0 ? s0[3] : 0, st: dst(code), held: {units: h ? h.units : 0, mv: h ? h.mv : 0}, my: h ? {a: h.r * 1.1, years: 0.9, pl: h.pl, inv: h.cost} : null};
   }
   window.demoCall = function (fn, args) {
     const a = args || [];

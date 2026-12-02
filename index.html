@@ -75,8 +75,6 @@ h2{margin:0;font-size:15px;font-weight:600}
 .gc-search input{font-size:17px}
 .gc-sel{background:var(--card2);color:var(--acc,#6CA8FF);border:0;border-radius:8px;padding:4px 8px;font-size:13px;font-weight:700;font-family:inherit}
 .gc-big{font-size:32px;font-weight:800;color:var(--tx);background:transparent;border:0;width:5.2em;padding:0;font-family:inherit;outline:none}
-.gc-hero{background:linear-gradient(135deg,rgba(108,168,255,.16),rgba(127,224,181,.12))!important}
-.gc-cmp{justify-content:space-between;background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:14px}
 .gc-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;height:190px;align-items:end;padding-top:4px}
 .gc-bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
 .gc-bar i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#7FE0B5,var(--acc,#6CA8FF));transition:height .6s cubic-bezier(.2,.8,.2,1)}
@@ -85,8 +83,6 @@ h2{margin:0;font-size:15px;font-weight:600}
 .gc-plan .row{justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
 .gc-plan .row:last-child{border-bottom:0}
 .gc-plan b{font-size:18px;color:#F5C04A}.gc-plan b.ok{font-size:15px;color:#7FE0B5}
-.gc-oth{justify-content:space-between;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--tx);padding:10px 0;font-size:14px;text-align:left;font-family:inherit;gap:10px}
-.gc-oth:last-child{border-bottom:0}
 .gc-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .gc-f{gap:6px}.gc-f .inp{width:100%;height:48px;font-size:18px;font-weight:700}
 .gc-f .gc-money{background:var(--card2)}
@@ -915,14 +911,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.25.0"></script>
-<script src="localapi.js?v=2.25.0"></script>
-<script src="importer.js?v=2.25.0"></script>
+<script src="engine.js?v=2.25.1"></script>
+<script src="localapi.js?v=2.25.1"></script>
+<script src="importer.js?v=2.25.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.25.0';
+const APP_VERSION = '2.25.1';
 const CHANGELOG = [
+  ['2.25.1', '2026-12-02 11:50', ['資產目標試算：拿掉股息試算；單一標的可以直接點選自己的持股，報酬率多了「我的操作」（你買賣這檔的年化報酬，內部報酬率含股利）；退休規劃的「每月儲蓄」改名為「每月投入」']],
   ['2.25.0', '2026-12-02 11:40', ['資產目標試算改版：「單一標的」可試算任一檔股票的定期定額（每月存入看 3～20 年後資產，或設定目標看每月要存多少）和股息（近三年平均殖利率、配息頻率，和定存與你的其他持股比較）；「退休規劃」算出退休時資產和退休後每月可領的生活費。加上免責聲明']],
   ['2.24.0', '2026-12-02 11:15', ['新增「資產目標試算」（側邊欄）：設定目標金額，選帳戶總資產或單一持股、定期定額或一次投入，用保守 4%、過去表現、0050 長期含息報酬和自訂報酬推算達成時間；也能填希望達成的時間，反推每年需要的報酬率。進度條像水在流動，iPhone 傾斜時水面會跟著晃；可選擇是否顯示在總覽']],
   ['2.23.2', '2026-12-02 11:00', ['交易試算、當沖試算、券商對帳單匯入檢查改用和試算表相同的無條件捨去算法（之前部分價位的成交金額會差 1 元、匯入時可能誤報「交易稅看起來不對」）；零股不適用當沖減半稅率；TDR 交易稅 0.1%']],
@@ -2164,9 +2161,8 @@ const HELP = {
   fees: ['手續費設定', () => '手續費＝成交金額 × 0.1425% × 折數，不足最低手續費以最低計。券商折扣有變動時，新增一段「從某天開始用新折數」，舊紀錄仍用舊折數。'],
   credit: ['信用交易設定', () => '融資成數、融券保證金成數和利率，用來計算融資金額、擔保品、保證金和利息。依你的券商實際條件填寫。'],
   nhi: ['二代健保補充保費', () => '單筆現金股利達 2 萬元時，券商會先扣 2.11%。符合免扣資格或實際沒被扣時可以關閉，所有股利紀錄會重新計算。'],
-  goal: ['資產目標試算', () => '兩種試算：<br><b>單一標的</b>：任一檔股票的定期定額試算，和用近三年平均殖利率試算股息。<br><b>退休規劃</b>：存到退休後，每月可以領多少生活費，到預估壽命剛好用完。<br>都用月複利計算，只是試算，實際報酬和配息都會變動。'],
-  gcrate: ['年化報酬率', () => '<b>我的歷史績效</b>：開始記帳以來的淨值報酬年化，紀錄不滿一年參考性低。<br><b>0050 長期</b>／<b>歷史</b>：從 2018 年起的含息年化報酬（股利再投入，分割和減資已調整）。<br><b>自訂</b>：自己假設。過去的報酬不代表未來，長期試算建議用保守一點的數字。'],
-  gcyld: ['近三年平均殖利率', () => '每一年的現金股利 ÷ 那一年的平均股價，取近三年平均（股票分割已還原）。上市不滿一年的用目前股價估算。配息頻率看近一年除息幾次。'],
+  goal: ['資產目標試算', () => '兩種試算：<br><b>單一標的</b>：任一檔股票（或直接點你的持股）的定期定額試算：每月存入看 3～20 年後的資產，或設定目標看每月要存多少。報酬率可以用這檔的歷史報酬、你自己操作這檔的報酬或自訂。<br><b>退休規劃</b>：存到退休後，每月可以領多少生活費，到預估壽命剛好用完。<br>都用月複利計算，只是試算，實際報酬和配息都會變動。'],
+  gcrate: ['年化報酬率', () => '<b>我的操作</b>（單一標的）：你買賣這檔股票的年化報酬，用內部報酬率計算，包含股利和目前的持股市值。<br><b>我的操作績效</b>（退休規劃）：整個帳戶開始記帳以來的淨值報酬年化。紀錄不滿一年參考性低。<br><b>0050 長期</b>／<b>歷史</b>：從 2018 年起的含息年化報酬（股利再投入，分割和減資已調整）。<br><b>自訂</b>：自己假設。過去的報酬不代表未來，長期試算建議用保守一點的數字。'],
   gclife: ['預估壽命', () => '退休後的錢要用到幾歲。退休後資產繼續用同樣的報酬率投資，每月固定領出，到這個年齡剛好用完。'],
   divtg: ['成本計算：不含息／含息', () => '<b>不含息</b>：成本＝買進金額＋手續費，股利另外算。<br><b>含息</b>：把這一批已經領到的現金股利（扣匯費前的金額）從成本扣掉，未實現損益和報酬率會變高，和券商庫存頁的「含息」相同。只影響持股頁的顯示，不會改到你的紀錄。'],
   daycard: ['今日表現', () => '每檔持股今天賺賠多少，依金額排序：（現價－昨收）× 股數；今天才買的用（現價－買進價）計算。收盤後顯示最近一個交易日的結果。'],
@@ -2732,14 +2728,12 @@ function closePage() { $$('.page').forEach(x => x.classList.remove('on')); pageC
 $$('[data-back]').forEach(b => b.onclick = closePage);
 // ---------- 資產目標試算（單一標的／退休規劃） ----------
 const fmtWan = v => PRIV ? MASK : Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2).replace(/\.?0+$/, '') + ' 億' : Math.abs(v) >= 1e4 ? (v / 10000).toFixed(Math.abs(v) >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' 萬' : fmt(v);
-const BANK_RATE = 0.01725;   // 臺灣銀行一年期定期儲蓄存款固定利率（一般），2026/11 牌告
 const HZ = [3, 5, 10, 15, 20];
 // 月複利：年報酬換算成月報酬
 const mr = a => Math.pow(1 + a, 1 / 12) - 1;
 const fvOf = (v0, c, a, years) => { const r = mr(a), n = years * 12, g = Math.pow(1 + r, n); return v0 * g + (Math.abs(r) < 1e-12 ? c * n : c * (g - 1) / r); };
 const needC = (v0, T, a, years) => { const r = mr(a), n = years * 12, g = Math.pow(1 + r, n); return (T - v0 * g) / (Math.abs(r) < 1e-12 ? n : (g - 1) / r); };
 const yrsTo = (v0, T, c, a) => { if (v0 >= T) return 0; const r = mr(a); let v = v0; for (let n = 1; n <= 1200; n++) { const pv = v; v = v * (1 + r) + c; if (v >= T) return (n - 1 + (T - pv) / (v - pv)) / 12; } return null; };
-const freqTxt = n => n >= 10 ? '月配' : n >= 4 ? '季配' : n >= 2 ? '半年配' : n >= 1 ? '年配' : '近一年沒有配息';
 let CS = (() => { try { return JSON.parse(localStorage.getItem('zqCalc') || 'null'); } catch (e) { return null; } })() || {};
 CS = Object.assign({tab: 'st', pf: {}, st: {}, lc: {}}, CS);
 if (CS.tab === 'pf') CS.tab = 'st';
@@ -2778,71 +2772,47 @@ async function loadGoalPage() {
   if (!CD) body.innerHTML = '<div class="skel"></div>';
   try { CD = await call('appCalc'); } catch (e) { body.innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
   body.innerHTML = radio('gc-tab', CS.tab, [['st', '單一標的'], ['lc', '退休規劃']]) + '<div id="gc-view" class="col" style="gap:14px"></div>' +
-    '<div class="card col" style="gap:4px;margin-top:4px"><span class="lbl" style="font-weight:700">免責聲明</span><span class="lbl" style="line-height:1.6">本試算僅供參考，不構成任何投資建議或推薦。報酬率、殖利率是用歷史資料或你自行輸入的假設計算，過去的績效不代表未來的表現；實際結果會因市場變動、配息調整、交易成本與稅費而不同。投資有風險，請自行評估並承擔投資結果。</span></div>';
+    '<div class="card col" style="gap:4px;margin-top:4px"><span class="lbl" style="font-weight:700">免責聲明</span><span class="lbl" style="line-height:1.6">本試算僅供參考，不構成任何投資建議或推薦。報酬率是用歷史資料或你自行輸入的假設計算，過去的績效不代表未來的表現；實際結果會因市場變動、配息調整、交易成本與稅費而不同。投資有風險，請自行評估並承擔投資結果。</span></div>';
   bindRadio('gc-tab', k => { CS.tab = k; csSave(); document.querySelectorAll('#gc-tab button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); gcView(); });
   gcView();
 }
 function gcView() { if (CS.tab === 'lc') viewLife(); else viewStock(); }
 
-// ── 單一標的：定期定額／股息試算 ──
+// ── 單一標的：定期定額 ──
 async function viewStock() {
   const o = CS.st, v = $('#gc-view');
-  o.sub = o.sub || 'dca'; o.mode = o.mode || 'dca'; o.dmode = o.dmode || 'lump';
+  o.mode = o.mode || 'dca';
   if (!o.code) o.code = CD.holds.length ? CD.holds[0].code : '0050';
   if (!STK || STK.code !== o.code) { v.innerHTML = '<div class="skel"></div>'; try { STK = await call('appStockStat', o.code); } catch (e) { v.innerHTML = '<div class="empty">' + esc(errMsg(e)) + '</div>'; return; } }
   const S = STK, st = S.st;
   let html = '<label class="gc-money gc-search"><span>⌕</span><input id="st-q" type="text" autocomplete="off" placeholder="搜尋股票名稱或代號" value="' + esc(S.name + '（' + S.code + '）') + '"></label>' +
-    radio('st-sub', o.sub, [['dca', '定期定額'], ['div', '股息試算']]);
-  if (o.sub === 'dca') {
+    (CD.holds.length ? '<div class="chips gc-chips">' + CD.holds.map(h => '<button class="chip' + (h.code === S.code ? ' on' : '') + '" data-c="' + esc(h.code) + '">' + esc(h.name) + '</button>').join('') + '</div>' : '') +
+    '';
     const V0 = o.withHeld === false ? 0 : S.held.mv;
-    const rc = rateCard(o, [
-      {k: 'hist', name: '歷史', a: st && st.cagr !== null ? st.cagr : null, years: st ? st.years : 0, note: st ? '近 ' + st.years + ' 年含息年化報酬（股利再投入）' : ''},
-      {k: 'custom', name: '自訂', note: '自己假設的年報酬率'}].filter(x => x.k === 'custom' || x.a !== null), 'st');
-    let res;
-    if (o.mode === 'dca') {
-      const C = +o.amt || 0;
-      res = C || V0 ? '<div class="card col" style="gap:10px"><h2>未來資產變化</h2>' + barsHtml(HZ.map(y => fvOf(V0, C, rc.a, y))) + '</div>' : '<div class="card"><span class="lbl">輸入每月存入金額</span></div>';
-    } else {
-      const T = +o.tgt || 0;
-      res = T ? '<div class="card col" style="gap:4px"><h2>要每月存多少</h2>' + planHtml(V0, T, rc.a) + '</div>' : '<div class="card"><span class="lbl">輸入目標金額，看每個年限每月要存多少</span></div>';
-    }
-    html += radio('st-mode', o.mode, [['dca', '每月存入'], ['goal', '設定目標']]) + (o.mode === 'dca' ? money('st-amt', o.amt, '每月存入金額，例如 3000') : money('st-tgt', o.tgt, '目標金額，例如 1000000')) +
-      (S.held.mv > 0 ? '<label class="row lbl" style="gap:8px;margin-top:-4px;justify-content:flex-start"><input type="checkbox" id="st-held"' + (o.withHeld === false ? '' : ' checked') + '>含目前持有的 ' + fmt(S.held.units) + ' 股（' + fmtWan(S.held.mv) + '）</label>' : '') +
-      rc.html + res;
+  const rc = rateCard(o, [
+    {k: 'hist', name: '歷史', a: st && st.cagr !== null ? st.cagr : null, years: st ? st.years : 0, note: st ? '這檔近 ' + st.years + ' 年含息年化報酬（股利再投入）' : ''},
+    {k: 'my', name: '我的操作', a: S.my ? S.my.a : null, years: S.my ? S.my.years : 0, note: S.my ? '你買賣這檔的年化報酬（內部報酬率，含股利），' + S.my.years + ' 年、累計損益 ' + (S.my.pl >= 0 ? '+' : '') + fmt(S.my.pl) : ''},
+    {k: 'custom', name: '自訂', note: '自己假設的年報酬率'}].filter(x => x.k === 'custom' || x.a !== null), 'st');
+  let res;
+  if (o.mode === 'dca') {
+    const C = +o.amt || 0;
+    res = C || V0 ? '<div class="card col" style="gap:10px"><h2>未來資產變化</h2>' + barsHtml(HZ.map(y => fvOf(V0, C, rc.a, y))) + '</div>' : '<div class="card"><span class="lbl">輸入每月存入金額</span></div>';
   } else {
-    const y = st ? st.yld : 0;
-    html += '<span class="lbl" style="margin-top:-4px">近三年平均殖利率：' + (y > 0 ? (y * 100).toFixed(2) + '%' : '—') + '｜' + freqTxt(st ? st.n1 : 0) + ' ' + hiB('gcyld') + '</span>' +
-      radio('st-dm', o.dmode, [['lump', '一次投入'], ['want', '每月想領']]) + (o.dmode === 'lump' ? money('st-lump', o.lump, '投入金額，例如 1000000') : money('st-want', o.want, '每月想領，例如 30000'));
-    if (!(y > 0)) html += '<div class="card"><span class="lbl">這檔近三年沒有現金股利紀錄，沒辦法試算</span></div>';
-    else if (o.dmode === 'lump') {
-      const L = +o.lump || 0, m = L * y / 12, bk = L * BANK_RATE / 12;
-      html += '<div class="card col gc-hero" style="gap:6px"><span class="lbl">每月可領股息（平均）</span><span class="gc-big">' + fmt(m) + '</span>' +
-        '<div class="row gc-cmp"><span>銀行定存 <span class="lbl">年利率 ' + (BANK_RATE * 100).toFixed(3).replace(/0$/, '') + '%</span></span><span>月領 <b>' + fmtWan(bk) + '</b></span></div></div>' + otherHtml(x => '月領 <b>' + fmtWan(L * x / 12) + '</b>');
-    } else {
-      const W = +o.want || 0, need = y > 0 ? W * 12 / y : 0;
-      html += '<div class="card col gc-hero" style="gap:6px"><span class="lbl">需要投入的總額</span><span class="gc-big">' + fmtWan(need) + '</span>' +
-        '<div class="row gc-cmp"><span>銀行定存 <span class="lbl">年利率 ' + (BANK_RATE * 100).toFixed(3).replace(/0$/, '') + '%</span></span><span>需要 <b>' + fmtWan(W * 12 / BANK_RATE) + '</b></span></div></div>' + otherHtml(x => '需要 <b>' + fmtWan(W * 12 / x) + '</b>');
-    }
-    html += '<span class="lbl" style="line-height:1.5">股息按近三年平均殖利率估算，實際配息會變動；未扣二代健保和匯費。</span>';
+    const T = +o.tgt || 0;
+    res = T ? '<div class="card col" style="gap:4px"><h2>要每月存多少</h2>' + planHtml(V0, T, rc.a) + '</div>' : '<div class="card"><span class="lbl">輸入目標金額，看每個年限每月要存多少</span></div>';
   }
+  html += radio('st-mode', o.mode, [['dca', '每月存入'], ['goal', '設定目標']]) + (o.mode === 'dca' ? money('st-amt', o.amt, '每月存入金額，例如 3000') : money('st-tgt', o.tgt, '目標金額，例如 1000000')) +
+    (S.held.mv > 0 ? '<label class="row lbl" style="gap:8px;margin-top:-4px;justify-content:flex-start"><input type="checkbox" id="st-held"' + (o.withHeld === false ? '' : ' checked') + '>含目前持有的 ' + fmt(S.held.units) + ' 股（' + fmtWan(S.held.mv) + '）</label>' : '') +
+    rc.html + res;
   v.innerHTML = html;
   const q = $('#st-q'); attachPicker(q); q.onfocus = () => q.select();
   q.addEventListener('change', () => { const c = (q.value.match(/（(.+)）$/) || [])[1]; if (c && c !== o.code) { o.code = c; csSave(); viewStock(); } });
-  bindRadio('st-sub', k => { o.sub = k; csSave(); viewStock(); });
+  document.querySelectorAll('.gc-chips .chip').forEach(b => b.onclick = () => { if (b.dataset.c !== o.code) { o.code = b.dataset.c; csSave(); viewStock(); } });
   bindRadio('st-mode', k => { o.mode = k; csSave(); viewStock(); });
-  bindRadio('st-dm', k => { o.dmode = k; csSave(); viewStock(); });
   bindRate(o, 'st', viewStock);
-  [['st-amt', 'amt'], ['st-tgt', 'tgt'], ['st-lump', 'lump'], ['st-want', 'want']].forEach(([id, k]) => { const e = $('#' + id); if (e) e.onchange = () => { o[k] = +e.value || null; csSave(); viewStock(); }; });
+  [['st-amt', 'amt'], ['st-tgt', 'tgt']].forEach(([id, k]) => { const e = $('#' + id); if (e) e.onchange = () => { o[k] = +e.value || null; csSave(); viewStock(); }; });
   const hd = $('#st-held'); if (hd) hd.onchange = () => { o.withHeld = hd.checked; csSave(); viewStock(); };
 }
-// 股息試算：拿你的其他持股來比較
-function otherHtml(f) {
-  const l = CD.holds.filter(x => x.code !== STK.code && x.st && x.st.yld > 0).sort((a, b) => b.st.yld - a.st.yld);
-  if (!l.length) return '';
-  return '<div class="card col" style="gap:2px"><h2>和你的其他持股比較</h2>' + l.map(x => '<button class="row gc-oth" data-c="' + esc(x.code) + '"><span class="col" style="align-items:flex-start;gap:1px"><span>' + esc(x.name) + '（' + esc(x.code) + '）</span><span class="lbl">殖利率 ' + (x.st.yld * 100).toFixed(2) + '%・' + freqTxt(x.st.n1) + '</span></span><span>' + f(x.st.yld) + '</span></button>').join('') + '</div>';
-}
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.gc-oth'); if (!b) return; CS.st.code = b.dataset.c; csSave(); viewStock(); $('#pg-goal').scrollTop = 0; });
-
 // ── 退休規劃：存到退休，退休後每月可以領多少到預估壽命用完 ──
 function viewLife() {
   const o = CS.lc, v = $('#gc-view');
@@ -2851,7 +2821,7 @@ function viewLife() {
   if (!o.rk) o.rk = 'custom';
   const rc = rateCard(o, [
     {k: 'custom', name: '自訂', note: '長期試算建議用保守一點的報酬率'},
-    {k: 'hist', name: '我的歷史績效', a: CD.hist ? CD.hist.a : null, years: CD.hist ? CD.hist.years : 0, note: CD.hist ? '開始記帳以來的淨值報酬年化' : ''},
+    {k: 'hist', name: '我的操作績效', a: CD.hist ? CD.hist.a : null, years: CD.hist ? CD.hist.years : 0, note: CD.hist ? '你整個帳戶開始記帳以來的淨值報酬年化（' + CD.hist.years + ' 年）' : ''},
     {k: 'bench', name: '0050 長期', a: CD.bench ? CD.bench.a : null, years: CD.bench ? CD.bench.years : 0, note: CD.bench ? '0050 近 ' + CD.bench.years + ' 年含息年化報酬' : ''}].filter(x => x.k === 'custom' || x.a !== null), 'lc');
   const a = rc.a, ok = ret > age && life > ret;
   const n1 = (ret - age) * 12, n2 = (life - ret) * 12, r = mr(a);
@@ -2862,7 +2832,7 @@ function viewLife() {
     '<label class="col gc-f"><span class="lbl">初期投入（預設＝目前帳戶總資產）</span>' + money('lc-init', init, '') + '</label>' +
     '<label class="col gc-f"><span class="lbl">每月投入（拿去投資的金額，預設＝近 12 個月平均）</span>' + money('lc-save', save, '') + '</label></div>' + rc.html +
     (!ok ? '<div class="card"><span class="lbl">退休年齡要大於目前年齡，預估壽命要大於退休年齡</span></div>' :
-    '<div class="card col gc-hero" style="gap:4px"><span class="lbl">退休後，每月生活費</span><span class="gc-big">' + fmtWan(W) + '</span><span class="lbl">退休後資產繼續用同樣的報酬率投資，到 ' + life + ' 歲剛好用完</span></div>' +
+    '<div class="card col " style="gap:4px"><span class="lbl">退休後，每月生活費</span><span class="gc-big">' + fmtWan(W) + '</span><span class="lbl">退休後資產繼續用同樣的報酬率投資，到 ' + life + ' 歲剛好用完</span></div>' +
     '<div class="card col" style="gap:10px"><span class="lbl">' + ret + ' 歲退休時，資產市值</span><span style="font-size:26px;font-weight:700">' + fmtWan(atRet) + '</span>' +
     '<div class="gc-eq"><span>＝</span><span class="col"><span class="lbl">退休前儲蓄</span><b class="c1">' + fmtWan(saved) + '</b></span><span>＋</span><span class="col"><span class="lbl">投資獲利</span><b class="c2">' + fmtWan(atRet - saved) + '</b></span></div></div>' +
     '<div class="card col" style="gap:8px"><h2>資產變化</h2><div class="gc-phase"><span style="flex:' + (ret - age) + '">每月存 ' + fmtWan(save) + '</span><span style="flex:' + (life - ret) + '">每月領 ' + fmtWan(W) + '</span></div>' +
