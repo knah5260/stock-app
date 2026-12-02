@@ -882,14 +882,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.23.1"></script>
-<script src="localapi.js?v=2.23.1"></script>
-<script src="importer.js?v=2.23.1"></script>
+<script src="engine.js?v=2.23.2"></script>
+<script src="localapi.js?v=2.23.2"></script>
+<script src="importer.js?v=2.23.2"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.23.1';
+const APP_VERSION = '2.23.2';
 const CHANGELOG = [
+  ['2.23.2', '2026-12-02 11:00', ['交易試算、當沖試算、券商對帳單匯入檢查改用和試算表相同的無條件捨去算法（之前部分價位的成交金額會差 1 元、匯入時可能誤報「交易稅看起來不對」）；零股不適用當沖減半稅率；TDR 交易稅 0.1%']],
   ['2.23.1', '2026-12-02 10:40', ['修正：公開資料漏抓前一個交易日時（GitHub 排程整天沒跑），盤中的今日損益會變成兩天加在一起；現在會用即時報價的昨收補上那一天。另外增加隔天早上的補抓排程；區間跨年時日期加上年份']],
   ['2.23.0', '2026-12-01 17:00', ['新增「交易設定」提醒：帳戶還沒設定手續費折數時，首頁會提醒先去設定（可選稍後提醒或用預設值）；新增紀錄頁也會顯示提示條', 'iPhone App 的年度報表「存成 PDF」改用原生方式產生 A4 PDF 並開分享選單（需更新 App）', '修正「全部帳戶」淨值報酬：加碼當天的報酬率分母漏算當天新投入的資金', '修正債券 ETF 免證交稅的截止日（2036-12-31）', '引導模式補上新功能的說明：含息／不含息、今日表現、持股配置、年度報表、當沖試算、主題、App 設定、iPhone App 設定；更新今日損益、投入報酬、持股、匯入的說明']],
   ['2.22.0', '2026-11-29 15:30', ['支援 iPhone App 版（自己安裝的原生 App）：功能和網頁版完全相同，另外會自動把持股同步到桌面小工具、Apple Watch 和動態島', 'App 設定多了「iPhone App」區塊：即時動態開關、動態島和鎖定畫面的版面可以挑', '拿掉 Apple Watch 捷徑（改用 iPhone App 的手錶 App）']],
@@ -1935,7 +1936,7 @@ function estimate() {
   const u = +$('#tr-units').value || 0, p = +$('#tr-price').value || 0;
   const name = $('#tr-name').value, code = (name.match(/（(.+)）$/) || [])[1] || '';
   const disc = meta ? discAt($('#tr-date').value || TODAY) / 10 : 0.6, minFee = meta ? (u >= 1000 ? meta.minFee : meta.minOdd) : 20;
-  const amt = Math.floor(u * p);
+  const amt = eng_rd_(u * p);
   let rows = [], tot = '', totLbl = '淨金額', note = '預估（儲存後會顯示實際計算結果）';
   const it = formRecord().item, cr = meta && meta.credit || {mp: 6, ss: 9, sf: 0.0008};
   if (kind === 'split' && spType === 'cap') {
@@ -1954,10 +1955,11 @@ function estimate() {
     if (divType === 'cash') { rows = [['股利總額', fmt(amt)]]; totLbl = '股利總額'; tot = '+' + fmt(amt); note = '預估（匯費、二代健保以試算表計算為準）'; }
     else { rows = [['配發股數', fmt(u)]]; totLbl = '新增股數'; tot = '+' + fmt(u); note = '股票股利不影響現金，只增加庫存股數'; }
   } else {
-    const fee = amt ? Math.max(minFee, Math.floor(amt * 0.001425 * disc)) : 0;
-    const etf = /^00/.test(code);
+    // 跟試算表引擎同一套算法：無條件捨去、ETF／TDR 0.1%、整張當沖才減半、債券 ETF 免稅
+    const fee = amt ? Math.max(minFee, eng_rd_(amt * 1.425 / 1000 * disc)) : 0;
+    const etf = code.charAt(0) === '0' || (code.charAt(0) === '9' && code.length === 6);
     const bond = /^00\d+B$/.test(code);
-    const tax = kind === 'sell' && !bond ? Math.floor(amt * ($('#tr-dt').checked && !etf ? 0.0015 : etf ? 0.001 : 0.003)) : 0;
+    const tax = kind === 'sell' && !bond ? eng_rd_(amt * (etf ? 0.001 : $('#tr-dt').checked && u >= 1000 ? 0.0015 : 0.003)) : 0;
     const net = kind === 'sell' ? amt - fee - tax : -(amt + fee);
     rows = [['成交金額', fmt(amt)], ['手續費', fmt(fee)], ['交易稅', fmt(tax)]];
     tot = sgn(net);
@@ -2613,14 +2615,14 @@ function tickMove(p, n, etf) {
 }
 function dtCalc(o) {
   const sh = o.units, disc = o.disc / 10, minF = sh >= 1000 ? o.minFee : o.minOdd;
-  const fee = a => a ? Math.max(minF, Math.floor(a * 0.001425 * disc)) : 0;
-  const ba = Math.floor(sh * o.buy), sa = Math.floor(sh * o.sell);
-  const bf = fee(ba), sf = fee(sa), tax = o.bond ? 0 : Math.floor(sa * (o.etf ? 0.001 : 0.0015));
+  const fee = a => a ? Math.max(minF, eng_rd_(a * 1.425 / 1000 * disc)) : 0;
+  const ba = eng_rd_(sh * o.buy), sa = eng_rd_(sh * o.sell);
+  const bf = fee(ba), sf = fee(sa), tax = o.bond ? 0 : eng_rd_(sa * (o.etf ? 0.001 : 0.0015));
   const net = sa - sf - tax - ba - bf;
   return {ba, sa, bf, sf, tax, net, roi: ba ? net / ba : 0};
 }
 function dtOpts() {
-  const etf = /^00/.test(dtCode), bond = /^00\d+B$/.test(dtCode);
+  const etf = dtCode.charAt(0) === '0' || (dtCode.charAt(0) === '9' && dtCode.length === 6), bond = /^00\d+B$/.test(dtCode);
   return {units: +$('#dt-units').value || 0, disc: +$('#dt-disc').value || 10, minFee: meta ? meta.minFee : 20, minOdd: meta ? meta.minOdd : 1, etf, bond};
 }
 function loadDtCalc() {

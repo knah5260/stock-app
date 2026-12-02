@@ -581,7 +581,7 @@
       if (net === null) {
         // 沒截到淨收付：改用費率檢查手續費和交易稅
         if (!(fee >= 0 && fee <= Math.ceil(amt * 0.001425) + 20)) bad.push('手續費看起來不對');
-        if (!buy && !r.credit && ![0.001, 0.0015, 0.003].some(t => Math.floor(amt * t) === tax)) bad.push('交易稅看起來不對');
+        if (!buy && !r.credit && ![0.001, 0.0015, 0.003].some(t => eng_rd_(amt * t) === tax)) bad.push('交易稅看起來不對');
         if (buy && tax) bad.push('買進卻有交易稅');
       }
       if (bad.length) r.issues.push(bad.join('、') + '，請核對（讀到：' + v.map(w => w.s).join(' ') + '）');
@@ -763,7 +763,7 @@
       }
       // 三個數字對不起來時，試著把其中一格（手續費、交易稅、淨收付）換成算出來的值，換了能說得通才採用
       const feeOk = v => v >= 0 && amt > 0 && v <= Math.ceil(amt * 0.001425) + 20;
-      const taxOk = v => buy ? v === 0 : [0, 0.001, 0.0015, 0.003].some(t => Math.floor(amt * t) === v);
+      const taxOk = v => buy ? v === 0 : [0, 0.001, 0.0015, 0.003].some(t => eng_rd_(amt * t) === v);
       if (buy !== null && amt > 0 && net !== null && fee !== null && tax !== null && net !== (buy ? amt + fee : amt - fee - tax) && !r.credit) {
         const tryTax = buy ? null : amt - fee - net, tryFee = buy ? net - amt : amt - tax - net, tryNet = buy ? amt + fee : amt - fee - tax;
         if (tryTax !== null && taxOk(tryTax) && feeOk(fee) && !taxOk(tax)) { tax = tryTax; miss.push('交易稅'); }
@@ -778,7 +778,7 @@
       else if (net === null || fee === null) bad.push('有欄位讀不到');
       else if (!r.credit && net !== (buy ? amt + fee : amt - fee - (tax || 0))) bad.push('淨收付對不上');
       if (fee !== null && amt > 0 && !(fee >= 0 && fee <= Math.ceil(amt * 0.001425) + 20)) bad.push('手續費看起來不對');
-      if (!buy && !r.credit && amt > 0 && tax !== null && ![0.001, 0.0015, 0.003, 0].some(t => Math.floor(amt * t) === tax)) bad.push('交易稅看起來不對');
+      if (!buy && !r.credit && amt > 0 && tax !== null && ![0.001, 0.0015, 0.003, 0].some(t => eng_rd_(amt * t) === tax)) bad.push('交易稅看起來不對');
       if (bad.length) r.issues.push(bad.join('、') + '，請核對（讀到：' + line.map(w => w.s).join(' ') + '）');
       else if (miss.length) r.issues.push(miss.join('、') + '讀不清楚，已用其他欄位算回來，請核對');
       // 代號是商品名稱下面的灰色小字，整張辨識讀不到，另外把那一格放大再讀

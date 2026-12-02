@@ -589,7 +589,7 @@
           }
         }
         if (cash > 0 && !has(e.code, ['現金股利'], addDays(e.date, -15), addDays(e.date, 75)))
-          push({type: 'cash', code: e.code, date: e.date, shares: shares, item: '現金股利', units: shares, price: Math.round(cash * 1e6) / 1e6, est: Math.floor(shares * cash)});
+          push({type: 'cash', code: e.code, date: e.date, shares: shares, item: '現金股利', units: shares, price: Math.round(cash * 1e6) / 1e6, est: window.eng_rd_(shares * cash)});
         if (perK > 0 && !has(e.code, ['股票股利'], addDays(e.date, -15), addDays(e.date, 75)))
           push({type: 'stock', code: e.code, date: e.date, shares: shares, item: '股票股利', units: Math.floor(shares * perK / 1000), price: 0, perK: perK});
       } else if (e.kind === 'split' || e.kind === 'rsplit') {
