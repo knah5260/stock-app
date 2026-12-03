@@ -94,6 +94,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 .gc-phase{display:flex;gap:2px;font-size:12px;font-weight:700;text-align:center}
 .gc-phase span{padding:6px 2px;border-radius:6px;white-space:nowrap;overflow:hidden}
 .gc-phase span:first-child{background:#2F5BB8;color:#fff}.gc-phase span:last-child{background:#A8894F;color:#fff}
+.dttag{font-weight:700;color:#F5C04A}
 .feewarn{display:flex;align-items:center;gap:10px;justify-content:space-between;border-color:#5A4520!important;background:#2A2110!important;color:#F5C04A;font-size:14px;padding:10px 14px}
 .feewarn .small{flex-shrink:0}
 .divtg{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
@@ -914,14 +915,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.25.2"></script>
-<script src="localapi.js?v=2.25.2"></script>
-<script src="importer.js?v=2.25.2"></script>
+<script src="engine.js?v=2.25.3"></script>
+<script src="localapi.js?v=2.25.3"></script>
+<script src="importer.js?v=2.25.3"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.25.2';
+const APP_VERSION = '2.25.3';
 const CHANGELOG = [
+  ['2.25.3', '2026-12-03 11:10', ['持股「已實現」加上當沖總損益（和一般買賣分開加總，含筆數與賺賠），當沖的每筆紀錄也會標示「當沖」']],
   ['2.25.2', '2026-12-02 12:00', ['資產目標試算：「單一標的」改成「目標試算」，直接填目前持有金額、一次投入或每月投入、目標金額，選擇「多久能達到」（填年報酬率）或「需要多少報酬率」（填年數），附資產走勢和不同報酬率的對照']],
   ['2.25.1', '2026-12-02 11:50', ['資產目標試算：拿掉股息試算；單一標的可以直接點選自己的持股，報酬率多了「我的操作」（你買賣這檔的年化報酬，內部報酬率含股利）；退休規劃的「每月儲蓄」改名為「每月投入」']],
   ['2.25.0', '2026-12-02 11:40', ['資產目標試算改版：「單一標的」可試算任一檔股票的定期定額（每月存入看 3～20 年後資產，或設定目標看每月要存多少）和股息（近三年平均殖利率、配息頻率，和定存與你的其他持股比較）；「退休規劃」算出退休時資產和退休後每月可領的生活費。加上免責聲明']],
@@ -1613,9 +1615,9 @@ async function loadHoldings() {
       const r = (await call('appRealized', hoRange.from, hoRange.to)).filter(x => qMatch(x.name, qs.ho));
       const s = r.reduce((a, x) => a + (x.pl || 0), 0), w = r.filter(x => x.pl > 0).length;
       body.innerHTML = '<div class="card grid2"><div class="col"><span class="lbl">區間已實現</span><span style="font-size:22px;font-weight:700" class="' + cls(s) + '">' + sgn(s) +
-        '</span></div><div class="col"><span class="lbl">賣出筆數</span><span style="font-size:22px;font-weight:700">' + r.length + ' 筆</span><span class="lbl">賺 ' + w + ' ・ 賠 ' + r.filter(x => x.pl < 0).length + '</span></div></div>' + winCard(r) +
+        '</span></div><div class="col"><span class="lbl">賣出筆數</span><span style="font-size:22px;font-weight:700">' + r.length + ' 筆</span><span class="lbl">賺 ' + w + ' ・ 賠 ' + r.filter(x => x.pl < 0).length + '</span></div>' + dtSum(r) + '</div>' + winCard(r) +
         (r.length ? r.map(x => '<div class="item row" data-sk="' + esc((String(x.name).match(/（(.+)）$/) || [])[1] || '') + '" data-nm="' + esc(shortName(x.name)) + '"><div class="col" style="gap:2px;min-width:0"><span style="font-size:15px;font-weight:600">' + esc(shortName(x.name)) +
-          '</span><span class="lbl">' + md(x.d) + ' · 批號 ' + esc(x.batch) + ' · ' + esc(x.item) + ' ' + fmt(x.units) + ' 股 @' + x.price + '</span></div><div class="col" style="align-items:flex-end;gap:2px"><span style="font-size:16px;font-weight:700" class="' + cls(x.pl) + '">' + sgn(x.pl) +
+          '</span><span class="lbl">' + md(x.d) + ' · 批號 ' + esc(x.batch) + ' · ' + esc(x.item) + ' ' + fmt(x.units) + ' 股 @' + x.price + (x.dt ? ' · <b class="dttag">當沖</b>' : '') + '</span></div><div class="col" style="align-items:flex-end;gap:2px"><span style="font-size:16px;font-weight:700" class="' + cls(x.pl) + '">' + sgn(x.pl) +
           '</span><span style="font-size:12px" class="' + cls(x.pl) + '">' + pct(x.r, 1) + '</span></div></div>').join('') : (qs.ho ? noHit(qs.ho, '已實現紀錄') : '<div class="empty">這個區間沒有已實現損益</div>'));
     } else {
       let [b, recs] = await Promise.all([call('appPerformance', hoRange.from, hoRange.to), call('appRecords', hoRange.from, hoRange.to)]);
@@ -1813,6 +1815,13 @@ function winStat(l) {
   const aw = W.length ? W.reduce((a, x) => a + x.pl, 0) / W.length : null, al = Ls.length ? Ls.reduce((a, x) => a - x.pl, 0) / Ls.length : null;
   // pr：平均盈虧比（業界通用，可算期望值）；prm：中位數盈虧比（一筆典型交易），兩個差很多代表績效靠少數幾筆
   return {n: l.length, w: W.length, l: Ls.length, e: e, r: W.length + Ls.length ? W.length / (W.length + Ls.length) : null, pr: aw && al ? aw / al : null, prm: mw && ml ? mw / ml : null, aw: aw, al: al, mw: mw, ml: ml};
+}
+// 已實現：當沖和一般買賣分開加總（有當沖紀錄才顯示）
+function dtSum(r) {
+  const d = r.filter(x => x.dt); if (!d.length) return '';
+  const n = r.filter(x => !x.dt), sd = d.reduce((a, x) => a + (x.pl || 0), 0), sn = n.reduce((a, x) => a + (x.pl || 0), 0);
+  const cell = (l, v, k) => '<div class="col"><span class="lbl">' + l + '</span><span style="font-size:20px;font-weight:700" class="' + cls(v) + '">' + sgn(v) + '</span><span class="lbl">' + k.length + ' 筆・賺 ' + k.filter(x => x.pl > 0).length + ' ・ 賠 ' + k.filter(x => x.pl < 0).length + '</span></div>';
+  return '<div style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">' + cell('當沖總損益', sd, d) + cell('一般買賣損益', sn, n) + '</div>';
 }
 function winCard(r) {
   if (!r.length) return '';
