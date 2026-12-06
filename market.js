@@ -47,8 +47,21 @@
   // ---------- 自選股清單與到價提醒 ----------
   let WL = null;
   const tkDef = () => ({move: true, hide: []});
-  async function wlLoad() { WL = await call('appWatch'); WL.watch = WL.watch || []; WL.alerts = WL.alerts || {}; WL.ticker = WL.ticker || tkDef(); return WL; }
-  async function wlSave() { const r = await call('appSaveWatch', {watch: WL.watch, alerts: WL.alerts, ticker: WL.ticker}); WL.watch = r.watch; WL.alerts = r.alerts; WL.ticker = r.ticker || WL.ticker; }
+  // 自選清單不限組數；WL.watch 指向目前這一組的股票陣列。只抓目前這一組（加持股、跑馬燈）的報價，其他組不抓
+  const curKey = 'zqWList';
+  function useList(i) { WL.cur = Math.max(0, Math.min(WL.lists.length - 1, i | 0)); WL.watch = WL.lists[WL.cur].c; try { localStorage.setItem(curKey, WL.cur); } catch (e) {} }
+  async function wlLoad() {
+    WL = await call('appWatch'); WL.alerts = WL.alerts || {}; WL.ticker = WL.ticker || tkDef();
+    WL.lists = (WL.lists && WL.lists.length ? WL.lists : [{n: '自選 1', c: WL.watch || []}]).map(l => ({n: l.n, c: (l.c || []).slice()}));
+    let i = 0; try { i = +localStorage.getItem(curKey) || 0; } catch (e) {}
+    useList(i); return WL;
+  }
+  async function wlSave() {
+    const r = await call('appSaveWatch', {lists: WL.lists, alerts: WL.alerts, ticker: WL.ticker});
+    if (r.lists) { WL.lists = r.lists.map(l => ({n: l.n, c: l.c.slice()})); useList(WL.cur); }
+    WL.alerts = r.alerts; WL.ticker = r.ticker || WL.ticker;
+  }
+  const allListed = () => [...new Set([].concat(...WL.lists.map(l => l.c)))];
 
   // ======================================================================
   // 看盤分頁
@@ -63,6 +76,8 @@
     pollWatch(true);
   }
   function codesAll() { return [...new Set(WL.watch.concat(WL.held))]; }
+  // 跑馬燈要抓的（勾選的才抓，最多 40 檔）
+  const tkCodes = () => tkAll().filter(x => x[2].charAt(0) !== '^' && WL.ticker.hide.indexOf(x[2]) < 0).slice(0, 40).map(x => x[2]);
   function renderWatch() {
     const ph = phase();
     $('#wq-sub').textContent = ph === 'open' ? '盤中・每 5 秒更新' : ph === 'after' ? '已收盤・資料整理中' : '已收盤';
@@ -76,17 +91,21 @@
         '<span class="col wq-px"><b class="' + cl(d) + '">' + f2(p) + '</b><span class="wq-chg ' + cl(d) + '">' + (y ? (r >= 0 ? '+' : '') + (r * 100).toFixed(2) + '%' : '—') + '</span></span></div>';
     };
     const w = WL.watch, h = WL.held.filter(c => w.indexOf(c) < 0);
+    $('#wq-lists').innerHTML = WL.lists.map((l, i) => '<button data-li="' + i + '"' + (i === WL.cur ? ' class="on"' : '') + '>' + esc(l.n) + '<span>' + l.c.length + '</span></button>').join('');
     $('#wq-list').innerHTML =
-      '<div class="card col wq-card"><div class="row"><span class="lbl">自選股</span><span class="lbl">' + w.length + ' 檔</span></div>' + (w.length ? w.map(row).join('') : '<span class="note" style="padding:8px 0 12px">還沒有自選股，按右上角「編輯」加入</span>') + '</div>' +
+      '<div class="card col wq-card"><div class="row"><span class="lbl">' + esc(WL.lists[WL.cur].n) + '</span><span class="lbl">' + w.length + ' 檔</span></div>' + (w.length ? w.map(row).join('') : '<span class="note" style="padding:8px 0 12px">這個清單還沒有股票，按右上角「編輯」加入</span>') + '</div>' +
       (h.length ? '<div class="card col wq-card"><div class="row"><span class="lbl">我的持股</span><span class="lbl">' + h.length + ' 檔</span></div>' + h.map(row).join('') + '</div>' : '') +
       '<span class="note" style="text-align:center">報價來源：證交所、Yahoo 股市，可能有幾秒到幾分鐘的延遲，僅供參考。</span>';
   }
   // ---------- 編輯看盤（獨立畫面）：加入／排序／移除自選股、跑馬燈設定 ----------
   function renderEdit() {
     const w = WL.watch, T = WL.ticker;
+    $('#we-lists').innerHTML = '<div class="tk-chips">' + WL.lists.map((l, i) => '<button data-wl="' + i + '"' + (i === WL.cur ? ' class="on"' : '') + '>' + esc(l.n) + '（' + l.c.length + '）</button>').join('') + '<button data-wl="new">＋ 新增清單</button></div>' +
+      '<div class="row" style="gap:8px"><input class="inp" id="we-name" maxlength="20" value="' + esc(WL.lists[WL.cur].n) + '" aria-label="清單名稱" style="flex:1">' +
+      '<button class="small" id="we-ren">改名</button>' + (WL.lists.length > 1 ? '<button class="small" id="we-dl" style="color:var(--up)">刪除清單</button>' : '') + '</div>';
     $('#we-list').innerHTML = w.length ? w.map((c, i) => '<div class="we-row" data-c="' + esc(c) + '"><span class="col wq-nm"><b>' + esc(info(c)[1]) + '</b><span class="lbl">' + esc(c) + '</span></span>' +
       '<span class="wq-ed"><button data-mv="-1" aria-label="上移"' + (i ? '' : ' disabled') + '>↑</button><button data-mv="1" aria-label="下移"' + (i < w.length - 1 ? '' : ' disabled') + '>↓</button><button class="wq-del" data-del aria-label="移除">✕</button></span></div>').join('')
-      : '<span class="note" style="padding:6px 0">還沒有自選股，用上面的搜尋加入</span>';
+      : '<span class="note" style="padding:6px 0">這個清單還沒有股票，用上面的搜尋加入</span>';
     $('#we-tk').innerHTML = '<div class="row"><span class="col" style="gap:2px"><b>顯示方式</b><span class="note">' + (T.move ? '自動往左捲動，可以用手指拖' : '固定不動，可以左右滑') + '</span></span>' +
       '<span class="seg mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-mv2="1"' + (T.move ? ' class="on"' : '') + '>捲動</button><button data-mv2="0"' + (T.move ? '' : ' class="on"') + '>固定</button></span></div>' +
       '<span class="note">點一下切換要不要出現在跑馬燈</span><div class="tk-chips">' + tkAll().map(x => '<button data-tk="' + esc(x[2]) + '"' + (T.hide.indexOf(x[2]) < 0 ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>').join('') + '</div>';
@@ -96,6 +115,9 @@
     try { if (!WL) await wlLoad(); await syms(); } catch (e) { $('#we-list').innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
     renderEdit();
   }
+  // 刪除有股票的清單要按第二次確認（不用瀏覽器跳窗）
+  let delArm = 0;
+  function confirmDel(l) { if (Date.now() - delArm < 4000) { delArm = 0; return true; } delArm = Date.now(); toast('清單「' + l.n + '」裡有 ' + l.c.length + ' 檔，再按一次「刪除清單」確定刪除'); return false; }
   async function saveEdit() { renderEdit(); if (current === 'watch') renderWatch(); try { await wlSave(); } catch (x) { toast(errMsg(x)); } }
   // ---------- 跑馬燈：指數＋自選＋持股，慢慢往左捲，可以用手指拖、點了打開個股 ----------
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -119,7 +141,7 @@
     if (fixed) { tr.style.transform = ''; return; }
     place(); if (!tkRaf) tkRaf = requestAnimationFrame(step);
   }
-  const tkAll = () => IDX.map(x => [x[0], x[1].replace('指數', ''), x[0]]).concat(codesAll().map(c => [ysym(c), info(c)[1], c]));
+  const tkAll = () => IDX.map(x => [x[0], x[1].replace('指數', ''), x[0]]).concat([...new Set(allListed().concat(WL.held))].map(c => [ysym(c), info(c)[1], c]));
   function place() { const tr = $('#wq-tk > div'); if (!tr || !tkPer) return; while (tkPos <= -tkPer) tkPos += tkPer; while (tkPos > 0) tkPos -= tkPer; tr.style.transform = 'translate3d(' + tkPos.toFixed(1) + 'px,0,0)'; }
   function step(t) {
     tkRaf = 0;
@@ -152,15 +174,15 @@
   async function pollWatch(first) {
     clearTimeout(wqTimer);
     if (current !== 'watch' || document.hidden || !WL) return;
-    const ph = phase(), cs = codesAll();
+    const ph = phase(), cs = codesAll(), sc = [...new Set(cs.concat(tkCodes()))];
     try {
       if (first || ph === 'open' || Date.now() - sparkAt > 60000) {
         if (first || Date.now() - sparkAt > 25000) {
-          const j = await qget('/s?s=' + encodeURIComponent(cs.map(ysym).concat(IDX.map(x => x[0])).join(',')));
+          const j = await qget('/s?s=' + encodeURIComponent(sc.map(ysym).concat(IDX.map(x => x[0])).join(',')));
           spark = Object.assign(spark, j.q || {}); sparkAt = Date.now();
         }
-        if (cs.length && (first || ph === 'open')) {
-          const j = await qget('/q?c=' + encodeURIComponent(cs.join(',')));
+        if (sc.length && (first || ph === 'open')) {
+          const j = await qget('/q?c=' + encodeURIComponent(sc.join(',')));
           Object.keys(j.q || {}).forEach(c => quote[c] = j.q[c]);
           checkAlerts(j.q || {});
         }
@@ -174,11 +196,12 @@
   function bindWatch() {
     $('#wq-edit').onclick = () => openPage('watchedit');
     $('#wq-list').addEventListener('click', e => { const r = e.target.closest('.wq-row'); if (r) openQuote(r.dataset.c); });
+    $('#wq-lists').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b || +b.dataset.li === WL.cur) return; useList(+b.dataset.li); renderWatch(); pollWatch(true); });
     const inp = $('#we-add'); attachPicker(inp);
     inp.addEventListener('change', async () => {
       const c = (inp.value.match(/（(.+)）$/) || [])[1]; if (!c) return;
       inp.value = ''; inp.blur();
-      if (WL.watch.indexOf(c) >= 0) { toast('已經在自選股裡'); return; }
+      if (WL.watch.indexOf(c) >= 0) { toast('已經在這個清單裡'); return; }
       WL.watch.unshift(c); await saveEdit(); toast('已加入「' + info(c)[1] + '」'); sparkAt = 0;
     });
     $('#we-list').addEventListener('click', async e => {
@@ -188,6 +211,20 @@
       const mv = e.target.closest('[data-mv]'); if (!mv) return;
       const j = i + +mv.dataset.mv; if (j < 0 || j >= WL.watch.length) return;
       WL.watch.splice(j, 0, WL.watch.splice(i, 1)[0]); saveEdit();
+    });
+    $('#we-lists').addEventListener('click', e => {
+      const b = e.target.closest('[data-wl]');
+      if (b) {
+        if (b.dataset.wl === 'new') { WL.lists.push({n: '自選 ' + (WL.lists.length + 1), c: []}); useList(WL.lists.length - 1); saveEdit(); toast('已新增清單，可以在下面改名'); }
+        else { useList(+b.dataset.wl); renderEdit(); if (current === 'watch') { renderWatch(); pollWatch(true); } }
+        return;
+      }
+      if (e.target.closest('#we-ren')) { const n = $('#we-name').value.trim(); if (!n) return; WL.lists[WL.cur].n = n.slice(0, 20); saveEdit(); toast('已改名'); return; }
+      if (e.target.closest('#we-dl')) {
+        const l = WL.lists[WL.cur];
+        if (l.c.length && !confirmDel(l)) return;
+        WL.lists.splice(WL.cur, 1); useList(Math.min(WL.cur, WL.lists.length - 1)); saveEdit(); toast('已刪除清單「' + l.n + '」');
+      }
     });
     $('#we-tk').addEventListener('click', e => {
       const tb = e.target.closest('[data-tk]'), mb = e.target.closest('[data-mv2]'); if (!tb && !mb) return;
@@ -483,7 +520,7 @@
       const c = QS.code, i = WL.watch.indexOf(c);
       if (i >= 0) WL.watch.splice(i, 1); else WL.watch.unshift(c);
       $('#qt-star').classList.toggle('on', i < 0);
-      try { await wlSave(); toast(i < 0 ? '已加入自選股' : '已從自選股移除'); loaded.watch = false; } catch (e) { toast(errMsg(e)); }
+      try { await wlSave(); toast(i < 0 ? '已加入「' + WL.lists[WL.cur].n + '」' : '已從「' + WL.lists[WL.cur].n + '」移除'); loaded.watch = false; } catch (e) { toast(errMsg(e)); }
     };
     $('#qt-bell').onclick = () => { const e = $('#qt-al'); if (e) e.scrollIntoView({behavior: 'smooth', block: 'center'}); };
   }

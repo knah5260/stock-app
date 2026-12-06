@@ -892,17 +892,20 @@
       await load(); await meta();
       let held = [];
       try { const seen = {}; (await holdings(acct)).forEach(x => { const c = String(x.code).toUpperCase(); if (!seen[c]) { seen[c] = 1; held.push(c); } }); } catch (e) {}
-      return {watch: DB.set.watch || [], alerts: DB.set.alerts || {}, ticker: DB.set.ticker || {move: true, hide: []}, held: held};
+      return {lists: DB.set.wlists || [{n: '自選 1', c: DB.set.watch || []}], watch: DB.set.watch || [], alerts: DB.set.alerts || {}, ticker: DB.set.ticker || {move: true, hide: []}, held: held};
     },
     async appSaveWatch(acct, o) {
       await load();
       const ok = c => /^[0-9A-Z]{4,7}$/.test(c);
-      const w = (o.watch || []).map(c => String(c).toUpperCase()).filter(ok).slice(0, 60);
+      // 自選清單：數量不限（最多 200 組，每組 100 檔）；watch 存所有清單的聯集（舊版相容）
+      const ls = (o.lists || [{n: '自選 1', c: o.watch || []}]).slice(0, 200).map((l, i) => ({n: String(l.n || '').trim().slice(0, 20) || '自選 ' + (i + 1),
+        c: [...new Set((l.c || []).map(c => String(c).toUpperCase()).filter(ok))].slice(0, 100)}));
+      const w = [...new Set([].concat(...ls.map(l => l.c)))];
       const al = {};
       Object.keys(o.alerts || {}).forEach(c => { const x = o.alerts[c] || {}, hi = +x.hi || null, lo = +x.lo || null; if (ok(c) && (hi || lo)) al[c] = {hi: hi, lo: lo}; });
       const t = o.ticker || DB.set.ticker || {}, tk = {move: t.move !== false, hide: (t.hide || []).map(String).filter(c => ok(c) || /^\^[A-Z0-9]{2,8}$/.test(c)).slice(0, 80)};
-      await mutate(() => { DB.set.watch = [...new Set(w)]; DB.set.alerts = al; DB.set.ticker = tk; });
-      return {watch: DB.set.watch, alerts: DB.set.alerts, ticker: DB.set.ticker};
+      await mutate(() => { DB.set.wlists = ls; DB.set.watch = w; DB.set.alerts = al; DB.set.ticker = tk; });
+      return {lists: DB.set.wlists, watch: DB.set.watch, alerts: DB.set.alerts, ticker: DB.set.ticker};
     },
     async appCalc(acct) { await load(); await meta(); return calcData(acct); },
     async appStockStat(acct, code) { await load(); await meta(); return stockStat(acct, code); },
