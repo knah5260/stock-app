@@ -2,6 +2,9 @@
 // 報價都經過 Cloudflare 中轉站（zq-quote）：/q 現價、/s 清單小圖、/k 線圖、/d 五檔
 (function () {
   'use strict';
+  // 看盤只在 iPhone App 裡開放；網頁版拿掉分頁，持股點股票照舊開原本的走勢圖
+  if (!NATIVE) { const b = document.querySelector('#tabbar button[data-v="watch"]'); if (b) b.remove(); return; }
+  document.getElementById('tabbar').classList.add('t5');
   const QB = LIVE_URL.replace(/\/q$/, '');
   const p2 = n => String(n).padStart(2, '0');
   const twNow = () => new Date(Date.now() + (480 + new Date().getTimezoneOffset()) * 60000);

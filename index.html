@@ -221,7 +221,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 .qt-tip{position:absolute;top:4px;display:none;background:rgba(20,22,27,.92);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;flex-direction:column;gap:2px;width:140px;pointer-events:none}
 .qt-tip span{display:block}
 .qt-zoom{padding:0 4px}
-.tabbar .lens{position:absolute;top:6px;height:52px;width:calc((100% - 12px)/5);left:6px;border-radius:26px;pointer-events:none;
+.tabbar .lens{position:absolute;top:6px;height:52px;width:calc((100% - 12px)/4);left:6px;border-radius:26px;pointer-events:none;
   background:rgba(64,150,255,.22);box-shadow:inset 0 1px 0 rgba(150,200,255,.30),inset 0 0 0 1px rgba(90,170,255,.28);
   transition:transform .55s cubic-bezier(.34,1.35,.45,1),background .35s,box-shadow .35s}
 .tabbar .lens.moving{background:radial-gradient(120% 90% at 50% 20%,rgba(255,255,255,.22),rgba(255,255,255,.04) 60%);
@@ -376,6 +376,7 @@ body.guide .hi{display:inline-flex}
 .tabbar .lens.fx,.tabbar .lens.fx.moving{background:radial-gradient(130% 100% at 50% 15%,rgba(255,255,255,.26),rgba(255,255,255,.05) 62%)!important;
   -webkit-backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 5px 0 8px rgba(255,90,140,.42),inset -5px 0 8px rgba(80,170,255,.48),inset 0 -6px 12px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.45)!important}
+.tabbar.t5 .lens{width:calc((100% - 12px)/5)}
 .tabbar.dragging .lens{transition:background .35s,box-shadow .35s}
 /* ===== 動畫：採用 uimotion.fyi 的原始程式碼（類別名稱依本 App 調整）===== */
 /* Stagger Reveal（Linear）：240ms ease-out、上移 12px、每項延遲 60ms */
@@ -976,14 +977,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.26.2"></script>
-<script src="localapi.js?v=2.26.2"></script>
-<script src="importer.js?v=2.26.2"></script>
+<script src="engine.js?v=2.26.3"></script>
+<script src="localapi.js?v=2.26.3"></script>
+<script src="importer.js?v=2.26.3"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.26.2';
+const APP_VERSION = '2.26.3';
 const CHANGELOG = [
+  ['2.26.3', '2026-12-07 01:05', ['看盤功能只在 iPhone App 裡顯示，網頁版拿掉']],
   ['2.26.2', '2026-12-07 01:00', ['個股看盤頁「我的部位」虧損時漏了負號']],
   ['2.26.1', '2026-12-07 00:50', ['看盤跑馬燈的櫃買指數改用證交所資料（原本抓不到）']],
   ['2.26.0', '2026-12-07 00:40', ['新增「看盤」分頁：上方跑馬燈（指數、自選股、持股，可選要跑哪些，也能改成固定不動）、自選股與持股的即時價和當天走勢小圖，盤中每 5 秒更新', '個股看盤頁：即時價、開高低、量、漲跌停，走勢／5 分／日 K／週 K／月 K 線圖（均線、成交量、你的買賣點和平均成本線，可拖曳、長按看細節）', '到價提醒：漲到或跌到設定價格時通知並震動', '持股頁點股票改開個股看盤頁', '分頁切換動畫改成玻璃泡泡滑動', '即時動態的動態島可以選擇顯示加權指數（iPhone App 需更新）']],
@@ -4128,6 +4130,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.26.2"></script>
+<script src="market.js?v=2.26.3"></script>
 </body>
 </html>
