@@ -200,6 +200,9 @@ h2{margin:0;font-size:15px;font-weight:600}
 .wq-lists{display:flex;gap:8px;overflow-x:auto;flex-shrink:0;margin:0 -18px;padding:0 18px;scrollbar-width:none}.wq-lists::-webkit-scrollbar{display:none}
 .wq-lists button{flex-shrink:0;height:36px;padding:0 14px;border-radius:18px;border:1px solid #2E333C;background:transparent;color:var(--mut);font-size:15px;display:flex;align-items:center;gap:6px}
 .wq-lists button span{font-size:12px;opacity:.7}.wq-lists button.on{background:var(--tx);color:var(--bg);border-color:var(--tx);font-weight:700}
+.wq-mkt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex-shrink:0}
+.wq-mk{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;border:0;color:var(--tx);padding:12px 14px;min-width:0}
+.wq-mk b{font-size:22px;font-variant-numeric:tabular-nums}.wq-mkc{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.wq-mk .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wq-mk svg{width:100%;margin-top:4px}
 .we-mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.we-mrow input{width:20px;height:20px;accent-color:var(--acc)}
 .qt-chipbtn{flex-shrink:0;height:30px;padding:0 12px;border-radius:15px;border:1px solid #2E333C;background:var(--card2);color:var(--tx);font-size:14px;font-weight:600}
 .ch-t{display:flex;flex-direction:column}.ch-r{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}.ch-r span:not(:first-child),.ch-r b{text-align:right}
@@ -661,6 +664,7 @@ window.ZQ_THEMES = [
   <div class="row" style="align-items:flex-end"><div class="col" style="gap:2px"><h1>看盤</h1><span class="sub" id="wq-sub">　</span></div><button class="small" id="wq-edit">編輯</button></div>
   <div class="wq-tk" id="wq-tk" aria-label="跑馬燈：指數、自選股與持股"><div></div></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="zqgU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--up);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--up);stop-opacity:0"/></linearGradient><linearGradient id="zqgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--dn);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--dn);stop-opacity:0"/></linearGradient></defs></svg>
+  <div class="wq-mkt" id="wq-mkt"></div>
   <div class="wq-lists" id="wq-lists"></div>
   <div id="wq-list" class="col" style="gap:14px"></div>
 </section>
@@ -897,6 +901,8 @@ window.ZQ_THEMES = [
   <div class="card col" id="we-multi" style="gap:4px;display:none"></div>
   <div class="card col" id="we-list" style="gap:0;padding-top:4px;padding-bottom:4px"></div>
   <span class="note" style="padding:0 4px">持股會自動出現在看盤頁，不用另外加入。</span>
+  <span class="sec">大盤</span>
+  <div class="card col" id="we-mkt" style="gap:12px"></div>
   <span class="sec">跑馬燈</span>
   <div class="card col" id="we-tk" style="gap:12px"></div>
 </section>
@@ -994,14 +1000,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.28.1"></script>
-<script src="localapi.js?v=2.28.1"></script>
-<script src="importer.js?v=2.28.1"></script>
+<script src="engine.js?v=2.29.0"></script>
+<script src="localapi.js?v=2.29.0"></script>
+<script src="importer.js?v=2.29.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.28.1';
+const APP_VERSION = '2.29.0';
 const CHANGELOG = [
+  ['2.29.0', '2026-12-07 02:50', ['看盤頁上方加上「加權指數」和「台指期」（交易中顯示日盤或夜盤，附正逆價差），跑馬燈也有台指期', '台指期頁：日盤、夜盤一分鐘走勢、開高低、成交口數、與加權指數的價差', '編輯看盤可以關掉上方的加權指數＋台指期', '切換自選清單時，數字從 0 一起滾到目前的值（速度一致）']],
   ['2.28.1', '2026-12-07 02:35', ['編輯看盤：自選清單可以調整前後順序', '看盤：切換清單時數字不再亂滾，只有同一檔股票價格變動時才滾動；股票代號、跑馬燈、清單按鈕不滾動']],
   ['2.28.0', '2026-12-07 01:50', ['個股看盤頁股票名稱右邊加上「籌碼」按鈕，打開三大法人畫面：近 1／5／10／20 日，外資、外資自營商、投信、自營商（自行、避險）各自的買進、賣出、買賣超，連買連賣天數，外資持股比例與變化', '編輯看盤：一次輸入多個代號（空格隔開），勾選後一次加入']],
   ['2.27.0', '2026-12-07 01:20', ['看盤：自選清單不限組數，上方切換；只抓正在看的那組和持股，其他組不抓（省流量）', '編輯看盤：新增、改名、刪除清單', 'iPhone App 的分頁列改用系統原生的液態玻璃分頁列（App 需更新）']],
@@ -4043,7 +4050,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   }
   function units(node, out) {
     if (node.nodeType === 3) { if (isNum(node.data)) out.push(node); return out; }
-    if (node.nodeType !== 1 || SKIP.test(node.tagName) || node.classList.contains('glide-lens') || node.matches('.qt-leg, .wq-tk, .wq-nm, .we-row, .wq-lists, [data-noroll]')) return out;
+    if (node.nodeType !== 1 || SKIP.test(node.tagName) || node.classList.contains('glide-lens') || node.matches('.qt-leg, .wq-tk, .wq-nm, .we-row, .wq-lists, .wq-mk .lbl, [data-noroll]')) return out;
     if (node.classList.contains('zr-n')) { out.push(node); return out; }
     for (const c of node.childNodes) units(c, out);
     return out;
@@ -4165,6 +4172,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.28.1"></script>
+<script src="market.js?v=2.29.0"></script>
 </body>
 </html>

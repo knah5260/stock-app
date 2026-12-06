@@ -34,6 +34,30 @@
   const ysym = c => c.charAt(0) === '^' ? c : c + (info(c)[2] === '上市' ? '.TW' : '.TWO');
   const mkt = c => info(c)[2] === '上市' ? 'tse' : 'otc';
   const IDX = [['^TWII', '加權指數'], ['^TWOII', '櫃買指數']];
+  // ---------- 台指期近月（日盤 8:45–13:45、夜盤 15:00–隔天 5:00）----------
+  const FUT = 'TXF';
+  const noStock = c => c.charAt(0) === '^' || c === FUT;
+  let FQ = null, FQAt = 0, FSP = null, FSPAt = 0;   // 期貨報價、走勢小圖
+  function fsess() {   // 現在在交易的盤：'day'／'night'／''
+    const t = twNow(), wd = t.getDay(), m = t.getHours() * 60 + t.getMinutes();
+    if (wd >= 1 && wd <= 5 && m >= 525 && m <= 825) return 'day';
+    if ((wd >= 1 && wd <= 5 && m >= 900) || (wd >= 2 && wd <= 6 && m <= 300)) return 'night';
+    return '';
+  }
+  // 要顯示哪一盤：交易中就顯示那一盤；收盤後 13:45–15:00 顯示日盤，其他時間顯示夜盤
+  function fshow() { const s2 = fsess(); if (s2) return s2; const t = twNow(), m = t.getHours() * 60 + t.getMinutes(), wd = t.getDay(); return wd >= 1 && wd <= 5 && m > 825 && m < 900 ? 'day' : 'night'; }
+  const fq = w => FQ && (w === 'night' ? (FQ.night && FQ.night.p ? FQ.night : FQ.day) : FQ.day);
+  async function loadFQ(force) {
+    if (!force && FQ && Date.now() - FQAt < 4000) return FQ;
+    FQ = await qget('/fq'); FQAt = Date.now(); return FQ;
+  }
+  async function loadFSP() {   // 走勢小圖：一分鐘線每 5 分鐘取一點
+    if (FSP && Date.now() - FSPAt < 60000) return FSP;
+    const q = fq(fshow()); if (!q || !q.id) return FSP;
+    const k = await qget('/fk?id=' + q.id); FSPAt = Date.now();
+    FSP = {c: k.c.filter((_, i) => i % 5 === 0).concat(k.c.length ? [k.c[k.c.length - 1]] : []), y: k.y};
+    return FSP;
+  }
 
   // ---------- 資料（示範模式用模擬資料） ----------
   async function qget(path) {
@@ -77,7 +101,7 @@
   }
   function codesAll() { return [...new Set(WL.watch.concat(WL.held))]; }
   // 跑馬燈要抓的（勾選的才抓，最多 40 檔）
-  const tkCodes = () => tkAll().filter(x => x[2].charAt(0) !== '^' && WL.ticker.hide.indexOf(x[2]) < 0).slice(0, 40).map(x => x[2]);
+  const tkCodes = () => tkAll().filter(x => !noStock(x[2]) && WL.ticker.hide.indexOf(x[2]) < 0).slice(0, 40).map(x => x[2]);
   function renderWatch() {
     const ph = phase();
     $('#wq-sub').textContent = ph === 'open' ? '盤中・每 5 秒更新' : ph === 'after' ? '已收盤・資料整理中' : '已收盤';
@@ -91,6 +115,7 @@
         '<span class="col wq-px"><b class="' + cl(d) + '">' + f2(p) + '</b><span class="wq-chg ' + cl(d) + '">' + (y ? (r >= 0 ? '+' : '') + (r * 100).toFixed(2) + '%' : '—') + '</span></span></div>';
     };
     const w = WL.watch, h = WL.held.filter(c => w.indexOf(c) < 0);
+    renderMkt();
     $('#wq-lists').innerHTML = WL.lists.map((l, i) => '<button data-li="' + i + '"' + (i === WL.cur ? ' class="on"' : '') + '>' + esc(l.n) + '<span>' + l.c.length + '</span></button>').join('');
     $('#wq-list').innerHTML =
       '<div class="card col wq-card"><div class="row" data-noroll><span class="lbl">' + esc(WL.lists[WL.cur].n) + '</span><span class="lbl">' + w.length + ' 檔</span></div>' + (w.length ? w.map(c => row(c, 'w')).join('') : '<span class="note" style="padding:8px 0 12px">這個清單還沒有股票，按右上角「編輯」加入</span>') + '</div>' +
@@ -107,6 +132,8 @@
     $('#we-list').innerHTML = w.length ? w.map((c, i) => '<div class="we-row" data-c="' + esc(c) + '"><span class="col wq-nm"><b>' + esc(info(c)[1]) + '</b><span class="lbl">' + esc(c) + '</span></span>' +
       '<span class="wq-ed"><button data-mv="-1" aria-label="上移"' + (i ? '' : ' disabled') + '>↑</button><button data-mv="1" aria-label="下移"' + (i < w.length - 1 ? '' : ' disabled') + '>↓</button><button class="wq-del" data-del aria-label="移除">✕</button></span></div>').join('')
       : '<span class="note" style="padding:6px 0">這個清單還沒有股票，用上面的搜尋加入</span>';
+    $('#we-mkt').innerHTML = '<div class="row"><span class="col" style="gap:2px"><b>加權指數＋台指期</b><span class="note">看盤頁上方的兩格大盤資訊</span></span>' +
+      '<span class="seg mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-mk="1"' + (T.mkt !== false ? ' class="on"' : '') + '>顯示</button><button data-mk="0"' + (T.mkt === false ? ' class="on"' : '') + '>關閉</button></span></div>';
     $('#we-tk').innerHTML = '<div class="row"><span class="col" style="gap:2px"><b>顯示方式</b><span class="note">' + (T.move ? '自動往左捲動，可以用手指拖' : '固定不動，可以左右滑') + '</span></span>' +
       '<span class="seg mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-mv2="1"' + (T.move ? ' class="on"' : '') + '>捲動</button><button data-mv2="0"' + (T.move ? '' : ' class="on"') + '>固定</button></span></div>' +
       '<span class="note">點一下切換要不要出現在跑馬燈</span><div class="tk-chips">' + tkAll().map(x => '<button data-tk="' + esc(x[2]) + '"' + (T.hide.indexOf(x[2]) < 0 ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>').join('') + '</div>';
@@ -120,6 +147,19 @@
   let delArm = 0;
   function confirmDel(l) { if (Date.now() - delArm < 4000) { delArm = 0; return true; } delArm = Date.now(); toast('清單「' + l.n + '」裡有 ' + l.c.length + ' 檔，再按一次「刪除清單」確定刪除'); return false; }
   async function saveEdit() { renderEdit(); if (current === 'watch') renderWatch(); try { await wlSave(); } catch (x) { toast(errMsg(x)); } }
+  // ---------- 大盤：加權指數＋台指期（日盤／夜盤）----------
+  function renderMkt() {
+    const box = $('#wq-mkt'); if (!box) return;
+    box.style.display = WL.ticker.mkt === false ? 'none' : '';
+    if (WL.ticker.mkt === false) return;
+    const ix = spark['^TWII'] || {}, w = fshow(), f = fq(w) || {}, sp = FQ && FQ.spot && FQ.spot.p ? FQ.spot.p : ix.p;
+    const tile = (code, title, sub, p, y, extra, sparkQ) => { const d = p && y ? p - y : 0; return '<button class="card wq-mk" data-q="' + code + '"><span class="row"><span class="lbl">' + title + '</span><span class="lbl">' + sub + '</span></span>' +
+      '<b class="' + cl(d) + '">' + f2(p) + '</b><span class="wq-mkc ' + cl(d) + '">' + (p && y ? (d >= 0 ? '+' : '−') + f2(Math.abs(d)) + '（' + (d >= 0 ? '+' : '') + (d / y * 100).toFixed(2) + '%）' : '—') + '</span>' +
+      (extra ? '<span class="lbl">' + extra + '</span>' : '') + mini(Object.assign({}, sparkQ || {}, {p: p, y: y}), 150, 34) + '</button>'; };
+    const basis = f.p && sp ? f.p - sp : null;
+    box.innerHTML = tile('^TWII', '加權指數', phase() === 'open' ? '盤中' : '收盤', ix.p, ix.y, '', ix) +
+      tile(FUT, w === 'night' ? '台指期夜盤' : '台指期日盤', fsess() ? '交易中' : '已收盤', f.p, f.y, basis === null ? '' : (basis >= 0 ? '正價差 ' : '逆價差 ') + f2(Math.abs(basis)), FSP);
+  }
   // ---------- 跑馬燈：指數＋自選＋持股，慢慢往左捲，可以用手指拖、點了打開個股 ----------
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let tkPos = 0, tkPer = 0, tkRaf = 0, tkLast = 0, tkDrag = null, tkSig = '';
@@ -131,7 +171,8 @@
     const fixed = RM || !T.move;
     box.classList.toggle('fixed', fixed);
     const one = its.map(([s, n, c]) => {
-      const q = spark[s] || {}, qq = quote[c] || {}, p = qq.p || q.p, y = qq.y || q.y, d = p && y ? p - y : 0;
+      const fx = c === FUT ? fq(fshow()) : null;
+      const q = c === FUT ? Object.assign({}, FSP || {}) : (spark[s] || {}), qq = c === FUT ? (fx || {}) : (quote[c] || {}), p = qq.p || q.p, y = qq.y || q.y, d = p && y ? p - y : 0;
       return '<button class="tk-i"' + (c === '^TWOII' ? '' : ' data-q="' + esc(c) + '"') + '><span class="col tk-t"><b>' + esc(n) + '</b><span class="tk-p">' + f2(p) + '</span><span class="tk-c ' + cl(d) + '">' + (p && y ? (d >= 0 ? '+' : '−') + f2(Math.abs(d)) : '—') + '</span></span>' + mini(Object.assign({}, q, {p: p, y: y}), 88, 44) + '</button>';
     }).join('');
     // 一組的寬度不夠填滿畫面時多複製幾組，才不會捲到一半出現空白
@@ -142,7 +183,7 @@
     if (fixed) { tr.style.transform = ''; return; }
     place(); if (!tkRaf) tkRaf = requestAnimationFrame(step);
   }
-  const tkAll = () => IDX.map(x => [x[0], x[1].replace('指數', ''), x[0]]).concat([...new Set(allListed().concat(WL.held))].map(c => [ysym(c), info(c)[1], c]));
+  const tkAll = () => IDX.map(x => [x[0], x[1].replace('指數', ''), x[0]]).concat([[FUT, fshow() === 'night' ? '台指夜' : '台指期', FUT]]).concat([...new Set(allListed().concat(WL.held))].map(c => [ysym(c), info(c)[1], c]));
   function place() { const tr = $('#wq-tk > div'); if (!tr || !tkPer) return; while (tkPos <= -tkPer) tkPos += tkPer; while (tkPos > 0) tkPos -= tkPer; tr.style.transform = 'translate3d(' + tkPos.toFixed(1) + 'px,0,0)'; }
   function step(t) {
     tkRaf = 0;
@@ -175,9 +216,12 @@
   async function pollWatch(first) {
     clearTimeout(wqTimer);
     if (current !== 'watch' || document.hidden || !WL) return;
-    const ph = phase(), cs = codesAll(), sc = [...new Set(cs.concat(tkCodes()))];
+    const ph = phase(), cs = codesAll(), sc = [...new Set(cs.concat(tkCodes()))], fs = fsess();
     try {
-      if (first || ph === 'open' || Date.now() - sparkAt > 60000) {
+      // 台指期：大盤卡開著或跑馬燈有放台指期才抓
+      const needF = WL.ticker.mkt !== false || WL.ticker.hide.indexOf(FUT) < 0;
+      if (needF && (first || fs || !FQ)) { try { await loadFQ(first); await loadFSP(); } catch (e) {} }
+      if (first || ph === 'open' || fs || Date.now() - sparkAt > 60000) {
         if (first || Date.now() - sparkAt > 25000) {
           const j = await qget('/s?s=' + encodeURIComponent(sc.map(ysym).concat(IDX.map(x => x[0])).join(',')));
           spark = Object.assign(spark, j.q || {}); sparkAt = Date.now();
@@ -192,12 +236,13 @@
     } catch (e) {
       $('#wq-sub').textContent = '報價暫時抓不到，稍後會再試';
     }
-    wqTimer = setTimeout(pollWatch, ph === 'open' ? 5000 : 60000);
+    wqTimer = setTimeout(pollWatch, ph === 'open' || fs ? 5000 : 60000);
   }
   function bindWatch() {
     $('#wq-edit').onclick = () => openPage('watchedit');
     $('#wq-list').addEventListener('click', e => { const r = e.target.closest('.wq-row'); if (r) openQuote(r.dataset.c); });
-    $('#wq-lists').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b || +b.dataset.li === WL.cur) return; useList(+b.dataset.li); renderWatch(); pollWatch(true); });
+    $('#wq-mkt').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) openQuote(b.dataset.q); });
+    $('#wq-lists').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b || +b.dataset.li === WL.cur) return; useList(+b.dataset.li); renderWatch(); if (window.zqRollIn) zqRollIn($('#wq-list')); pollWatch(true); });
     const inp = $('#we-add'); attachPicker(inp);
     // 一次輸入多個代號（空格或逗號隔開）：列出每一個，勾選後一次加入
     const multi = () => {
@@ -245,6 +290,7 @@
         WL.lists.splice(WL.cur, 1); useList(Math.min(WL.cur, WL.lists.length - 1)); saveEdit(); toast('已刪除清單「' + l.n + '」');
       }
     });
+    $('#we-mkt').addEventListener('click', e => { const b = e.target.closest('[data-mk]'); if (!b) return; WL.ticker.mkt = b.dataset.mk === '1'; saveEdit(); });
     $('#we-tk').addEventListener('click', e => {
       const tb = e.target.closest('[data-tk]'), mb = e.target.closest('[data-mv2]'); if (!tb && !mb) return;
       const T = WL.ticker;
@@ -293,9 +339,11 @@
   }
   window.openQuote = openQuote;
   async function loadQuote() {
-    const c = QS.code, isIdx = c.charAt(0) === '^';
-    const nm = isIdx ? (IDX.find(x => x[0] === c) || [c, c])[1] : info(c)[1];
-    $('#qt-name').textContent = nm; $('#qt-code').textContent = isIdx ? '指數' : c + '・' + info(c)[2];
+    const c = QS.code, isIdx = noStock(c);
+    if (c === FUT) { const w = fshow(); QS.iv = w === 'night' ? 'fn' : 'fd'; }
+    else if (QS.iv === 'fd' || QS.iv === 'fn') QS.iv = '1m';
+    const nm = c === FUT ? '台指期近月' : isIdx ? (IDX.find(x => x[0] === c) || [c, c])[1] : info(c)[1];
+    $('#qt-name').textContent = nm; $('#qt-code').textContent = c === FUT ? '期貨・期交所' : isIdx ? '指數' : c + '・' + info(c)[2];
     $('#qt-star').style.display = $('#qt-bell').style.display = isIdx ? 'none' : '';
     $('#qt-body').innerHTML = '<div class="skel" style="height:90px"></div><div class="skel" style="height:300px"></div>';
     if (!WL) await wlLoad().catch(() => {});
@@ -305,20 +353,21 @@
     if (!isIdx) loadMine(c);
   }
   function renderQuoteShell() {
-    const c = QS.code, isIdx = c.charAt(0) === '^';
+    const c = QS.code, isIdx = noStock(c);
     $('#qt-star').classList.toggle('on', !!(WL && WL.watch.indexOf(c) >= 0));
     $('#qt-bell').classList.toggle('on', !!(WL && WL.alerts[c]));
     $('#qt-body').innerHTML =
       '<div class="card col qt-hero"><div class="row" style="align-items:flex-end"><span class="qt-px" id="qt-px">—</span><span class="lbl" id="qt-time"></span></div><span id="qt-chg" class="qt-chg"></span>' +
       '<div class="qt-stats" id="qt-stats"></div></div>' +
       '<div class="card col" style="gap:10px;padding-left:10px;padding-right:10px">' +
-      '<div class="seg qt-iv" id="qt-iv" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + [['1m', '走勢'], ['5m', '5分'], ['1d', '日K'], ['1wk', '週K'], ['1mo', '月K']].map(([k, l]) => '<button data-k="' + k + '"' + (k === QS.iv ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+      '<div class="seg qt-iv" id="qt-iv" style="grid-template-columns:repeat(' + (c === FUT ? 2 : 5) + ',minmax(0,1fr))">' + (c === FUT ? [['fd', '日盤'], ['fn', '夜盤']] : [['1m', '走勢'], ['5m', '5分'], ['1d', '日K'], ['1wk', '週K'], ['1mo', '月K']]).map(([k, l]) => '<button data-k="' + k + '"' + (k === QS.iv ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
       '<div class="qt-leg" id="qt-leg"></div><div class="qt-chart" id="qt-chart"><canvas></canvas><div class="qt-tip" id="qt-tip"></div></div>' +
       '<div class="row qt-zoom" id="qt-zoom"><span class="lbl" id="qt-hint"></span><span class="row" style="gap:6px"><button class="small" data-z="-1" aria-label="縮小">－</button><button class="small" data-z="1" aria-label="放大">＋</button></span></div></div>' +
       '<div id="qt-mine"></div><div id="qt-al"></div>' +
       '<span class="note" style="text-align:center;padding:4px 0 8px">報價來源：證交所、Yahoo 股市，可能有延遲，僅供參考，不構成投資建議。</span>';
     document.querySelectorAll('#qt-iv button').forEach(b => b.onclick = () => {
-      QS.iv = b.dataset.k; QS.off = 0; try { localStorage.setItem('zqKIv', QS.iv); } catch (e) {}
+      QS.iv = b.dataset.k; QS.off = 0; if (QS.code !== FUT) try { localStorage.setItem('zqKIv', QS.iv); } catch (e) {}
+      if (QS.code === FUT) { const q = (FQ && (QS.iv === 'fn' ? FQ.night : FQ.day)) || {}; QS.det = Object.assign({}, q, {t: q.t ? q.t.slice(0, 2) + ':' + q.t.slice(2, 4) + ':' + q.t.slice(4, 6) : ''}); renderDet(); }
       document.querySelectorAll('#qt-iv button').forEach(x => x.classList.toggle('on', x === b));
       loadK(true);
     });
@@ -329,9 +378,13 @@
   async function pollQuote(first) {
     clearTimeout(qTimer);
     if (pageCur !== 'quote' || document.hidden) return;
-    const c = QS.code, isIdx = c.charAt(0) === '^', ph = phase();
+    const c = QS.code, isIdx = c.charAt(0) === '^', ph = c === FUT ? (fsess() ? 'open' : '') : phase();
     try {
-      if (isIdx) {
+      if (c === FUT) {
+        await loadFQ(first);
+        const q = (QS.iv === 'fn' ? FQ.night : FQ.day) || {};
+        QS.det = Object.assign({}, q, {t: q.t ? q.t.slice(0, 2) + ':' + q.t.slice(2, 4) + ':' + q.t.slice(4, 6) : ''});
+      } else if (isIdx) {
         const j = await qget('/s?s=' + encodeURIComponent(c));
         const q = (j.q || {})[c]; if (q) QS.det = {p: q.p, y: q.y, h: q.h, l: q.l, v: q.v, t: q.at ? new Date(q.at * 1000 + (480 + new Date().getTimezoneOffset()) * 60000).toTimeString().slice(0, 8) : ''};
       } else {
@@ -345,12 +398,19 @@
   }
   function renderDet() {
     const d = QS.det; if (!d) return;
-    const isIdx = QS.code.charAt(0) === '^';
+    const isIdx = noStock(QS.code), isFut = QS.code === FUT;
     $('#qt-px').textContent = f2(d.p); $('#qt-px').className = 'qt-px ' + cl((d.p || 0) - (d.y || 0));
     $('#qt-chg').textContent = sgnP(d.p, d.y); $('#qt-chg').className = 'qt-chg ' + cl((d.p || 0) - (d.y || 0));
     const ph = phase();
     $('#qt-time').textContent = (ph === 'open' ? '盤中 ' : '') + (d.t || '').slice(0, 5) + (ph === 'open' ? '' : ' 收盤');
     const kv = (l, v, c2) => '<span class="col"><span class="lbl">' + l + '</span><b' + (c2 ? ' class="' + c2 + '"' : '') + '>' + v + '</b></span>';
+    if (isFut) {
+      const sp = FQ && FQ.spot ? FQ.spot.p : null, b = d.p && sp ? d.p - sp : null, live = fsess() === (QS.iv === 'fn' ? 'night' : 'day');
+      $('#qt-time').textContent = (QS.iv === 'fn' ? '夜盤 ' : '日盤 ') + (d.t || '').slice(0, 5) + (live ? '' : ' 收盤');
+      $('#qt-stats').innerHTML = kv('開盤', f2(d.o), d.o && d.y ? cl(d.o - d.y) : '') + kv('最高', f2(d.h), d.h && d.y ? cl(d.h - d.y) : '') + kv('最低', f2(d.l), d.l && d.y ? cl(d.l - d.y) : '') + kv('參考價', f2(d.y)) +
+        kv('成交量', (d.v || 0).toLocaleString('en-US') + ' 口') + kv('加權指數', f2(sp)) + kv(b === null || b >= 0 ? '正價差' : '逆價差', b === null ? '—' : f2(Math.abs(b)), b === null ? '' : cl(b)) + kv('合約', '近一');
+      return;
+    }
     $('#qt-stats').innerHTML = kv('開盤', f2(d.o), d.o && d.y ? cl(d.o - d.y) : '') + kv('最高', f2(d.h), d.h && d.y ? cl(d.h - d.y) : '') + kv('最低', f2(d.l), d.l && d.y ? cl(d.l - d.y) : '') + kv('昨收', f2(d.y)) +
       (isIdx ? '' : kv('成交量', lots(d.v) + ' 張') + kv('漲停', f2(d.u), 'up') + kv('跌停', f2(d.w), 'dn') + kv('振幅', d.h && d.l && d.y ? ((d.h - d.l) / d.y * 100).toFixed(2) + '%' : '—'));
   }
@@ -358,7 +418,13 @@
     const c = QS.code, iv = QS.iv, my = c + '|' + iv;
     if (first && !QS.data[iv]) { const cv = $('#qt-chart canvas'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); $('#qt-hint').textContent = '讀取中…'; }
     try {
-      const k = await qget('/k?s=' + encodeURIComponent(ysym(c)) + '&i=' + iv);
+      let k;
+      if (c === FUT) {
+        if (!FQ) await loadFQ(true);
+        const q = iv === 'fn' ? FQ.night : FQ.day; if (!q || !q.id) throw new Error(iv === 'fn' ? '這個交易日的夜盤還沒有資料' : '這個交易日的日盤還沒開始');
+        const r = await qget('/fk?id=' + q.id);
+        k = {t: r.t, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v, y: r.y, sess: r.s || (iv === 'fn' ? {Start: '1500', End: '0500'} : {Start: '0845', End: '1345'})};
+      } else k = await qget('/k?s=' + encodeURIComponent(ysym(c)) + '&i=' + iv);
       if (QS.code + '|' + QS.iv !== my) return;
       QS.data[iv] = k; kAt = Date.now();
       liveBar(); drawK();
@@ -382,9 +448,18 @@
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const UP = cssv('--up', box), DN = cssv('--dn', box), MUT = cssv('--mut', box), DIM = cssv('--dim', box), LINE = cssv('--line', box), ACC = THC.a;
     const R = 52, T = 8, PH = Math.round((H - 40) * 0.74), VT = T + PH + 14, VH = H - VT - 16;
-    const intra = QS.iv === '1m', tw = s => new Date(s * 1000 + 8 * 3600e3);
+    const intra = QS.iv === '1m' || !!k.sess, tw = s => new Date(s * 1000 + 8 * 3600e3);
     let s0, s1, X, bw;
-    if (intra) {
+    const hm = x => { x = String(x); return +x.slice(0, 2) * 60 + +x.slice(2, 4); };
+    if (k.sess) {
+      // 期貨：橫軸是這一盤的開盤到收盤（夜盤跨過午夜）
+      const st = hm(k.sess.Start), tot = ((hm(k.sess.End) - st + 1440) % 1440) || 1440;
+      const slot = t => (hm(t) - st + 1440) % 1440;
+      s0 = 0; s1 = k.t.length - 1; bw = (W - R) / (tot + 1);
+      X = i => (slot(k.t[i]) + 0.5) * bw;
+      k._lab = [[0, k.sess.Start], [Math.round(tot / 2), null], [tot, k.sess.End]].map(([m2, t]) => { const mm = (st + m2) % 1440; return [m2, p2(Math.floor(mm / 60)) + ':' + p2(mm % 60)]; });
+      QS.xIndex = x => { let best = 0, bd = 1e9; k.t.forEach((t, i) => { const dd = Math.abs(X(i) - x); if (dd < bd) { bd = dd; best = i; } }); return best; };
+    } else if (intra) {
       // 走勢：橫軸固定 9:00–13:30
       const day0 = k.t.length ? Math.floor((k.t[0] + 8 * 3600) / 86400) * 86400 - 8 * 3600 + 9 * 3600 : 0;
       const slot = t => Math.round((t - day0) / 60);
@@ -417,7 +492,7 @@
       g.fillStyle = up ? UP : DN; g.globalAlpha = 0.55;
       const h2 = (k.v[i] || 0) / vmax * VH; g.fillRect(X(i) - Math.max(0.5, bw * 0.35), VT + VH - h2, Math.max(1, bw * 0.7), h2);
     }
-    g.globalAlpha = 1; g.fillStyle = DIM; g.fillText(lots(vmax / 1000).replace(' ', '') + '張', W - R + 6, VT + 4);
+    g.globalAlpha = 1; g.fillStyle = DIM; g.fillText(k.sess ? vmax.toLocaleString('en-US') + '口' : lots(vmax / 1000).replace(' ', '') + '張', W - R + 6, VT + 4);
     if (intra) {
       if (k.y) { g.setLineDash([3, 4]); g.strokeStyle = MUT; g.beginPath(); g.moveTo(0, Y(k.y)); g.lineTo(W - R, Y(k.y)); g.stroke(); g.setLineDash([]); }
       const last = k.c[s1], col = k.y && last < k.y ? DN : UP;
@@ -425,7 +500,7 @@
       g.beginPath(); for (let i = s0; i <= s1; i++) (i === s0 ? g.moveTo : g.lineTo).call(g, X(i), Y(k.c[i]));
       g.lineTo(X(s1), T + PH); g.lineTo(X(s0), T + PH); g.closePath(); g.fillStyle = grd; g.fill();
       g.beginPath(); for (let i = s0; i <= s1; i++) (i === s0 ? g.moveTo : g.lineTo).call(g, X(i), Y(k.c[i])); g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
-      g.fillStyle = DIM; ['09:00', '11:00', '13:30'].forEach((t, j) => { const x = [0, 120, 270][j] * bw; g.textAlign = j === 0 ? 'left' : j === 2 ? 'right' : 'center'; g.fillText(t, Math.min(W - R, x), H - 7); });
+      g.fillStyle = DIM; (k._lab ? k._lab.map(x => x[1]) : ['09:00', '11:00', '13:30']).forEach((t, j) => { const x = (k._lab ? k._lab[j][0] : [0, 120, 270][j]) * bw; g.textAlign = j === 0 ? 'left' : j === 2 ? 'right' : 'center'; g.fillText(t, Math.min(W - R, x), H - 7); });
       g.textAlign = 'left';
     } else {
       for (let i = s0; i <= s1; i++) {
@@ -461,9 +536,9 @@
     // 十字線
     const leg = $('#qt-leg'), tip = $('#qt-tip');
     const iH = hover !== undefined && hover !== null ? hover : null;
-    const fmtT = i => { const d = tw(k.t[i]); return intra || QS.iv === '5m' ? p2(d.getUTCMonth() + 1) + '/' + p2(d.getUTCDate()) + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) : d.getUTCFullYear() + '/' + p2(d.getUTCMonth() + 1) + '/' + p2(d.getUTCDate()); };
+    const fmtT = i => { if (k.sess) { const x = String(k.t[i]); return x.slice(0, 2) + ':' + x.slice(2, 4); } const d = tw(k.t[i]); return intra || QS.iv === '5m' ? p2(d.getUTCMonth() + 1) + '/' + p2(d.getUTCDate()) + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) : d.getUTCFullYear() + '/' + p2(d.getUTCMonth() + 1) + '/' + p2(d.getUTCDate()); };
     const show = iH !== null ? iH : s1;
-    leg.innerHTML = intra ? '<span>' + fmtT(show) + '</span><span>價 <b>' + f2(k.c[show]) + '</b></span><span>量 ' + lots((k.v[show] || 0) / 1000) + ' 張</span>'
+    leg.innerHTML = intra ? '<span>' + fmtT(show) + '</span><span>價 <b>' + f2(k.c[show]) + '</b></span><span>量 ' + (k.sess ? (k.v[show] || 0).toLocaleString('en-US') + ' 口' : lots((k.v[show] || 0) / 1000) + ' 張') + '</span>'
       : '<span>' + fmtT(show) + '</span><span>開 ' + f2(k.o[show]) + '</span><span>高 ' + f2(k.h[show]) + '</span><span>低 ' + f2(k.l[show]) + '</span><span>收 <b class="' + cl(k.c[show] - k.o[show]) + '">' + f2(k.c[show]) + '</b></span>' +
         '<span style="color:#F5C04A">MA5 ' + f2(M5[show]) + '</span><span style="color:#5B8DEF">MA20 ' + f2(M20[show]) + '</span><span style="color:#C77DFF">MA60 ' + f2(M60[show]) + '</span>';
     if (iH !== null) {
@@ -473,7 +548,7 @@
       tip.style.display = ts.length ? '' : 'none';
       if (ts.length) { tip.innerHTML = ts.map(t => '<span class="' + (t.side === 'b' ? 'up' : 'dn') + '">' + (t.side === 'b' ? '買' : '賣') + ' ' + fmt(t.units) + ' 股 @' + t.price + (t.dt ? ' 當沖' : '') + '</span>').join(''); tip.style.left = Math.min(W - 150, Math.max(0, X(iH) - 70)) + 'px'; }
     } else tip.style.display = 'none';
-    $('#qt-hint').textContent = intra ? (phase() === 'open' ? '盤中每 30 秒更新走勢' : '當日走勢') : '左右拖曳看更早的資料・長按看細節';
+    $('#qt-hint').textContent = k.sess ? '一分鐘走勢・交易中每 30 秒更新' : intra ? (phase() === 'open' ? '盤中每 30 秒更新走勢' : '當日走勢') : '左右拖曳看更早的資料・長按看細節';
     $('#qt-zoom').querySelector('.row').style.visibility = intra ? 'hidden' : '';
   }
   // 觸控：拖曳＝平移（K 線）、長按或滑鼠移動＝十字線
@@ -485,7 +560,7 @@
       st = {x: e.clientX, off: QS.off, mode: '', id: e.pointerId};
       clearTimeout(holdT);
       holdT = setTimeout(() => { if (st && !st.mode) { st.mode = 'cross'; drawK(QS.xIndex(xAt(e))); try { navigator.vibrate && navigator.vibrate(8); } catch (x) {} } }, 280);
-      if (QS.iv === '1m') { st.mode = 'cross'; clearTimeout(holdT); drawK(QS.xIndex(xAt(e))); }
+      if (QS.iv === '1m' || QS.iv === 'fd' || QS.iv === 'fn') { st.mode = 'cross'; clearTimeout(holdT); drawK(QS.xIndex(xAt(e))); }
     });
     box.addEventListener('pointermove', e => {
       if (!st) { if (e.pointerType === 'mouse') drawK(QS.xIndex(xAt(e))); return; }
@@ -585,7 +660,7 @@
 
   // 到價提醒設定
   function renderAlertCard() {
-    const c = QS.code; if (c.charAt(0) === '^') return;
+    const c = QS.code; if (noStock(c)) return;
     const a = (WL && WL.alerts[c]) || {};
     $('#qt-al').innerHTML = '<div class="card col" style="gap:10px"><div class="row"><span class="lbl">到價提醒 ' + hiB('qtalert') + '</span>' + (a.hi || a.lo ? '<button class="small" id="al-clr">清除</button>' : '') + '</div>' +
       '<div class="gc-grid3" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="col gc-f"><span class="lbl">漲到（含）以上</span><input class="inp" id="al-hi" type="number" inputmode="decimal" step="any" placeholder="例如 ' + f2(QS.det && QS.det.p ? QS.det.p * 1.05 : 100) + '" value="' + (a.hi || '') + '"></label>' +
@@ -603,7 +678,7 @@
   }
   // 籌碼畫面：從個股頁名稱右邊的「籌碼」按鈕打開，返回時回到個股頁
   function openChip() {
-    const c = QS.code; if (!c || c.charAt(0) === '^') return;
+    const c = QS.code; if (!c || noStock(c)) return;
     $('#ch-name').textContent = info(c)[1]; $('#ch-code').textContent = c + '・三大法人';
     $$('.page').forEach(x => x.classList.toggle('on', x.id === 'pg-chip')); pageCur = 'chip'; $('#pg-chip').scrollTop = 0;
     clearTimeout(qTimer);
@@ -679,6 +754,16 @@
       if (iv === '1wk') return Object.assign({i: iv}, agg(D, d => { const x = new Date(d); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); }));
       if (iv === '1mo') return Object.assign({i: iv}, agg(D, d => d.toISOString().slice(0, 7)));
       return Object.assign({i: iv}, D);
+    }
+    if (P === '/fq') {
+      const m = mockIntra('^TWII'), sp = m.c[m.c.length - 1], mk = (id, n, k2) => ({id: id, n: n, p: Math.round(sp * k2), y: Math.round(m.y * k2), o: Math.round(m.o[0] * k2), h: Math.round(Math.max(...m.h) * k2), l: Math.round(Math.min(...m.l) * k2), v: 98000, d: '', t: '134500'});
+      return {spot: {id: 'TXF-S', n: '臺指現貨', p: sp, y: m.y}, day: mk('TXF-D', '台指期近一・日盤', 0.994), night: mk('TXF-N', '台指期近一・夜盤', 0.991)};
+    }
+    if (P === '/fk') {
+      const id = u.searchParams.get('id'), night = /-N$/.test(id), m = mockIntra('^TWII'), r = rng(id), n = night ? 841 : 301, st = night ? 900 : 525, out = {s: night ? {Start: '1500', End: '0500'} : {Start: '0845', End: '1345'}, y: Math.round(m.y * 0.993), t: [], o: [], h: [], l: [], c: [], v: []};
+      let p = out.y;
+      for (let i = 0; i < n; i++) { const mm = (st + i) % 1440, o = p; p = Math.round(p * (1 + (r() - 0.5) * 0.0016)); out.t.push(p2(Math.floor(mm / 60)) + p2(mm % 60) + '00'); out.o.push(o); out.c.push(p); out.h.push(Math.max(o, p) + 3); out.l.push(Math.min(o, p) - 3); out.v.push(Math.round(50 + r() * 400)); }
+      return out;
     }
     if (P === '/d') {
       const c = u.searchParams.get('c'), m = mockIntra(c), p = m.c[m.c.length - 1], t = tick(p), r = rng(c + 'b');

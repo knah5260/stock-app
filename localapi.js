@@ -903,7 +903,7 @@
       const w = [...new Set([].concat(...ls.map(l => l.c)))];
       const al = {};
       Object.keys(o.alerts || {}).forEach(c => { const x = o.alerts[c] || {}, hi = +x.hi || null, lo = +x.lo || null; if (ok(c) && (hi || lo)) al[c] = {hi: hi, lo: lo}; });
-      const t = o.ticker || DB.set.ticker || {}, tk = {move: t.move !== false, hide: (t.hide || []).map(String).filter(c => ok(c) || /^\^[A-Z0-9]{2,8}$/.test(c)).slice(0, 80)};
+      const t = o.ticker || DB.set.ticker || {}, tk = {move: t.move !== false, mkt: t.mkt !== false, hide: (t.hide || []).map(String).filter(c => ok(c) || c === 'TXF' || /^\^[A-Z0-9]{2,8}$/.test(c)).slice(0, 80)};
       await mutate(() => { DB.set.wlists = ls; DB.set.watch = w; DB.set.alerts = al; DB.set.ticker = tk; });
       return {lists: DB.set.wlists, watch: DB.set.watch, alerts: DB.set.alerts, ticker: DB.set.ticker};
     },
