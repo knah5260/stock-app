@@ -79,6 +79,92 @@ async function mis(codes) {
   return out;
 }
 
+// ---------- 看盤用 ----------
+// /s?s=2330.TW,6488.TWO,^TWII   自選股清單：現價、昨收、高低量，加上當天每 5 分鐘的走勢（小圖用）
+// /k?s=2330.TW&i=1m|5m|1d|1wk|1mo   線圖：開高低收量
+// /d?c=2330&m=tse|otc   個股即時：最佳五檔、開高低、漲跌停（證交所基本市況）
+const YQ = 'https://query1.finance.yahoo.com/';
+const UA = {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'};
+const SYM = /^(\^[A-Z0-9]{2,8}|[0-9A-Z]{4,7}\.(TW|TWO))$/;
+const rd = v => v === null || v === undefined ? null : Math.round(v * 100) / 100;
+const cGet = (k, ttl) => { const h = memo.get(k); return h && Date.now() - h.at < ttl ? h.body : null; };
+const cSet = (k, body) => { memo.set(k, {at: Date.now(), body: body}); if (memo.size > 300) memo.delete(memo.keys().next().value); };
+
+async function spark(syms) {
+  const out = {q: {}};
+  for (let i = 0; i < syms.length; i += 20) {
+    const part = syms.slice(i, i + 20);
+    const r = await fetch(YQ + 'v7/finance/spark?symbols=' + encodeURIComponent(part.join(',')) + '&range=1d&interval=5m', {headers: UA});
+    if (!r.ok) throw new Error('spark ' + r.status);
+    const j = await r.json();
+    ((j.spark || {}).result || []).forEach(x => {
+      const s = x.response && x.response[0]; if (!s) return;
+      const m = s.meta || {}, c = (s.indicators && s.indicators.quote && s.indicators.quote[0] && s.indicators.quote[0].close) || [];
+      out.q[x.symbol] = {p: rd(m.regularMarketPrice), y: rd(m.chartPreviousClose ?? m.previousClose), h: rd(m.regularMarketDayHigh), l: rd(m.regularMarketDayLow),
+        v: m.regularMarketVolume || 0, at: m.regularMarketTime || 0, ts: s.timestamp || [], c: c.map(rd)};
+    });
+  }
+  return out;
+}
+async function chart(sym, iv) {
+  const R = {'1m': '1d', '5m': '5d', '1d': '2y', '1wk': '10y', '1mo': 'max'}[iv];
+  const r = await fetch(YQ + 'v8/finance/chart/' + encodeURIComponent(sym) + '?interval=' + iv + '&range=' + R, {headers: UA});
+  if (!r.ok) throw new Error('chart ' + r.status);
+  const j = await r.json();
+  const x = j.chart && j.chart.result && j.chart.result[0];
+  if (!x) throw new Error('no data');
+  const q = x.indicators.quote[0] || {}, m = x.meta || {};
+  const out = {s: sym, i: iv, y: rd(m.chartPreviousClose ?? m.previousClose), p: rd(m.regularMarketPrice), at: m.regularMarketTime || 0, t: [], o: [], h: [], l: [], c: [], v: []};
+  (x.timestamp || []).forEach((ts, i) => {
+    if (q.close[i] === null || q.close[i] === undefined || q.open[i] === null || q.open[i] === undefined) return;
+    out.t.push(ts); out.o.push(rd(q.open[i])); out.h.push(rd(q.high[i])); out.l.push(rd(q.low[i])); out.c.push(rd(q.close[i])); out.v.push(q.volume[i] || 0);
+  });
+  return out;
+}
+async function detail(code, mk) {
+  const ch = (mk ? [mk] : ['tse', 'otc']).map(x => x + '_' + code + '.tw').join('|');
+  let j;
+  try { j = await ask(ch); } catch (e) { j = null; }
+  if (!j || j.rtcode !== '0000') { await getCookie(); j = await ask(ch); }
+  const m = (j.msgArray || []).find(x => x.c);
+  if (!m) throw new Error('not found');
+  const lv = (p, q) => { const a = String(p || '').split('_'), b = String(q || '').split('_'); return a.map((x, i) => [num(x), +b[i] || 0]).filter(x => x[0]); };
+  return {c: m.c, n: m.n, ex: m.ex, d: m.d, t: m.t, p: num(m.z) || (m.trade && num(m.trade.z)) || num(m.pz), y: num(m.y), o: num(m.o), h: num(m.h), l: num(m.l),
+    v: +m.v || 0, u: num(m.u), w: num(m.w), a: lv(m.a, m.f), b: lv(m.b, m.g)};
+}
+async function market(url, head) {
+  const P = url.pathname;
+  try {
+    if (P === '/s') {
+      const syms = [...new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map(x => x.trim()).filter(x => SYM.test(x)))].sort().slice(0, 60);
+      if (!syms.length) return new Response('{"error":"no symbols"}', {status: 400, headers: head});
+      const k = 's|' + syms.join(','), hit = cGet(k, 20000);
+      if (hit) return new Response(hit, {headers: head});
+      const body = JSON.stringify(await spark(syms)); cSet(k, body);
+      return new Response(body, {headers: head});
+    }
+    if (P === '/k') {
+      const sym = (url.searchParams.get('s') || '').toUpperCase(), iv = url.searchParams.get('i') || '1d';
+      if (!SYM.test(sym) || !/^(1m|5m|1d|1wk|1mo)$/.test(iv)) return new Response('{"error":"bad params"}', {status: 400, headers: head});
+      const k = 'k|' + sym + '|' + iv, hit = cGet(k, {'1m': 15000, '5m': 60000}[iv] || 300000);
+      if (hit) return new Response(hit, {headers: head});
+      const body = JSON.stringify(await chart(sym, iv)); cSet(k, body);
+      return new Response(body, {headers: head});
+    }
+    if (P === '/d') {
+      const code = (url.searchParams.get('c') || '').toUpperCase(), mk = url.searchParams.get('m') || '';
+      if (!/^[0-9A-Z]{4,7}$/.test(code) || (mk && !/^(tse|otc)$/.test(mk))) return new Response('{"error":"bad params"}', {status: 400, headers: head});
+      const k = 'd|' + code + '|' + mk, hit = cGet(k, TTL);
+      if (hit) return new Response(hit, {headers: head});
+      const body = JSON.stringify(await detail(code, mk)); cSet(k, body);
+      return new Response(body, {headers: head});
+    }
+  } catch (e) {
+    return new Response(JSON.stringify({error: String(e && e.message || e)}), {status: 502, headers: head});
+  }
+  return null;
+}
+
 // ---------- Apple Watch／捷徑用：/w?h=代號-股數-成本_代號-股數-成本… → 純文字摘要 ----------
 // 持股是 App 產生網址時放進去的，這裡不存任何東西，只抓即時價格算市值和損益
 const fmt = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -99,11 +185,16 @@ async function watch(url) {
     const tax = /^00\d+B$/.test(h.c) ? 0 : Math.floor(v * (h.c[0] === '0' ? 0.001 : 0.003));
     mv += v; cost += h.cost; pl += v - fee - tax - h.cost;
     if (x.y) { day += (x.p - x.y) * h.u; prev += x.y * h.u; }
-    lines.push({n: x.n || h.c, p: x.p, r: x.y ? x.p / x.y - 1 : 0, v: v});
+    lines.push({c: h.c, n: x.n || h.c, p: x.p, y: x.y || null, r: x.y ? x.p / x.y - 1 : 0, v: v, u: h.u, d: x.y ? (x.p - x.y) * h.u : 0, pl: v - fee - tax - h.cost, cost: h.cost});
   });
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
   const when = q.d === today ? (q.t >= '13:30:00' ? '今日收盤' : '盤中 ' + q.t.slice(0, 5)) : (q.d ? q.d.slice(4, 6) + '/' + q.d.slice(6) + ' 收盤' : '');
   lines.sort((a, b) => b.v - a.v);
+  // 原生 App（小工具、手錶）用 JSON
+  if (url.searchParams.get('f') === 'json') return new Response(JSON.stringify({mv: Math.round(mv), cost: Math.round(cost), day: Math.round(day), dayR: prev ? day / prev : 0,
+    pl: Math.round(pl), plR: cost ? pl / cost : 0, d: q.d, t: q.t, when: when, live: q.d === today && q.t < '13:30:00',
+    items: lines.map(l => ({c: l.c, n: l.n, p: l.p, r: l.r, u: l.u, v: Math.round(l.v), d: Math.round(l.d), pl: Math.round(l.pl)}))}),
+    {headers: Object.assign({}, head, {'Content-Type': 'application/json; charset=utf-8'})});
   const txt = ['持股市值 ' + fmt(mv),
     '今日 ' + sg(day) + (prev ? '（' + pc(day / prev) + '）' : ''),
     '未實現 ' + sg(pl) + (cost ? '（' + pc(pl / cost) + '）' : ''),
@@ -119,6 +210,10 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
     const url = new URL(req.url);
     if (url.pathname === '/w') return watch(url);
+    if (/^\/(s|k|d)$/.test(url.pathname)) {
+      if (!ok) return new Response('forbidden', {status: 403, headers: cors});
+      return market(url, {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'});
+    }
     if (url.pathname !== '/q') return new Response('韭菜紀錄 盤中報價', {headers: {...cors, 'Content-Type': 'text/plain; charset=utf-8'}});
     if (!ok) return new Response('forbidden', {status: 403, headers: cors});
 
