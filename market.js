@@ -451,7 +451,7 @@
       QS.pos = {avg: units ? cost / units : null, trades: ch.trades || []};
       drawK();
       $('#qt-mine').innerHTML = units ? '<div class="card col" style="gap:10px"><div class="row"><span class="lbl">我的部位</span><span class="lbl">' + fmt(units) + ' 股</span></div>' +
-        '<div class="qt-stats">' + [['平均成本', f2(cost / units)], ['市值', fmt(mv)], ['未實現損益', '<span class="' + cl(pl) + '">' + (pl >= 0 ? '+' : '') + fmt(pl) + '</span>'], ['報酬率', '<span class="' + cl(pl) + '">' + (cost ? (pl / cost * 100).toFixed(2) + '%' : '—') + '</span>']].map(([l, v]) => '<span class="col"><span class="lbl">' + l + '</span><b>' + v + '</b></span>').join('') + '</div>' +
+        '<div class="qt-stats">' + [['平均成本', f2(cost / units)], ['市值', fmt(mv)], ['未實現損益', '<span class="' + cl(pl) + '">' + (pl > 0 ? '+' : pl < 0 ? '−' : '') + fmt(pl) + '</span>'], ['報酬率', '<span class="' + cl(pl) + '">' + (cost ? (pl / cost * 100).toFixed(2) + '%' : '—') + '</span>']].map(([l, v]) => '<span class="col"><span class="lbl">' + l + '</span><b>' + v + '</b></span>').join('') + '</div>' +
         '<span class="note">K 線上的「買」「賣」是你的交易，虛線是平均成本</span></div>'
         : (QS.pos.trades.length ? '<div class="card"><span class="lbl">你目前沒有持有，K 線上會標出你以前的 ' + QS.pos.trades.length + ' 筆買賣</span></div>' : '');
     } catch (e) {}
