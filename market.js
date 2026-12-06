@@ -61,7 +61,7 @@
 
   // ---------- 資料（示範模式用模擬資料） ----------
   async function qget(path) {
-    if (DEMO) return mock(path);
+    if (DEMO) { if (window.__qdelay) await new Promise(r => setTimeout(r, window.__qdelay)); return mock(path); }
     const r = await fetch(QB + path, {cache: 'no-store'});
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) throw new Error(j.error || ('連線失敗 ' + r.status));
@@ -90,6 +90,7 @@
   // ======================================================================
   // 看盤分頁
   // ======================================================================
+  let rollHold = 0, rollT = 0;
   let spark = {}, quote = {}, wqTimer = 0, sparkAt = 0;
   async function loadWatch() {
     loaded.watch = true;
@@ -231,7 +232,8 @@
           Object.keys(j.q || {}).forEach(c => quote[c] = j.q[c]);
           checkAlerts(j.q || {});
         }
-        if (current === 'watch' && !$('#wq-add:focus')) renderWatch();
+        // 切換清單後數字正在從 0 滾上來：這段時間不要重畫（重畫會把滾到一半的數字直接換成結果，看起來就是「跳」）
+        if (current === 'watch') { const wait = rollHold - Date.now(); if (wait > 0) { clearTimeout(rollT); rollT = setTimeout(() => { if (current === 'watch') renderWatch(); }, wait); } else renderWatch(); }
       }
     } catch (e) {
       $('#wq-sub').textContent = '報價暫時抓不到，稍後會再試';
@@ -242,7 +244,7 @@
     $('#wq-edit').onclick = () => openPage('watchedit');
     $('#wq-list').addEventListener('click', e => { const r = e.target.closest('.wq-row'); if (r) openQuote(r.dataset.c); });
     $('#wq-mkt').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) openQuote(b.dataset.q); });
-    $('#wq-lists').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b || +b.dataset.li === WL.cur) return; useList(+b.dataset.li); renderWatch(); if (window.zqRollIn) zqRollIn($('#wq-list')); pollWatch(true); });
+    $('#wq-lists').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b || +b.dataset.li === WL.cur) return; useList(+b.dataset.li); renderWatch(); if (window.zqRollIn) { rollHold = Date.now() + 1500; zqRollIn($('#wq-list')); } pollWatch(true); });
     const inp = $('#we-add'); attachPicker(inp);
     // 一次輸入多個代號（空格或逗號隔開）：列出每一個，勾選後一次加入
     const multi = () => {
@@ -426,6 +428,8 @@
         k = {t: r.t, o: r.o, h: r.h, l: r.l, c: r.c, v: r.v, y: r.y, sess: r.s || (iv === 'fn' ? {Start: '1500', End: '0500'} : {Start: '0845', End: '1345'})};
       } else k = await qget('/k?s=' + encodeURIComponent(ysym(c)) + '&i=' + iv);
       if (QS.code + '|' + QS.iv !== my) return;
+      // 第一次出現或換週期：K 棒一根一根從左邊長出來（之後每幾秒的更新不重播）
+      if (first && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) QS.anim = {k: k, t0: performance.now(), dur: 800, raf: 0};
       QS.data[iv] = k; kAt = Date.now();
       liveBar(); drawK();
     } catch (e) { if (QS.code + '|' + QS.iv === my) $('#qt-hint').textContent = '線圖暫時抓不到：' + errMsg(e); }
@@ -473,6 +477,14 @@
       QS.xIndex = x => Math.max(s0, Math.min(s1, s0 + Math.floor(x / bw)));
     }
     if (s1 < s0) { $('#qt-hint').textContent = '這段時間沒有資料'; return; }
+    // 出場動畫：只畫到第 cut 根，價格刻度先用全部資料算好，畫面不會跳
+    let cut = s1; const A = QS.anim;
+    if (A && A.k === k) {
+      const pr = Math.min(1, (performance.now() - A.t0) / A.dur), e2 = 1 - Math.pow(1 - pr, 2.2);
+      cut = Math.min(s1, s0 + Math.max(0, Math.ceil((s1 - s0 + 1) * e2) - 1));
+      if (pr < 1) { if (!A.raf) A.raf = requestAnimationFrame(() => { A.raf = 0; if (QS.anim === A) drawK(); }); hover = null; }
+      else QS.anim = null;
+    } else if (A) QS.anim = null;
     const M5 = intra ? [] : ma(k.c, 5), M20 = intra ? [] : ma(k.c, 20), M60 = intra ? [] : ma(k.c, 60);
     let lo = Infinity, hi = -Infinity;
     for (let i = s0; i <= s1; i++) { lo = Math.min(lo, intra ? k.c[i] : k.l[i]); hi = Math.max(hi, intra ? k.c[i] : k.h[i]); [M5, M20, M60].forEach(m => { if (m[i] !== null && m[i] !== undefined) { lo = Math.min(lo, m[i]); hi = Math.max(hi, m[i]); } }); }
@@ -487,7 +499,7 @@
     const yLast = Y(k.c[s1]); for (let j = 0; j <= 3; j++) { const v = lo + pad + (hi - lo - 2 * pad) * j / 3, y = Y(v); g.beginPath(); g.moveTo(0, y); g.lineTo(W - R, y); g.stroke(); if (Math.abs(y - yLast) > 16) g.fillText(f2(v), W - R + 6, y); }
     g.beginPath(); g.moveTo(0, VT - 6); g.lineTo(W - R, VT - 6); g.stroke();
     // 成交量
-    for (let i = s0; i <= s1; i++) {
+    for (let i = s0; i <= cut; i++) {
       const up = intra ? (i ? k.c[i] >= k.c[i - 1] : k.c[i] >= (k.y || k.c[i])) : k.c[i] >= k.o[i];
       g.fillStyle = up ? UP : DN; g.globalAlpha = 0.55;
       const h2 = (k.v[i] || 0) / vmax * VH; g.fillRect(X(i) - Math.max(0.5, bw * 0.35), VT + VH - h2, Math.max(1, bw * 0.7), h2);
@@ -497,25 +509,25 @@
       if (k.y) { g.setLineDash([3, 4]); g.strokeStyle = MUT; g.beginPath(); g.moveTo(0, Y(k.y)); g.lineTo(W - R, Y(k.y)); g.stroke(); g.setLineDash([]); }
       const last = k.c[s1], col = k.y && last < k.y ? DN : UP;
       const grd = g.createLinearGradient(0, T, 0, T + PH); grd.addColorStop(0, col + '55'); grd.addColorStop(1, col + '00');
-      g.beginPath(); for (let i = s0; i <= s1; i++) (i === s0 ? g.moveTo : g.lineTo).call(g, X(i), Y(k.c[i]));
-      g.lineTo(X(s1), T + PH); g.lineTo(X(s0), T + PH); g.closePath(); g.fillStyle = grd; g.fill();
-      g.beginPath(); for (let i = s0; i <= s1; i++) (i === s0 ? g.moveTo : g.lineTo).call(g, X(i), Y(k.c[i])); g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+      g.beginPath(); for (let i = s0; i <= cut; i++) (i === s0 ? g.moveTo : g.lineTo).call(g, X(i), Y(k.c[i]));
+      g.lineTo(X(cut), T + PH); g.lineTo(X(s0), T + PH); g.closePath(); g.fillStyle = grd; g.fill();
+      g.beginPath(); for (let i = s0; i <= cut; i++) (i === s0 ? g.moveTo : g.lineTo).call(g, X(i), Y(k.c[i])); g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
       g.fillStyle = DIM; (k._lab ? k._lab.map(x => x[1]) : ['09:00', '11:00', '13:30']).forEach((t, j) => { const x = (k._lab ? k._lab[j][0] : [0, 120, 270][j]) * bw; g.textAlign = j === 0 ? 'left' : j === 2 ? 'right' : 'center'; g.fillText(t, Math.min(W - R, x), H - 7); });
       g.textAlign = 'left';
     } else {
-      for (let i = s0; i <= s1; i++) {
+      for (let i = s0; i <= cut; i++) {
         const up = k.c[i] >= k.o[i], x = X(i); g.strokeStyle = g.fillStyle = up ? UP : DN; g.lineWidth = 1;
         g.beginPath(); g.moveTo(x, Y(k.h[i])); g.lineTo(x, Y(k.l[i])); g.stroke();
         const y1 = Y(Math.max(k.o[i], k.c[i])), y2 = Y(Math.min(k.o[i], k.c[i])), w = Math.max(1, bw * 0.68);
         g.fillRect(x - w / 2, y1, w, Math.max(1, y2 - y1));
       }
       [[M5, '#F5C04A'], [M20, '#5B8DEF'], [M60, '#C77DFF']].forEach(([m, col]) => {
-        g.beginPath(); let st = false; for (let i = s0; i <= s1; i++) { if (m[i] === null || m[i] === undefined) continue; (st ? g.lineTo : g.moveTo).call(g, X(i), Y(m[i])); st = true; }
+        g.beginPath(); let st = false; for (let i = s0; i <= cut; i++) { if (m[i] === null || m[i] === undefined) continue; (st ? g.lineTo : g.moveTo).call(g, X(i), Y(m[i])); st = true; }
         g.strokeStyle = col; g.lineWidth = 1.2; g.stroke();
       });
       if (avg && avg > lo && avg < hi) { g.setLineDash([4, 4]); g.strokeStyle = ACC; g.beginPath(); g.moveTo(0, Y(avg)); g.lineTo(W - R, Y(avg)); g.stroke(); g.setLineDash([]); g.fillStyle = ACC; g.fillText('成本 ' + f2(avg), 4, Y(avg) - 8); }
       // 我的買賣點（日K、週K、月K）
-      const tr = (QS.pos && QS.pos.trades) || [];
+      const tr = QS.anim ? [] : (QS.pos && QS.pos.trades) || [];
       if (tr.length) {
         const keyOf = i => { const d = tw(k.t[i]); return d.toISOString().slice(0, 10); };
         const ends = []; for (let i = s0; i <= s1; i++) ends.push([i, keyOf(i)]);
@@ -532,7 +544,7 @@
       g.fillStyle = DIM; g.textAlign = 'left'; g.fillText(lab(s0), 2, H - 7); g.textAlign = 'right'; g.fillText(lab(s1), W - R, H - 7); g.textAlign = 'left';
     }
     // 最新價標籤
-    const lp = k.c[s1]; g.fillStyle = lp >= (intra ? (k.y || lp) : k.o[s1]) ? UP : DN; g.fillRect(W - R + 2, Y(lp) - 9, R - 4, 18); g.fillStyle = '#fff'; g.fillText(f2(lp), W - R + 6, Y(lp));
+    const lp = k.c[cut]; g.fillStyle = lp >= (intra ? (k.y || lp) : k.o[cut]) ? UP : DN; g.fillRect(W - R + 2, Y(lp) - 9, R - 4, 18); g.fillStyle = '#fff'; g.fillText(f2(lp), W - R + 6, Y(lp));
     // 十字線
     const leg = $('#qt-leg'), tip = $('#qt-tip');
     const iH = hover !== undefined && hover !== null ? hover : null;

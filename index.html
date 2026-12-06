@@ -387,6 +387,26 @@ body.guide .hi{display:inline-flex}
   -webkit-backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 5px 0 8px rgba(255,90,140,.42),inset -5px 0 8px rgba(80,170,255,.48),inset 0 -6px 12px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.45)!important}
 body.ntab #tabbar{visibility:hidden!important;pointer-events:none!important}
+/* App 版：分段按鈕／篩選鈕的選中底改成一顆會滑的液態玻璃（跟原生分頁列同一套），網頁版不變 */
+.gthumb{display:none}
+body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists){position:relative}
+body.ntab .gthumb{display:block;position:absolute;left:0;top:0;z-index:0;pointer-events:none;transform-origin:0 0;border-radius:9999px;opacity:0;
+  background:color-mix(in srgb,var(--tx) 14%,transparent);
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tx) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.14),0 1px 4px rgba(0,0,0,.18);
+  transition:opacity .2s,background-color .3s;will-change:transform}
+body.ntab .gthumb.show{opacity:1}
+body.ntab .gthumb[data-k=buy]{background:color-mix(in srgb,var(--up) 30%,transparent)}
+body.ntab .gthumb[data-k=sell]{background:color-mix(in srgb,var(--dn) 30%,transparent)}
+body.ntab .gthumb[data-k=div]{background:rgba(245,192,74,.3)}
+body.ntab .gthumb[data-k=sp]{background:rgba(108,166,255,.3)}
+body.ntab .gthumb.fx{z-index:3;background:radial-gradient(130% 100% at 50% 15%,rgba(255,255,255,.24),rgba(255,255,255,.04) 62%)!important;
+  -webkit-backdrop-filter:blur(.5px) saturate(200%) brightness(1.25);backdrop-filter:blur(.5px) saturate(200%) brightness(1.25);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 5px 0 8px rgba(255,90,140,.4),inset -5px 0 8px rgba(80,170,255,.45),inset 0 -6px 12px rgba(255,255,255,.16),0 10px 24px rgba(0,0,0,.4)}
+body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists)>button{position:relative;z-index:1;transition:color .25s}
+body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists)>button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--tx)!important;text-shadow:none!important}
+body.ntab .glide-lens{display:none!important}
+body.ntab .chips{padding:8px 8px;margin:-8px -8px}
+body.ntab .wq-lists{padding-top:8px;padding-bottom:8px;margin-top:-8px;margin-bottom:-8px}
 .tabbar.t5 .lens{width:calc((100% - 12px)/5)}
 .tabbar.dragging .lens{transition:background .35s,box-shadow .35s}
 /* ===== 動畫：採用 uimotion.fyi 的原始程式碼（類別名稱依本 App 調整）===== */
@@ -1000,14 +1020,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.29.0"></script>
-<script src="localapi.js?v=2.29.0"></script>
-<script src="importer.js?v=2.29.0"></script>
+<script src="engine.js?v=2.30.0"></script>
+<script src="localapi.js?v=2.30.0"></script>
+<script src="importer.js?v=2.30.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.29.0';
+const APP_VERSION = '2.30.0';
 const CHANGELOG = [
+  ['2.30.0', '2026-12-07 05:40', ['切換自選清單時，數字的滾動不會再被中途的報價更新打斷，速度均勻、一起滾到定位', 'K 線圖第一次出現或切換週期時，K 棒／走勢線由左到右一根一根長出來（之後的自動更新不重播）', 'App 版：總覽的區間按鈕、資產／累計損益／報酬率、持股的未實現／已實現／投資總績效、新增紀錄的買進／賣出／股利、自選清單切換，選中的底都改成會滑動的液態玻璃（跟導航列一樣鼓起、滑過去、彈回定位；手指拖曳時玻璃跟著走）']],
   ['2.29.0', '2026-12-07 02:50', ['看盤頁上方加上「加權指數」和「台指期」（交易中顯示日盤或夜盤，附正逆價差），跑馬燈也有台指期', '台指期頁：日盤、夜盤一分鐘走勢、開高低、成交口數、與加權指數的價差', '編輯看盤可以關掉上方的加權指數＋台指期', '切換自選清單時，數字從 0 一起滾到目前的值（速度一致）']],
   ['2.28.1', '2026-12-07 02:35', ['編輯看盤：自選清單可以調整前後順序', '看盤：切換清單時數字不再亂滾，只有同一檔股票價格變動時才滾動；股票代號、跑馬燈、清單按鈕不滾動']],
   ['2.28.0', '2026-12-07 01:50', ['個股看盤頁股票名稱右邊加上「籌碼」按鈕，打開三大法人畫面：近 1／5／10／20 日，外資、外資自營商、投信、自營商（自行、避險）各自的買進、賣出、買賣超，連買連賣天數，外資持股比例與變化', '編輯看盤：一次輸入多個代號（空格隔開），勾選後一次加入']],
@@ -1373,7 +1394,7 @@ $$('#tabbar button').forEach(b => b.onclick = () => { if (tabOf(current) !== b.d
   const ind = document.createElement('div'); ind.className = 'ptr'; ind.setAttribute('aria-hidden', 'true');
   ind.innerHTML = '<span>↓</span>';
   document.body.appendChild(ind);
-  const SKIP = '.chips, .seg, .kinds, #tabbar, .inst-tabs, input, textarea, select, svg, .glide-lens';
+  const SKIP = '.chips, .seg, .kinds, #tabbar, .inst-tabs, .wq-lists, input, textarea, select, svg, .glide-lens';
   let st = null, busy = false;
   const rub = d => 110 * (1 - Math.exp(-d / 180));   // 越拉越緊的橡皮筋
   // 拉的過程指示器跟著手指（-40px → 0），拉夠了加 .ready 讓它轉 180 度
@@ -1418,6 +1439,73 @@ function enter(root) {
     requestAnimationFrame(() => requestAnimationFrame(() => { cs.forEach((c, i) => c.setAttribute('stroke-dasharray', goal[i])); setTimeout(() => sv.classList.remove('ring-in'), 900); }));
   });
 }
+// ---------- App 版液態玻璃：分段按鈕、篩選鈕、自選清單切換的選中底是一顆玻璃，切換時鼓起來滑過去再彈回定位 ----------
+(function () {
+  const BOX = '.seg, .chips, .kinds, .inst-tabs, .wq-lists';
+  const prev = new Map(), RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = () => document.body.classList.contains('ntab');
+  function keyOf(box) { const p = []; let n = box; while (n && n !== document.body) { if (n.id) { p.unshift('#' + n.id); break; } p.unshift([...n.parentNode.children].indexOf(n)); n = n.parentNode; } return p.join('/'); }
+  function thumbOf(box) { let t = box.querySelector(':scope > .gthumb'); if (!t) { t = document.createElement('div'); t.className = 'gthumb'; t.setAttribute('aria-hidden', 'true'); t._fresh = true; box.appendChild(t); } return t; }
+  const sel = box => [...box.children].find(b => b.tagName === 'BUTTON' && b.classList.contains('on') && b.offsetParent);
+  const tr = (r, cx, cy, vw, vh) => 'translate(' + (cx - vw / 2) + 'px,' + (cy - vh / 2) + 'px) scale(' + (vw / r.w) + ',' + (vh / r.h) + ')';
+  function sync(box, animate) {
+    if (!on() || !box.offsetParent || box._gdrag) return;
+    const b = sel(box), t = thumbOf(box), key = keyOf(box);
+    if (!b) { t.classList.remove('show'); prev.delete(key); return; }
+    const r = {x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight};
+    if (!r.w) return;
+    const k = ['buy', 'sell', 'div', 'sp'].find(c => b.classList.contains(c)) || '';
+    if (t.dataset.k !== k) t.dataset.k = k;
+    const p = prev.get(key), same = p && p.x === r.x && p.y === r.y && p.w === r.w && p.h === r.h;
+    if (same && t.classList.contains('show')) return;
+    if (t._a && !animate) return;               // 動畫還在跑，定時校正先別插手
+    prev.set(key, r);
+    t.style.width = r.w + 'px'; t.style.height = r.h + 'px';
+    t.style.borderRadius = getComputedStyle(b).borderRadius;
+    t.style.transform = 'translate(' + r.x + 'px,' + r.y + 'px)';
+    const was = t.classList.contains('show') || t._fresh; t._fresh = false; t.classList.add('show');
+    if (!animate || !p || !was || RM || !t.animate) return;
+    const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const dx = cx - pcx, dy = cy - pcy, dist = Math.hypot(dx, dy), far = Math.min(1, dist / 220);
+    const ox = Math.sign(dx) * Math.min(10, dist * .08), oy = Math.sign(dy) * Math.min(6, Math.abs(dy) * .08);
+    const lw = Math.max(p.w, r.w), lh = Math.max(p.h, r.h);
+    if (t._a) t._a.cancel();
+    t.classList.add('fx'); clearTimeout(t._ft);
+    t._a = t.animate([
+      {transform: tr(r, pcx, pcy, p.w, p.h), offset: 0},
+      {transform: tr(r, pcx + dx * .1, pcy + dy * .1, p.w * 1.14 + 6, p.h * 1.3), offset: .18, easing: 'cubic-bezier(.3,0,.2,1)'},
+      {transform: tr(r, cx + ox, cy + oy, lw * (1.1 + far * .05) + 6, lh * 1.24), offset: .62, easing: 'cubic-bezier(.25,.8,.35,1)'},
+      {transform: tr(r, cx - ox * .3, cy - oy * .3, r.w * 1.03, r.h * 1.04), offset: .84},
+      {transform: tr(r, cx, cy, r.w, r.h), offset: 1}
+    ], {duration: 500 + far * 160, easing: 'linear'});
+    t._a.onfinish = t._a.oncancel = function () { if (t._a === this) t._a = null; };
+    t._ft = setTimeout(() => t.classList.remove('fx'), 380 + far * 120);
+    const sq = box.closest('.wq-lists, .chips') ? null : box;   // 會左右捲的列不縮放，免得抖
+    if (sq && sq.animate) sq.animate([{transform: 'scale(1)'}, {transform: 'scale(1.015,1.04)', offset: .3}, {transform: 'scale(1)'}], {duration: 520, easing: 'cubic-bezier(.3,.7,.4,1)'});
+  }
+  // 拖曳放開：從玻璃目前的位置彈回選中的那一格
+  function settle(box) {
+    const t = thumbOf(box), br = box.getBoundingClientRect(), tr2 = t.getBoundingClientRect();
+    box._gdrag = false; t.style.transition = '';
+    prev.set(keyOf(box), {x: tr2.left - br.left + box.scrollLeft, y: tr2.top - br.top + box.scrollTop, w: tr2.width, h: tr2.height});
+    sync(box, true);
+  }
+  window.zqGlass = {thumbOf, sync, settle, on};
+  let q = new Set(), raf = 0;
+  const flush = () => { raf = 0; const s = q; q = new Set(); s.forEach(b => sync(b, true)); };
+  new MutationObserver(ms => {
+    if (!on()) return;
+    for (const m of ms) {
+      const t = m.target;
+      if (m.type === 'attributes') { if (t.tagName === 'BUTTON' && t.parentNode && t.parentNode.matches && t.parentNode.matches(BOX)) q.add(t.parentNode); }
+      else if (t.matches && t.matches(BOX) && [...m.addedNodes].some(n => n.tagName === 'BUTTON')) q.add(t);
+    }
+    if (q.size && !raf) raf = requestAnimationFrame(flush);
+  }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
+  // 新出現的區塊、版面變了：定時校正（不播動畫）
+  setInterval(() => { if (on() && !document.hidden) document.querySelectorAll(BOX).forEach(b => sync(b, false)); }, 400);
+  addEventListener('resize', () => setTimeout(() => document.querySelectorAll(BOX).forEach(b => { prev.delete(keyOf(b)); sync(b, false); }), 60));
+})();
 // ---------- 滑動切換：按住導覽列、分段按鈕、篩選鈕左右拖，經過哪個就切到哪個 ----------
 (function () {
   const SEL = '#tabbar, .seg, .chips, .kinds, .inst-tabs';
@@ -1462,6 +1550,11 @@ function enter(root) {
       st.drag = true;
       try { st.box.setPointerCapture(e.pointerId); } catch (x) {}
       if (st.tab) { tabDrag = true; st.lens = $('#lens'); st.box.classList.add('dragging'); st.lens.classList.add('moving'); }
+      else if (window.zqGlass && zqGlass.on() && st.box.matches('.seg, .chips, .kinds, .inst-tabs, .wq-lists')) {
+        st.glass = true; st.box._gdrag = true; st.lens = zqGlass.thumbOf(st.box);
+        st.lens.getAnimations().forEach(a => a.cancel());
+        st.lens.style.transition = 'none'; st.lens.classList.add('fx', 'show'); place(st, st.x0);
+      }
       else { st.lens = lensOf(st.box); st.lens.style.transition = 'opacity .2s'; place(st, st.x0); st.lens.classList.add('on'); }
     }
     e.preventDefault();
@@ -1478,6 +1571,8 @@ function enter(root) {
       tabDrag = false; s0.box.classList.remove('dragging');
       moveLens(current);
       setTimeout(() => s0.lens.classList.remove('moving'), 420);
+    } else if (s0.glass) {
+      zqGlass.settle(s0.box);
     } else {
       // 放開：鏡片吸附到選中的那一格再淡出
       const r = s0.items[s0.cur].getBoundingClientRect(), br = s0.box.getBoundingClientRect();
@@ -4050,7 +4145,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   }
   function units(node, out) {
     if (node.nodeType === 3) { if (isNum(node.data)) out.push(node); return out; }
-    if (node.nodeType !== 1 || SKIP.test(node.tagName) || node.classList.contains('glide-lens') || node.matches('.qt-leg, .wq-tk, .wq-nm, .we-row, .wq-lists, .wq-mk .lbl, [data-noroll]')) return out;
+    if (node.nodeType !== 1 || SKIP.test(node.tagName) || node.classList.contains('glide-lens') || node.classList.contains('gthumb') || node.matches('.qt-leg, .wq-tk, .wq-nm, .we-row, .wq-lists, .wq-mk .lbl, [data-noroll]')) return out;
     if (node.classList.contains('zr-n')) { out.push(node); return out; }
     for (const c of node.childNodes) units(c, out);
     return out;
@@ -4145,7 +4240,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
     if (busy) return;
     recs.forEach(r => {
       const t = r.target;
-      if (t.nodeType === 1 && (t.closest('.zr-n, .glide-lens, .qt-leg, .wq-tk, .wq-nm, .we-row') || SKIP.test(t.tagName))) return;
+      if (t.nodeType === 1 && (t.closest('.zr-n, .glide-lens, .gthumb, .qt-leg, .wq-tk, .wq-nm, .we-row') || SKIP.test(t.tagName))) return;
       if (r.type === 'attributes') { if (t.nodeType === 1 && t.querySelector && /\d/.test(t.textContent)) queue(t); return; }
       queue(r.type === 'characterData' ? t.parentNode : t);
     });
@@ -4172,6 +4267,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.29.0"></script>
+<script src="market.js?v=2.30.0"></script>
 </body>
 </html>
