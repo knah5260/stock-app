@@ -976,14 +976,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.26.0"></script>
-<script src="localapi.js?v=2.26.0"></script>
-<script src="importer.js?v=2.26.0"></script>
+<script src="engine.js?v=2.26.1"></script>
+<script src="localapi.js?v=2.26.1"></script>
+<script src="importer.js?v=2.26.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.26.0';
+const APP_VERSION = '2.26.1';
 const CHANGELOG = [
+  ['2.26.1', '2026-12-07 00:50', ['看盤跑馬燈的櫃買指數改用證交所資料（原本抓不到）']],
   ['2.26.0', '2026-12-07 00:40', ['新增「看盤」分頁：上方跑馬燈（指數、自選股、持股，可選要跑哪些，也能改成固定不動）、自選股與持股的即時價和當天走勢小圖，盤中每 5 秒更新', '個股看盤頁：即時價、開高低、量、漲跌停，走勢／5 分／日 K／週 K／月 K 線圖（均線、成交量、你的買賣點和平均成本線，可拖曳、長按看細節）', '到價提醒：漲到或跌到設定價格時通知並震動', '持股頁點股票改開個股看盤頁', '分頁切換動畫改成玻璃泡泡滑動', '即時動態的動態島可以選擇顯示加權指數（iPhone App 需更新）']],
   ['2.25.3', '2026-12-03 11:10', ['持股「已實現」加上當沖總損益（和一般買賣分開加總，含筆數與賺賠），當沖的每筆紀錄也會標示「當沖」']],
   ['2.25.2', '2026-12-02 12:00', ['資產目標試算：「單一標的」改成「目標試算」，直接填目前持有金額、一次投入或每月投入、目標金額，選擇「多久能達到」（填年報酬率）或「需要多少報酬率」（填年數），附資產走勢和不同報酬率的對照']],
@@ -4126,6 +4127,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.26.0"></script>
+<script src="market.js?v=2.26.1"></script>
 </body>
 </html>

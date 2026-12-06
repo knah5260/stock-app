@@ -106,7 +106,7 @@
     box.classList.toggle('fixed', fixed);
     const one = its.map(([s, n, c]) => {
       const q = spark[s] || {}, qq = quote[c] || {}, p = qq.p || q.p, y = qq.y || q.y, d = p && y ? p - y : 0;
-      return '<button class="tk-i" data-q="' + esc(c) + '"><span class="col tk-t"><b>' + esc(n) + '</b><span class="tk-p">' + f2(p) + '</span><span class="tk-c ' + cl(d) + '">' + (p && y ? (d >= 0 ? '+' : '−') + f2(Math.abs(d)) : '—') + '</span></span>' + mini(Object.assign({}, q, {p: p, y: y}), 88, 44) + '</button>';
+      return '<button class="tk-i"' + (c === '^TWOII' ? '' : ' data-q="' + esc(c) + '"') + '><span class="col tk-t"><b>' + esc(n) + '</b><span class="tk-p">' + f2(p) + '</span><span class="tk-c ' + cl(d) + '">' + (p && y ? (d >= 0 ? '+' : '−') + f2(Math.abs(d)) : '—') + '</span></span>' + mini(Object.assign({}, q, {p: p, y: y}), 88, 44) + '</button>';
     }).join('');
     // 一組的寬度不夠填滿畫面時多複製幾組，才不會捲到一半出現空白
     const sig = its.map(x => x[0]).join(',');
