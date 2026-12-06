@@ -82,10 +82,10 @@
     const ph = phase();
     $('#wq-sub').textContent = ph === 'open' ? '盤中・每 5 秒更新' : ph === 'after' ? '已收盤・資料整理中' : '已收盤';
     renderTicker();
-    const row = c => {
+    const row = (c, sec) => {
       const s = spark[ysym(c)] || {}, p = (quote[c] && quote[c].p) || s.p, y = (quote[c] && quote[c].y) || s.y, al = WL.alerts[c];
       const d = p && y ? p - y : 0, r = p && y ? d / y : 0;
-      return '<div class="wq-row" data-c="' + esc(c) + '">' +
+      return '<div class="wq-row" id="wqr-' + sec + '-' + esc(c) + '" data-c="' + esc(c) + '">' +
         '<span class="col wq-nm"><b>' + esc(info(c)[1]) + (al ? ' <span class="wq-bell" title="到價提醒">🔔</span>' : '') + '</b><span class="lbl">' + esc(c) + '</span></span>' +
         mini(Object.assign({}, s, {p: p, y: y}), 76, 30) +
         '<span class="col wq-px"><b class="' + cl(d) + '">' + f2(p) + '</b><span class="wq-chg ' + cl(d) + '">' + (y ? (r >= 0 ? '+' : '') + (r * 100).toFixed(2) + '%' : '—') + '</span></span></div>';
@@ -93,8 +93,8 @@
     const w = WL.watch, h = WL.held.filter(c => w.indexOf(c) < 0);
     $('#wq-lists').innerHTML = WL.lists.map((l, i) => '<button data-li="' + i + '"' + (i === WL.cur ? ' class="on"' : '') + '>' + esc(l.n) + '<span>' + l.c.length + '</span></button>').join('');
     $('#wq-list').innerHTML =
-      '<div class="card col wq-card"><div class="row"><span class="lbl">' + esc(WL.lists[WL.cur].n) + '</span><span class="lbl">' + w.length + ' 檔</span></div>' + (w.length ? w.map(row).join('') : '<span class="note" style="padding:8px 0 12px">這個清單還沒有股票，按右上角「編輯」加入</span>') + '</div>' +
-      (h.length ? '<div class="card col wq-card"><div class="row"><span class="lbl">我的持股</span><span class="lbl">' + h.length + ' 檔</span></div>' + h.map(row).join('') + '</div>' : '') +
+      '<div class="card col wq-card"><div class="row" data-noroll><span class="lbl">' + esc(WL.lists[WL.cur].n) + '</span><span class="lbl">' + w.length + ' 檔</span></div>' + (w.length ? w.map(c => row(c, 'w')).join('') : '<span class="note" style="padding:8px 0 12px">這個清單還沒有股票，按右上角「編輯」加入</span>') + '</div>' +
+      (h.length ? '<div class="card col wq-card"><div class="row" data-noroll><span class="lbl">我的持股</span><span class="lbl">' + h.length + ' 檔</span></div>' + h.map(c => row(c, 'h')).join('') + '</div>' : '') +
       '<span class="note" style="text-align:center">報價來源：證交所、Yahoo 股市，可能有幾秒到幾分鐘的延遲，僅供參考。</span>';
   }
   // ---------- 編輯看盤（獨立畫面）：加入／排序／移除自選股、跑馬燈設定 ----------
@@ -102,7 +102,8 @@
     const w = WL.watch, T = WL.ticker;
     $('#we-lists').innerHTML = '<div class="tk-chips">' + WL.lists.map((l, i) => '<button data-wl="' + i + '"' + (i === WL.cur ? ' class="on"' : '') + '>' + esc(l.n) + '（' + l.c.length + '）</button>').join('') + '<button data-wl="new">＋ 新增清單</button></div>' +
       '<div class="row" style="gap:8px"><input class="inp" id="we-name" maxlength="20" value="' + esc(WL.lists[WL.cur].n) + '" aria-label="清單名稱" style="flex:1">' +
-      '<button class="small" id="we-ren">改名</button>' + (WL.lists.length > 1 ? '<button class="small" id="we-dl" style="color:var(--up)">刪除清單</button>' : '') + '</div>';
+      '<button class="small" id="we-ren">改名</button>' + (WL.lists.length > 1 ? '<button class="small" id="we-dl" style="color:var(--up)">刪除清單</button>' : '') + '</div>' +
+      (WL.lists.length > 1 ? '<div class="row"><span class="lbl">清單順序</span><span class="wq-ed"><button id="we-lup" aria-label="往前移"' + (WL.cur ? '' : ' disabled') + '>←</button><button id="we-ldn" aria-label="往後移"' + (WL.cur < WL.lists.length - 1 ? '' : ' disabled') + '>→</button></span></div>' : '');
     $('#we-list').innerHTML = w.length ? w.map((c, i) => '<div class="we-row" data-c="' + esc(c) + '"><span class="col wq-nm"><b>' + esc(info(c)[1]) + '</b><span class="lbl">' + esc(c) + '</span></span>' +
       '<span class="wq-ed"><button data-mv="-1" aria-label="上移"' + (i ? '' : ' disabled') + '>↑</button><button data-mv="1" aria-label="下移"' + (i < w.length - 1 ? '' : ' disabled') + '>↓</button><button class="wq-del" data-del aria-label="移除">✕</button></span></div>').join('')
       : '<span class="note" style="padding:6px 0">這個清單還沒有股票，用上面的搜尋加入</span>';
@@ -235,6 +236,8 @@
         else { useList(+b.dataset.wl); renderEdit(); if (current === 'watch') { renderWatch(); pollWatch(true); } }
         return;
       }
+      const mvb = e.target.closest('#we-lup, #we-ldn');
+      if (mvb) { const i = WL.cur, j = i + (mvb.id === 'we-lup' ? -1 : 1); if (j < 0 || j >= WL.lists.length) return; WL.lists.splice(j, 0, WL.lists.splice(i, 1)[0]); useList(j); saveEdit(); return; }
       if (e.target.closest('#we-ren')) { const n = $('#we-name').value.trim(); if (!n) return; WL.lists[WL.cur].n = n.slice(0, 20); saveEdit(); toast('已改名'); return; }
       if (e.target.closest('#we-dl')) {
         const l = WL.lists[WL.cur];
