@@ -117,10 +117,11 @@
   const SYMS = [['0050', '元大台灣50', '上市', 196.2], ['2330', '台積電', '上市', 1185], ['2317', '鴻海', '上市', 221.5], ['3189', '景碩', '上櫃', 498],
     ['2454', '聯發科', '上市', 1210], ['00878', '國泰永續高股息', '上市', 21.9], ['1303', '南亞', '上市', 47.8], ['2303', '聯電', '上市', 52.1],
     ['2308', '台達電', '上市', 990], ['2882', '國泰金', '上市', 66.3], ['2891', '中信金', '上市', 41.5], ['006208', '富邦台50', '上市', 112.4]];
+  window.DEMO_SYMS = SYMS;
 
   // 示範：資產目標（算法和正式版相同，0050 長期報酬用固定 10%）
   // 示範：資產目標試算（年化報酬、殖利率是示範用的數字）
-  let GOAL = null;
+  let GOAL = null, WATCH = ['2454', '2308'], ALERTS = {'2330': {hi: 1250, lo: null}}, TICKER = {move: true, hide: []};
   const DST = {'0050': [0.2287, 8.9, 0.0206, 2], '2330': [0.3233, 8.9, 0.0146, 4], '2317': [0.1464, 8.9, 0.0317, 1], '3189': [0.093, 8.9, 0.031, 1], '00878': [0.1966, 6.4, 0.0965, 4], '006208': [0.229, 8.9, 0.0319, 2], '0056': [0.1646, 8.9, 0.1033, 4]};
   const dst = c => DST[c] ? {cagr: DST[c][0], years: DST[c][1], yld: DST[c][2], n1: DST[c][3]} : null;
   function demoCalc() {
@@ -191,6 +192,8 @@
       case 'appSaveFees': FEES = a[0]; return SETTINGS();
       case 'appSaveGoal': GOAL = a[0] ? {target: Math.round(+a[0].target), home: a[0].home !== false} : null; return GOAL;
       case 'appCalc': return demoCalc();
+      case 'appWatch': return {watch: WATCH.slice(), alerts: Object.assign({}, ALERTS), ticker: JSON.parse(JSON.stringify(TICKER)), held: holdings.map(h => h.code)};
+      case 'appSaveWatch': WATCH = (a[0].watch || []).slice(); ALERTS = Object.assign({}, a[0].alerts || {}); if (a[0].ticker) TICKER = JSON.parse(JSON.stringify(a[0].ticker)); return {watch: WATCH, alerts: ALERTS, ticker: TICKER};
       case 'appStockStat': return demoStock(String(a[0]).toUpperCase());
       case 'appSaveOptions': Object.assign(OPT, a[0]); return SETTINGS();
       case 'appSaveCredit': return SETTINGS();

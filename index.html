@@ -185,11 +185,43 @@ h2{margin:0;font-size:15px;font-weight:600}
 .legend{display:flex;gap:12px;font-size:12px;color:var(--mut)}
 .legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 /* 液態玻璃選單列 */
-.tabbar{position:absolute;left:max(16px, calc(50% - 250px));right:max(16px, calc(50% - 250px));bottom:max(10px, calc(env(safe-area-inset-bottom) - 14px));height:64px;padding:6px;border-radius:32px;display:flex;z-index:20;
+.tabbar{transform-origin:50% 100%;position:absolute;left:max(16px, calc(50% - 250px));right:max(16px, calc(50% - 250px));bottom:max(10px, calc(env(safe-area-inset-bottom) - 14px));height:64px;padding:6px;border-radius:32px;display:flex;z-index:20;
   background:linear-gradient(180deg,rgba(58,63,74,.55),rgba(28,31,38,.62));
   -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.10),0 14px 34px rgba(0,0,0,.55)}
-.tabbar .lens{position:absolute;top:6px;height:52px;width:calc((100% - 12px)/4);left:6px;border-radius:26px;pointer-events:none;
+
+/* 看盤 */
+/* 看盤用比較鮮豔的紅綠（跟其他頁的主題色分開） */
+#v-watch,#pg-quote{--up:#FF3B30;--dn:#30C158}
+.wq-tk{flex-shrink:0;margin:0 -18px;overflow:hidden;touch-action:pan-y;cursor:grab;-webkit-mask-image:none}
+.wq-tk>div{display:flex;width:max-content;will-change:transform}
+.wq-tk.fixed{overflow-x:auto;cursor:auto;touch-action:auto;scrollbar-width:none}.wq-tk.fixed::-webkit-scrollbar{display:none}.wq-tk.fixed>div{will-change:auto}
+.we-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.we-row:first-child{border-top:0}.wq-ed button:disabled{opacity:.3}
+.tk-chips{display:flex;flex-wrap:wrap;gap:8px}.tk-chips button{height:34px;padding:0 12px;border-radius:17px;border:1px solid #2E333C;background:transparent;color:var(--mut);font-size:14px}
+.tk-chips button.on{background:var(--card2);color:var(--tx);border-color:var(--tx);font-weight:600}
+.tk-i{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 18px;border:0;background:transparent;color:var(--tx);text-align:left;flex-shrink:0}
+.tk-t{gap:0;min-width:74px}.tk-t b{font-size:15px;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.tk-p{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.tk-c{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+@media (min-width:700px) and (min-height:600px){.wq-tk{margin:0 -32px}}
+@media (min-width:1100px) and (min-height:600px){.wq-tk{margin:0 -40px}}
+.wq-card{gap:0;padding-top:12px;padding-bottom:4px}.wq-card>.row{padding-bottom:6px}
+.wq-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.wq-nm{flex:1;min-width:0;gap:1px}.wq-nm b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wq-bell{font-size:11px}
+.wq-sp{flex-shrink:0}
+.wq-px{align-items:flex-end;gap:2px;min-width:78px}.wq-px b{font-size:17px;font-variant-numeric:tabular-nums}
+.wq-chg{font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;font-variant-numeric:tabular-nums}
+.wq-chg.up{background:color-mix(in srgb,var(--up) 18%,transparent)}.wq-chg.dn{background:color-mix(in srgb,var(--dn) 18%,transparent)}.wq-chg.zero{color:var(--mut)}
+.wq-ed{display:flex;gap:4px}.wq-ed button,.wq-del{width:30px;height:30px;border-radius:8px;border:1px solid #2E333C;background:var(--card2);color:var(--tx);font-size:14px;padding:0}
+.wq-del{color:var(--up)}
+.qt-ic.on{color:#F5C04A;border-color:#F5C04A}
+.qt-hero{gap:6px}.qt-px{font-size:38px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.qt-chg{font-size:16px;font-weight:700}
+.qt-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-top:8px}.qt-stats b{font-size:15px;font-variant-numeric:tabular-nums}
+.qt-leg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--mut);min-height:34px;font-variant-numeric:tabular-nums;padding:0 4px}
+.qt-chart{position:relative;height:340px;user-select:none;-webkit-user-select:none}.qt-chart canvas{display:block}
+.qt-tip{position:absolute;top:4px;display:none;background:rgba(20,22,27,.92);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;flex-direction:column;gap:2px;width:140px;pointer-events:none}
+.qt-tip span{display:block}
+.qt-zoom{padding:0 4px}
+.tabbar .lens{position:absolute;top:6px;height:52px;width:calc((100% - 12px)/5);left:6px;border-radius:26px;pointer-events:none;
   background:rgba(64,150,255,.22);box-shadow:inset 0 1px 0 rgba(150,200,255,.30),inset 0 0 0 1px rgba(90,170,255,.28);
   transition:transform .55s cubic-bezier(.34,1.35,.45,1),background .35s,box-shadow .35s}
 .tabbar .lens.moving{background:radial-gradient(120% 90% at 50% 20%,rgba(255,255,255,.22),rgba(255,255,255,.04) 60%);
@@ -341,6 +373,9 @@ body.guide .hi{display:inline-flex}
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.65),inset 4px 0 7px rgba(255,90,140,.4),inset -4px 0 7px rgba(80,170,255,.45),inset 0 -5px 10px rgba(255,255,255,.2),0 10px 26px rgba(0,0,0,.35);
   transition:opacity .2s}
 .glide-lens.on{opacity:1}
+.tabbar .lens.fx,.tabbar .lens.fx.moving{background:radial-gradient(130% 100% at 50% 15%,rgba(255,255,255,.26),rgba(255,255,255,.05) 62%)!important;
+  -webkit-backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 5px 0 8px rgba(255,90,140,.42),inset -5px 0 8px rgba(80,170,255,.48),inset 0 -6px 12px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.45)!important}
 .tabbar.dragging .lens{transition:background .35s,box-shadow .35s}
 /* ===== 動畫：採用 uimotion.fyi 的原始程式碼（類別名稱依本 App 調整）===== */
 /* Stagger Reveal（Linear）：240ms ease-out、上移 12px、每項延遲 60ms */
@@ -612,6 +647,14 @@ window.ZQ_THEMES = [
   <div id="ho-body" class="list"></div>
 </section>
 
+<!-- 看盤 -->
+<section class="view" id="v-watch" aria-label="看盤">
+  <div class="row" style="align-items:flex-end"><div class="col" style="gap:2px"><h1>看盤</h1><span class="sub" id="wq-sub">　</span></div><button class="small" id="wq-edit">編輯</button></div>
+  <div class="wq-tk" id="wq-tk" aria-label="跑馬燈：指數、自選股與持股"><div></div></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="zqgU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--up);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--up);stop-opacity:0"/></linearGradient><linearGradient id="zqgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--dn);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--dn);stop-opacity:0"/></linearGradient></defs></svg>
+  <div id="wq-list" class="col" style="gap:14px"></div>
+</section>
+
 <!-- 日曆 -->
 <section class="view" id="v-calendar" aria-label="報酬日曆">
   <h1>報酬日曆</h1>
@@ -685,6 +728,7 @@ window.ZQ_THEMES = [
   <div class="lens" id="lens"></div>
   <button data-v="overview" class="on" aria-label="總覽"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>總覽</button>
   <button data-v="holdings" aria-label="持股"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/></svg>持股</button>
+  <button data-v="watch" aria-label="看盤"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v3M7 15v5M17 4v5M17 17v3"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="9" width="4" height="8" rx="1"/></svg>看盤</button>
   <button data-v="calendar" aria-label="日曆"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>日曆</button>
   <button data-v="trade" aria-label="交易"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>交易</button>
 </nav>
@@ -834,6 +878,23 @@ window.ZQ_THEMES = [
   <span class="note" style="padding:0 4px">設定好扣款日和金額後，App 會找出還沒記錄的扣款，帶入當天收盤價和預估股數，你核對券商成交明細後一次存起來。</span>
 </section>
 
+<section class="page" id="pg-watchedit" aria-label="編輯看盤">
+  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1 style="flex:1">編輯看盤</h1><button class="small" data-back>完成</button></div>
+  <span class="sec">自選股</span>
+  <label class="search" for="we-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input type="search" id="we-add" placeholder="加入自選股：輸入名稱或代號" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="加入自選股"></label>
+  <div class="card col" id="we-list" style="gap:0;padding-top:4px;padding-bottom:4px"></div>
+  <span class="note" style="padding:0 4px">持股會自動出現在看盤頁，不用另外加入。</span>
+  <span class="sec">跑馬燈</span>
+  <div class="card col" id="we-tk" style="gap:12px"></div>
+</section>
+
+<section class="page" id="pg-quote" aria-label="個股看盤">
+  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><div class="col" style="flex:1;min-width:0;gap:0"><h1 id="qt-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</h1><span class="lbl" id="qt-code"></span></div>
+    <button class="iconbtn qt-ic" id="qt-bell" aria-label="到價提醒"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
+    <button class="iconbtn qt-ic" id="qt-star" aria-label="加入或移除自選股"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></button></div>
+  <div id="qt-body" class="col" style="gap:14px"></div>
+</section>
+
 <section class="page" id="pg-goal" aria-label="資產目標試算">
   <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1 style="flex:1">資產目標試算</h1></div>
   <div id="gp-body" class="col" style="gap:14px"><div class="skel"></div></div>
@@ -915,14 +976,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.25.3"></script>
-<script src="localapi.js?v=2.25.3"></script>
-<script src="importer.js?v=2.25.3"></script>
+<script src="engine.js?v=2.26.0"></script>
+<script src="localapi.js?v=2.26.0"></script>
+<script src="importer.js?v=2.26.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.25.3';
+const APP_VERSION = '2.26.0';
 const CHANGELOG = [
+  ['2.26.0', '2026-12-07 00:40', ['新增「看盤」分頁：上方跑馬燈（指數、自選股、持股，可選要跑哪些，也能改成固定不動）、自選股與持股的即時價和當天走勢小圖，盤中每 5 秒更新', '個股看盤頁：即時價、開高低、量、漲跌停，走勢／5 分／日 K／週 K／月 K 線圖（均線、成交量、你的買賣點和平均成本線，可拖曳、長按看細節）', '到價提醒：漲到或跌到設定價格時通知並震動', '持股頁點股票改開個股看盤頁', '分頁切換動畫改成玻璃泡泡滑動', '即時動態的動態島可以選擇顯示加權指數（iPhone App 需更新）']],
   ['2.25.3', '2026-12-03 11:10', ['持股「已實現」加上當沖總損益（和一般買賣分開加總，含筆數與賺賠），當沖的每筆紀錄也會標示「當沖」']],
   ['2.25.2', '2026-12-02 12:00', ['資產目標試算：「單一標的」改成「目標試算」，直接填目前持有金額、一次投入或每月投入、目標金額，選擇「多久能達到」（填年報酬率）或「需要多少報酬率」（填年數），附資產走勢和不同報酬率的對照']],
   ['2.25.1', '2026-12-02 11:50', ['資產目標試算：拿掉股息試算；單一標的可以直接點選自己的持股，報酬率多了「我的操作」（你買賣這檔的年化報酬，內部報酬率含股利）；退休規劃的「每月儲蓄」改名為「每月投入」']],
@@ -1105,7 +1167,7 @@ async function rawCall(fn, args, acct) {
 }
 // 快取：讀過的資料先立刻顯示，背景再向試算表拿最新的；有變動才重畫。
 // 資料存在手機裡，下次打開 App 也能馬上看到上次的畫面。
-const READS = /^app(Overview|Holdings|Realized|Performance|Records|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart|Calc|StockStat)$/;
+const READS = /^app(Overview|Holdings|Realized|Performance|Records|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart|Calc|StockStat|Watch)$/;
 const CK = 'zqCache2', inflight = {}, USED = {};
 let cache = {};
 if (!DEMO) { try { cache = JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { cache = {}; } }
@@ -1223,18 +1285,38 @@ function moveLens(v) {
   btns.forEach((b, k) => b.classList.toggle('on', k === i));
 }
 let lensT, tabDrag = false;
+
+// 切換分頁的動畫（仿 iOS 26 液態玻璃分頁列）：鏡片先鼓起成玻璃泡泡、帶著彈性滑到新分頁、再縮回；
+// 分頁列跟著微微放大，新分頁的圖示彈一下。只動 transform，GPU 處理，比較順。
+function tabFx(a, b) {
+  if (a < 0 || b < 0 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const lens = $('#lens'), bar = $('#tabbar'), btn = $$('#tabbar button')[b];
+  if (!lens.animate) return;
+  const d = b - a, far = Math.min(1, Math.abs(d) / 3), over = Math.sign(d) * 9;   // 衝過頭一點再彈回（%）
+  const T = (x, sx, sy) => 'translateX(' + x + '%) scale(' + sx + ',' + sy + ')';
+  clearTimeout(lensT);
+  lens.classList.add('moving', 'fx'); lens.style.transition = 'none';
+  (lens._fx && lens._fx.cancel());
+  lens._fx = lens.animate([
+    {transform: T(a * 100, 1, 1), offset: 0},
+    {transform: T(a * 100 + d * 8, 1.3, 1.24), offset: .16, easing: 'cubic-bezier(.3,0,.2,1)'},
+    {transform: T(b * 100 + over, 1.26 + far * .06, 1.2), offset: .62, easing: 'cubic-bezier(.25,.8,.35,1)'},
+    {transform: T(b * 100 - over * .3, 1.06, 1.04), offset: .82},
+    {transform: T(b * 100, 1, 1), offset: 1}
+  ], {duration: 520 + far * 140, easing: 'linear'});
+  lens._fx.onfinish = lens._fx.oncancel = () => { lens.style.transition = ''; lens._fx = null; };
+  lensT = setTimeout(() => { lens.classList.remove('fx'); if (!tabDrag) lens.classList.remove('moving'); }, 400 + far * 120);
+  bar.animate([{transform: 'scale(1)'}, {transform: 'scale(1.035,1.05)', offset: .3, easing: 'cubic-bezier(.3,0,.2,1)'}, {transform: 'scale(1)'}], {duration: 560, easing: 'cubic-bezier(.3,.7,.4,1)'});
+  const ic = btn.querySelector('svg');
+  if (ic) ic.animate([{transform: 'scale(1) translateY(0)'}, {transform: 'scale(.84) translateY(1px)', offset: .3}, {transform: 'scale(1.2) translateY(-2px)', offset: .62}, {transform: 'scale(.96)', offset: .82}, {transform: 'scale(1) translateY(0)'}],
+    {duration: 520, delay: 140, easing: 'cubic-bezier(.3,.7,.4,1)'});
+}
 function show(v, animate) {
   current = v;
   $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
-  if (animate) {
-    const lens = $('#lens');
-    lens.classList.add('moving');
-    const btn = $$('#tabbar button').find(b => b.dataset.v === tabOf(v));
-    btn.style.transform = 'scale(1.12)';
-    clearTimeout(lensT);
-    lensT = setTimeout(() => { if (!tabDrag) lens.classList.remove('moving'); btn.style.transform = ''; }, 480);
-  }
+  const from = $$('#tabbar button').findIndex(b => b.classList.contains('on'));
   moveLens(v);
+  if (animate && !tabDrag) tabFx(from, $$('#tabbar button').findIndex(b => b.dataset.v === tabOf(v)));
   const p = loaders[v] && !loaded[v] ? loaders[v]() : null;
   Promise.resolve(p).catch(() => {}).then(() => { if (current === v) { if (window.zqRollIn) zqRollIn($('#v-' + v)); enter($('#v-' + v)); } });
 }
@@ -1742,7 +1824,7 @@ $('#yr-pdf').onclick = () => {
 // ---------- 個股走勢＋買賣點 ----------
 $('#ho-body').addEventListener('click', e => {
   const c = e.target.closest('[data-sk]'); if (!c || !c.dataset.sk) return;
-  openStock(c.dataset.sk, c.dataset.nm, +c.dataset.avg || 0);
+  if (window.openQuote) openQuote(c.dataset.sk); else openStock(c.dataset.sk, c.dataset.nm, +c.dataset.avg || 0);
 });
 function openStock(code, name, avg) {
   openSheet('<h2>' + esc(name) + ' <span class="lbl" style="font-weight:400">' + esc(code) + '</span></h2><div id="sk-rb"></div>' +
@@ -2139,6 +2221,8 @@ let HSUM = null;   // 最近一次持股合計（給說明帶入你的數字）
 const hiB = k => '<button class="hi" type="button" data-k="' + k + '" aria-label="說明：' + HELP[k][0] + '">' + HI_SVG + '</button>';   // 動態產生的卡片用
 const you = h => h ? '<div class="you">' + (DEMO ? '以示範資料為例：' : '以你的資料為例：') + h + '</div>' : '';
 const HELP = {
+  watch: ['看盤', () => '自選股和持股的即時報價。盤中（9:00–13:30）App 開著時每 5 秒更新價格，小走勢圖每 30 秒更新。點一檔股票看即時五檔、走勢圖和日／週／月 K 線。報價來自證交所與 Yahoo 股市，可能有延遲，僅供參考。'],
+  qtalert: ['到價提醒', () => '股價漲到（含）或跌到（含）你設定的價格時，跳出通知並震動。App 開著時（在任何畫面）盤中每 5 秒檢查一次；同一檔股票每個方向一天只提醒一次。App 完全關掉時不會提醒。'],
   mv: ['台股總資產', () => '所有持股以<b>最新收盤價</b>計算的市值合計（融資買進的股票也算進去，融券不算）。股價每個交易日 15:40、21:10 各更新一次；盤中 App 開著時，每 5 秒改用即時成交價，上方會顯示「盤中即時」。收盤後如果正式資料還沒進來，會先用即時報價的收盤成交價（上方顯示「即時報價」）。' +
     you(ovData && !ovData.empty ? '目前總資產 ' + fmt(ovData.mv) + ' 元（' + md(ovData.asOf) + ' 收盤）。' : '')],
   today: ['今日損益', () => '最近一個交易日，持股市值的漲跌加上當天已實現的損益和股利。今天才買的股票從<b>買進價</b>起算（不是昨收），所以會和券商「今日損益」一致。百分比＝今日損益 ÷（前一天總資產＋今天新買進的金額）。' +
@@ -2191,7 +2275,7 @@ const HELP_AT = [
   ['#v-overview .card .lbl', 'mv', '台股總資產'], ['#v-overview .lbl', 'today', '今日損益'], ['#v-overview .lbl', 'range', '區間累計損益'],
   ['#v-overview .lbl', 'reth', '庫存報酬'], ['#v-overview .lbl', 'retm', '投入報酬'], ['#v-overview .lbl', 'rett', '淨值報酬'],
   ['#v-overview h2', 'cmp', '報酬率對比'], ['#v-overview h2', 'risk', '風險指標'], ['#v-overview h2', 'heat', '每月報酬'],
-  ['#v-holdings h1', 'holdings'], ['#v-calendar h1', 'calendar'], ['#tr-title', 'trade'],
+  ['#v-holdings h1', 'holdings'], ['#v-watch h1', 'watch'], ['#v-calendar h1', 'calendar'], ['#tr-title', 'trade'],
   ['#tr-dtrow > span', 'daytrade'], ['.note-row > span', 'note'], ['#v-records h1, #v-trade ~ section h1', 'records', '交易紀錄'],
   ['#pg-corp .phead h1', 'corp'], ['#pg-divinc .phead h1', 'divinc'], ['#pg-dca .phead h1', 'dca'], ['#pg-batch .phead h1', 'batch'], ['#pg-import .phead h1', 'import'],
   ['#pg-settings .sec', 'accounts', '帳戶'], ['#pg-settings h2', 'fees', '手續費折扣'], ['#pg-settings .sec', 'credit', '信用交易'], ['#pg-settings .sec', 'nhi', '股利'],
@@ -2447,7 +2531,7 @@ window.onNativeLive = (on, info) => { NATIVE_LIVE = !!on; NATIVE_LIVE_INFO = inf
 if (NATIVE) document.addEventListener('visibilitychange', () => { if (!document.hidden) nativeSync(); });
 
 // iPhone App 設定（只在 App 裡顯示）：即時動態、動態島樣式、同步的帳戶
-const LIVE_ISLANDS = [['day', '今日損益'], ['pct', '今日損益＋漲跌幅'], ['mv', '市值＋今日損益'], ['top', '最大持股的漲跌']];
+const LIVE_ISLANDS = [['day', '今日損益'], ['pct', '今日損益＋漲跌幅'], ['mv', '市值＋今日損益'], ['top', '最大持股的漲跌'], ['idx', '加權指數＋漲跌幅']];
 const LIVE_LOCKS = [['std', '標準'], ['big', '大字今日損益'], ['list', '持股清單'], ['line', '一行精簡']];
 const LIVE_WATCH = [['day', '大字今日損益'], ['mv', '市值＋今日損益'], ['top', '前兩大持股']];
 const WATCH_ALERT = [['0', '關閉'], ['1', '±1%'], ['2', '±2%'], ['3', '±3%'], ['5', '±5%'], ['7', '±7%']];
@@ -3872,7 +3956,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
     if (ph === 'after' && !force && Date.now() - lastAt < 600000) return;
     busy = true;
     try {
-      const cs = await heldCodes();
+      const cs = [...new Set((await heldCodes()).concat(window.zqAlertCodes ? zqAlertCodes() : []))];
       if (!cs.length) return;
       lastAt = Date.now();
       const r = await fetch(LIVE_URL + '?c=' + encodeURIComponent(cs.join(',')), {cache: 'no-store'});
@@ -3883,6 +3967,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
       const px = {}, prev = {};
       Object.keys(j.q || {}).forEach(c => { const v = j.q[c].p; if (v > 0) px[c] = v; if (j.q[c].y > 0) prev[c] = j.q[c].y; });
       if (!Object.keys(px).length) return;
+      if (window.zqAlertCheck) zqAlertCheck(j.q || {});
       const old = window.ZQ_LIVE;
       const same = old && old.day === today && JSON.stringify(old.px) === JSON.stringify(Object.assign({}, old.px, px));
       window.ZQ_LIVE = {day: today, px: Object.assign({}, old && old.day === today ? old.px : {}, px), prev: Object.assign({}, old && old.day === today ? old.prev : {}, prev), t: j.t || '', rev: ++rev};
@@ -4014,7 +4099,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
     if (busy) return;
     recs.forEach(r => {
       const t = r.target;
-      if (t.nodeType === 1 && (t.closest('.zr-n, .glide-lens') || SKIP.test(t.tagName))) return;
+      if (t.nodeType === 1 && (t.closest('.zr-n, .glide-lens, .qt-leg, .wq-tk, .wq-nm, .we-row') || SKIP.test(t.tagName))) return;
       if (r.type === 'attributes') { if (t.nodeType === 1 && t.querySelector && /\d/.test(t.textContent)) queue(t); return; }
       queue(r.type === 'characterData' ? t.parentNode : t);
     });
@@ -4041,5 +4126,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
+<script src="market.js?v=2.26.0"></script>
 </body>
 </html>
