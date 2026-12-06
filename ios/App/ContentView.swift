@@ -13,15 +13,19 @@ struct ContentView: View {
     @ObservedObject private var tabs = NativeTabs.shared
 
     var body: some View {
+        GeometryReader { geo in
         ZStack(alignment: .bottom) {
             WebAppView(model: model)
                 .ignoresSafeArea()
-            // 系統原生的分頁列（iOS 26 起是液態玻璃），取代網頁畫的那條
+            // 系統原生的分頁列（iOS 26 起是液態玻璃），取代網頁畫的那條；
+            // 往下移到和原本網頁分頁列一樣的高度（離螢幕底約 20 點）
             if tabs.ready && tabs.visible {
                 NativeTabBar(tabs: tabs) { v in model.web?.selectTab(v) }
                     .fixedSize(horizontal: false, vertical: true)
+                    .offset(y: max(0, geo.safeAreaInsets.bottom - 5))
                     .transition(.opacity)
             }
+        }
         }
             .animation(.easeInOut(duration: 0.2), value: tabs.visible)
             .background(Color.black)
