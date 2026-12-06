@@ -192,7 +192,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 
 /* 看盤 */
 /* 看盤用比較鮮豔的紅綠（跟其他頁的主題色分開） */
-#v-watch,#pg-quote{--up:#FF3B30;--dn:#30C158}
+#v-watch,#pg-quote,#pg-chip{--up:#FF3B30;--dn:#30C158}
 .wq-tk{flex-shrink:0;margin:0 -18px;overflow:hidden;touch-action:pan-y;cursor:grab;-webkit-mask-image:none}
 .wq-tk>div{display:flex;width:max-content;will-change:transform}
 .wq-tk.fixed{overflow-x:auto;cursor:auto;touch-action:auto;scrollbar-width:none}.wq-tk.fixed::-webkit-scrollbar{display:none}.wq-tk.fixed>div{will-change:auto}
@@ -200,6 +200,10 @@ h2{margin:0;font-size:15px;font-weight:600}
 .wq-lists{display:flex;gap:8px;overflow-x:auto;flex-shrink:0;margin:0 -18px;padding:0 18px;scrollbar-width:none}.wq-lists::-webkit-scrollbar{display:none}
 .wq-lists button{flex-shrink:0;height:36px;padding:0 14px;border-radius:18px;border:1px solid #2E333C;background:transparent;color:var(--mut);font-size:15px;display:flex;align-items:center;gap:6px}
 .wq-lists button span{font-size:12px;opacity:.7}.wq-lists button.on{background:var(--tx);color:var(--bg);border-color:var(--tx);font-weight:700}
+.we-mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.we-mrow input{width:20px;height:20px;accent-color:var(--acc)}
+.qt-chipbtn{flex-shrink:0;height:30px;padding:0 12px;border-radius:15px;border:1px solid #2E333C;background:var(--card2);color:var(--tx);font-size:14px;font-weight:600}
+.ch-t{display:flex;flex-direction:column}.ch-r{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}.ch-r span:not(:first-child),.ch-r b{text-align:right}
+.ch-h{border-top:0;color:var(--mut);font-size:12px}.ch-sum{font-weight:700}.ch-sum span:first-child{color:var(--tx)}
 .tk-chips{display:flex;flex-wrap:wrap;gap:8px}.tk-chips button{height:34px;padding:0 12px;border-radius:17px;border:1px solid #2E333C;background:transparent;color:var(--mut);font-size:14px}
 .tk-chips button.on{background:var(--card2);color:var(--tx);border-color:var(--tx);font-weight:600}
 .tk-i{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 18px;border:0;background:transparent;color:var(--tx);text-align:left;flex-shrink:0}
@@ -889,15 +893,21 @@ window.ZQ_THEMES = [
   <span class="sec">自選清單</span>
   <div class="card col" id="we-lists" style="gap:12px"></div>
   <span class="sec">這個清單的股票</span>
-  <label class="search" for="we-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input type="search" id="we-add" placeholder="加入自選股：輸入名稱或代號" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="加入自選股"></label>
+  <label class="search" for="we-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input type="search" id="we-add" placeholder="輸入名稱或代號（多檔用空格隔開）" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="加入自選股"></label>
+  <div class="card col" id="we-multi" style="gap:4px;display:none"></div>
   <div class="card col" id="we-list" style="gap:0;padding-top:4px;padding-bottom:4px"></div>
   <span class="note" style="padding:0 4px">持股會自動出現在看盤頁，不用另外加入。</span>
   <span class="sec">跑馬燈</span>
   <div class="card col" id="we-tk" style="gap:12px"></div>
 </section>
 
+<section class="page" id="pg-chip" aria-label="籌碼">
+  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><div class="col" style="flex:1;min-width:0;gap:0"><h1 id="ch-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">籌碼</h1><span class="lbl" id="ch-code"></span></div></div>
+  <div id="qt-chip"></div>
+</section>
+
 <section class="page" id="pg-quote" aria-label="個股看盤">
-  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><div class="col" style="flex:1;min-width:0;gap:0"><h1 id="qt-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</h1><span class="lbl" id="qt-code"></span></div>
+  <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><div class="col" style="flex:1;min-width:0;gap:0"><div class="row" style="justify-content:flex-start;gap:8px;min-width:0"><h1 id="qt-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">—</h1><button class="qt-chipbtn" id="qt-chipbtn">籌碼</button></div><span class="lbl" id="qt-code"></span></div>
     <button class="iconbtn qt-ic" id="qt-bell" aria-label="到價提醒"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
     <button class="iconbtn qt-ic" id="qt-star" aria-label="加入或移除自選股"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></button></div>
   <div id="qt-body" class="col" style="gap:14px"></div>
@@ -984,14 +994,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.27.0"></script>
-<script src="localapi.js?v=2.27.0"></script>
-<script src="importer.js?v=2.27.0"></script>
+<script src="engine.js?v=2.28.0"></script>
+<script src="localapi.js?v=2.28.0"></script>
+<script src="importer.js?v=2.28.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.27.0';
+const APP_VERSION = '2.28.0';
 const CHANGELOG = [
+  ['2.28.0', '2026-12-07 01:50', ['個股看盤頁股票名稱右邊加上「籌碼」按鈕，打開三大法人畫面：近 1／5／10／20 日，外資、外資自營商、投信、自營商（自行、避險）各自的買進、賣出、買賣超，連買連賣天數，外資持股比例與變化', '編輯看盤：一次輸入多個代號（空格隔開），勾選後一次加入']],
   ['2.27.0', '2026-12-07 01:20', ['看盤：自選清單不限組數，上方切換；只抓正在看的那組和持股，其他組不抓（省流量）', '編輯看盤：新增、改名、刪除清單', 'iPhone App 的分頁列改用系統原生的液態玻璃分頁列（App 需更新）']],
   ['2.26.3', '2026-12-07 01:05', ['看盤功能只在 iPhone App 裡顯示，網頁版拿掉']],
   ['2.26.2', '2026-12-07 01:00', ['個股看盤頁「我的部位」虧損時漏了負號']],
@@ -2248,6 +2259,7 @@ const hiB = k => '<button class="hi" type="button" data-k="' + k + '" aria-label
 const you = h => h ? '<div class="you">' + (DEMO ? '以示範資料為例：' : '以你的資料為例：') + h + '</div>' : '';
 const HELP = {
   watch: ['看盤', () => '自選股和持股的即時報價。盤中（9:00–13:30）App 開著時每 5 秒更新價格，小走勢圖每 30 秒更新。點一檔股票看即時五檔、走勢圖和日／週／月 K 線。報價來自證交所與 Yahoo 股市，可能有延遲，僅供參考。'],
+  chip: ['三大法人', () => '證交所、櫃買中心每天盤後公布的三大法人買賣資料，單位是「張」。可以看近 1、5、10、20 個交易日的累計：外資（不含外資自營商）、外資自營商、投信、自營商（自行買賣、避險）各自的買進、賣出、買賣超。「連 3 買」＝最近連續 3 個交易日買超。外資持股比例是全體外資及陸資持股占發行股數的比率。紅色是買超或增加，綠色是賣超或減少。'],
   qtalert: ['到價提醒', () => '股價漲到（含）或跌到（含）你設定的價格時，跳出通知並震動。App 開著時（在任何畫面）盤中每 5 秒檢查一次；同一檔股票每個方向一天只提醒一次。App 完全關掉時不會提醒。'],
   mv: ['台股總資產', () => '所有持股以<b>最新收盤價</b>計算的市值合計（融資買進的股票也算進去，融券不算）。股價每個交易日 15:40、21:10 各更新一次；盤中 App 開著時，每 5 秒改用即時成交價，上方會顯示「盤中即時」。收盤後如果正式資料還沒進來，會先用即時報價的收盤成交價（上方顯示「即時報價」）。' +
     you(ovData && !ovData.empty ? '目前總資產 ' + fmt(ovData.mv) + ' 元（' + md(ovData.asOf) + ' 收盤）。' : '')],
@@ -4152,6 +4164,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.27.0"></script>
+<script src="market.js?v=2.28.0"></script>
 </body>
 </html>

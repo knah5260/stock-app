@@ -198,6 +198,22 @@
     $('#wq-list').addEventListener('click', e => { const r = e.target.closest('.wq-row'); if (r) openQuote(r.dataset.c); });
     $('#wq-lists').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b || +b.dataset.li === WL.cur) return; useList(+b.dataset.li); renderWatch(); pollWatch(true); });
     const inp = $('#we-add'); attachPicker(inp);
+    // 一次輸入多個代號（空格或逗號隔開）：列出每一個，勾選後一次加入
+    const multi = () => {
+      const box = $('#we-multi'), toks = [...new Set(inp.value.toUpperCase().split(/[\s,，、]+/).filter(Boolean))];
+      if (toks.length < 2) { box.innerHTML = ''; box.style.display = 'none'; return; }
+      const hits = toks.map(t => { const x = SIX && SIX[t] ? SIX[t] : (symSearch(t)[0] || null); return [t, x]; });
+      box.style.display = '';
+      box.innerHTML = hits.map(([t, x]) => x ? '<label class="we-mrow"><input type="checkbox" data-mc="' + esc(x[0]) + '"' + (WL.watch.indexOf(x[0]) >= 0 ? ' disabled' : ' checked') + '><b>' + esc(x[1]) + '</b><span class="lbl">' + esc(x[0]) + (WL.watch.indexOf(x[0]) >= 0 ? '・已在清單' : '') + '</span></label>'
+        : '<div class="we-mrow"><span class="lbl">「' + esc(t) + '」找不到</span></div>').join('') +
+        '<button class="primary" id="we-madd">加入勾選的股票</button>';
+      $('#we-madd').onclick = async () => {
+        const cs = [...box.querySelectorAll('input[data-mc]:checked')].map(x => x.dataset.mc).filter(c => WL.watch.indexOf(c) < 0);
+        if (!cs.length) { toast('沒有要加入的股票'); return; }
+        WL.watch.push(...cs); inp.value = ''; multi(); await saveEdit(); toast('已加入 ' + cs.length + ' 檔到「' + WL.lists[WL.cur].n + '」'); sparkAt = 0;
+      };
+    };
+    inp.addEventListener('input', multi);
     inp.addEventListener('change', async () => {
       const c = (inp.value.match(/（(.+)）$/) || [])[1]; if (!c) return;
       inp.value = ''; inp.blur();
@@ -269,7 +285,7 @@
   let qTimer = 0, kAt = 0;
   async function openQuote(code) {
     await syms();
-    QS.code = String(code).toUpperCase(); QS.det = null; QS.data = {}; QS.off = 0; QS.pos = null;
+    QS.code = String(code).toUpperCase(); QS.marg = 0; QS.det = null; QS.data = {}; QS.off = 0; QS.pos = null;
     openPage('quote');
   }
   window.openQuote = openQuote;
@@ -282,6 +298,7 @@
     if (!WL) await wlLoad().catch(() => {});
     renderQuoteShell();
     pollQuote(true);
+    $('#qt-chipbtn').style.display = isIdx ? 'none' : '';
     if (!isIdx) loadMine(c);
   }
   function renderQuoteShell() {
@@ -489,6 +506,10 @@
       const units = mine.reduce((s, h) => s + (h.units || 0), 0), cost = mine.reduce((s, h) => s + (h.cost !== undefined ? h.cost : (h.avg || 0) * (h.units || 0)), 0),
         mv = mine.reduce((s, h) => s + (h.mv !== undefined ? h.mv : (h.price || 0) * (h.units || 0)), 0), pl = mv - cost;
       QS.pos = {avg: units ? cost / units : null, trades: ch.trades || []};
+      // 這檔的融資維持率＝融資股票市值 ÷ 融資金額（券商是整戶合併計算，這裡只看這一檔）
+      const loan = mine.reduce((s, h) => s + (h.loan || 0), 0), mtU = mine.reduce((s, h) => s + (h.mt || 0), 0), px = (QS.det && QS.det.p) || (mine[0] && mine[0].price) || 0;
+      QS.marg = loan > 0 && mtU > 0 && px ? px * mtU / loan : 0;
+      if (CH.data && CH.code === c) renderChip();
       drawK();
       $('#qt-mine').innerHTML = units ? '<div class="card col" style="gap:10px"><div class="row"><span class="lbl">我的部位</span><span class="lbl">' + fmt(units) + ' 股</span></div>' +
         '<div class="qt-stats">' + [['平均成本', f2(cost / units)], ['市值', fmt(mv)], ['未實現損益', '<span class="' + cl(pl) + '">' + (pl > 0 ? '+' : pl < 0 ? '−' : '') + fmt(pl) + '</span>'], ['報酬率', '<span class="' + cl(pl) + '">' + (cost ? (pl / cost * 100).toFixed(2) + '%' : '—') + '</span>']].map(([l, v]) => '<span class="col"><span class="lbl">' + l + '</span><b>' + v + '</b></span>').join('') + '</div>' +
@@ -496,6 +517,69 @@
         : (QS.pos.trades.length ? '<div class="card"><span class="lbl">你目前沒有持有，K 線上會標出你以前的 ' + QS.pos.trades.length + ' 筆買賣</span></div>' : '');
     } catch (e) {}
   }
+
+  // ======================================================================
+  // 籌碼卡：三大法人、融資融券、外資持股（證交所、櫃買中心盤後公開資料，每天晚上更新一次）
+  // ======================================================================
+  const CH = {k: (() => { try { return localStorage.getItem('zqChipK') || 't'; } catch (e) { return 't'; } })(), p: (() => { try { return +localStorage.getItem('zqChipP') || 1; } catch (e) { return 1; } })(), data: null, code: ''};
+  // 每天一列：[外資買, 外資賣, 外資自營商買, 賣, 投信買, 賣, 自營商自行買, 賣, 自營商避險買, 賣, 外資持股%]（張）
+  const WHO = [['外資', [0]], ['外資自營商', [2]], ['投信', [4]], ['自營商（自行）', [6]], ['自營商（避險）', [8]]];
+  const GRP = {t: ['三大法人', [0, 2, 4, 6, 8]], f: ['外資', [0, 2]], i: ['投信', [4]], d: ['自營商', [6, 8]]};
+  async function chipData(c) {
+    if (DEMO) return mockChip(c);
+    const sh = /\d$/.test(c) ? c.slice(-1) : String(c.charCodeAt(c.length - 1) % 10);
+    const r = await fetch('data/chip/' + sh + '.json?v=' + twDay());
+    if (!r.ok) throw new Error('籌碼資料讀取失敗');
+    const j = await r.json(), rows = j.c[c];
+    return rows && j.v === 2 ? {d: j.d, r: rows} : null;
+  }
+  async function loadChip(c) {
+    const box = $('#qt-chip'); if (!box) return;
+    box.innerHTML = '<div class="card col"><span class="lbl">三大法人</span><div class="skel" style="height:120px"></div></div>';
+    try { CH.data = await chipData(c); CH.code = c; } catch (e) { CH.data = null; }
+    if (QS.code !== c) return;
+    renderChip();
+  }
+  const sgnN = v => v === null || v === undefined ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US');
+  function renderChip() {
+    const box = $('#qt-chip'), D = CH.data; if (!box) return;
+    if (!D) { box.innerHTML = '<div class="card col"><span class="lbl">三大法人</span><span class="note">這檔沒有三大法人資料（例如興櫃）。</span></div>'; return; }
+    const n = D.d.length, P = Math.min(CH.p, n), rows = D.r.slice(-P);
+    const bs = ix => ix.reduce((a, j) => { rows.forEach(x => { if (x) { a[0] += x[j] || 0; a[1] += x[j + 1] || 0; } }); return a; }, [0, 0]);
+    const netDay = (x, ix) => x ? ix.reduce((a, j) => a + (x[j] || 0) - (x[j + 1] || 0), 0) : 0;
+    // 連續買超／賣超天數
+    const streak = ix => { let k = 0, sg = 0; for (let i = n - 1; i >= 0; i--) { const v = netDay(D.r[i], ix), s2 = Math.sign(v); if (!s2) break; if (!sg) sg = s2; if (s2 !== sg) break; k++; } return sg ? (sg > 0 ? '連 ' + k + ' 買' : '連 ' + k + ' 賣') : '—'; };
+    const md = d => d ? d.slice(5).replace('-', '/') : '';
+    const line = (name, ix, strong) => { const [b, sl] = bs(ix), net = b - sl; return '<div class="ch-r' + (strong ? ' ch-sum' : '') + '"><span>' + name + '</span><span>' + b.toLocaleString('en-US') + '</span><span>' + sl.toLocaleString('en-US') + '</span><b class="' + cl(net) + '">' + sgnN(net) + '</b></div>'; };
+    const k = GRP[CH.k] || GRP.t, vals = D.r.map(x => netDay(x, k[1]));
+    const W = 320, H = 96, mx = Math.max(1, ...vals.map(v => Math.abs(v))), bw = W / Math.max(n, 1), mid = H / 2;
+    const bars = vals.map((v, i) => { if (!v) return ''; const h = Math.abs(v) / mx * (mid - 4); return '<rect x="' + (i * bw + bw * 0.15).toFixed(1) + '" y="' + (v > 0 ? mid - h : mid).toFixed(1) + '" width="' + (bw * 0.7).toFixed(1) + '" height="' + Math.max(1, h).toFixed(1) + '" rx="1.5" fill="' + (v > 0 ? 'var(--up)' : 'var(--dn)') + (i >= n - P ? '' : '" opacity=".35') + '"/>'; }).join('');
+    const q = D.r.map(x => x ? x[10] : null), qL = q[n - 1], qd = m => qL != null && q[n - 1 - m] != null ? qL - q[n - 1 - m] : null;
+    const kv = (l, v, c2) => '<span class="col"><span class="lbl">' + l + '</span><b' + (c2 ? ' class="' + c2 + '"' : '') + '>' + v + '</b></span>';
+    box.innerHTML = '<div class="card col" style="gap:12px"><div class="row"><span class="lbl">三大法人 ' + hiB('chip') + '</span><span class="lbl">' + md(D.d[n - 1]) + ' 盤後・單位：張</span></div>' +
+      '<div class="seg" id="ch-p" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + [1, 5, 10, 20].map(p => '<button data-p="' + p + '"' + (p === CH.p ? ' class="on"' : '') + '>' + (p === 1 ? '近 1 日' : p + ' 日') + '</button>').join('') + '</div>' +
+      '<div class="ch-t"><div class="ch-r ch-h"><span>' + (P === 1 ? md(D.d[n - 1]) : md(D.d[n - P]) + '–' + md(D.d[n - 1])) + '</span><span>買進</span><span>賣出</span><span>買賣超</span></div>' +
+      WHO.map(w => line(w[0], w[1])).join('') + line('外資合計', [0, 2], true) + line('自營商合計', [6, 8], true) + line('三大法人', [0, 2, 4, 6, 8], true) + '</div>' +
+      '<div class="qt-stats">' + [['外資', [0, 2]], ['投信', [4]], ['自營商', [6, 8]], ['三大', [0, 2, 4, 6, 8]]].map(([l, ix]) => { const t = streak(ix); return kv(l, t, /買/.test(t) ? 'up' : /賣/.test(t) ? 'dn' : ''); }).join('') +
+      kv('外資持股', qL == null ? '—' : qL.toFixed(2) + '%') + kv('5 日變化', qd(4) == null ? '—' : (qd(4) >= 0 ? '+' : '') + qd(4).toFixed(2) + '%', qd(4) == null ? '' : cl(qd(4))) + kv('20 日變化', qd(n - 1) == null ? '—' : (qd(n - 1) >= 0 ? '+' : '') + qd(n - 1).toFixed(2) + '%', qd(n - 1) == null ? '' : cl(qd(n - 1))) + '</div>' +
+      '<div class="seg qt-iv" id="ch-k" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + Object.keys(GRP).map(x => '<button data-k="' + x + '"' + (x === CH.k ? ' class="on"' : '') + '>' + GRP[x][0].replace('三大法人', '三大') + '</button>').join('') + '</div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="none" style="display:block"><line x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="var(--line)"/>' + bars + '</svg>' +
+      '<div class="row"><span class="lbl">' + md(D.d[0]) + '</span><span class="lbl">' + k[0] + '每日買賣超・近 ' + n + ' 個交易日</span><span class="lbl">' + md(D.d[n - 1]) + '</span></div>' +
+      '<span class="note">資料來源：證交所、櫃買中心盤後公開資料。連買／連賣算到最近一個交易日。</span></div>';
+    document.querySelectorAll('#ch-k button').forEach(b => b.onclick = () => { CH.k = b.dataset.k; try { localStorage.setItem('zqChipK', CH.k); } catch (e) {} renderChip(); });
+    document.querySelectorAll('#ch-p button').forEach(b => b.onclick = () => { CH.p = +b.dataset.p; try { localStorage.setItem('zqChipP', CH.p); } catch (e) {} renderChip(); });
+  }
+  function mockChip(c) {
+    const r = rng(c + 'chip'), D = mockDaily(c), d = [], rows = [];
+    let q = 30 + r() * 50;
+    const v = () => Math.round(r() * 6000);
+    for (let i = D.t.length - 20; i < D.t.length; i++) {
+      d.push(new Date(D.t[i] * 1000).toISOString().slice(0, 10)); q += (r() - 0.5) * 0.3;
+      rows.push([v(), v(), Math.round(r() * 20), Math.round(r() * 20), Math.round(r() * 900), Math.round(r() * 900), Math.round(r() * 400), Math.round(r() * 400), Math.round(r() * 700), Math.round(r() * 700), Math.round(q * 100) / 100]);
+    }
+    return {d: d, r: rows};
+  }
+
   // 到價提醒設定
   function renderAlertCard() {
     const c = QS.code; if (c.charAt(0) === '^') return;
@@ -514,7 +598,17 @@
     };
     const clr = $('#al-clr'); if (clr) clr.onclick = async () => { delete WL.alerts[c]; try { await wlSave(); toast('已清除提醒'); $('#qt-bell').classList.remove('on'); renderAlertCard(); } catch (e) { toast(errMsg(e)); } };
   }
+  // 籌碼畫面：從個股頁名稱右邊的「籌碼」按鈕打開，返回時回到個股頁
+  function openChip() {
+    const c = QS.code; if (!c || c.charAt(0) === '^') return;
+    $('#ch-name').textContent = info(c)[1]; $('#ch-code').textContent = c + '・三大法人';
+    $$('.page').forEach(x => x.classList.toggle('on', x.id === 'pg-chip')); pageCur = 'chip'; $('#pg-chip').scrollTop = 0;
+    clearTimeout(qTimer);
+    if (CH.code !== c || !CH.data) loadChip(c); else renderChip();
+  }
   function bindQuotePage() {
+    $('#qt-chipbtn').onclick = openChip;
+    $('#pg-chip [data-back]').onclick = () => { $$('.page').forEach(x => x.classList.toggle('on', x.id === 'pg-quote')); pageCur = 'quote'; pollQuote(true); };
     $('#qt-star').onclick = async () => {
       if (!WL) await wlLoad();
       const c = QS.code, i = WL.watch.indexOf(c);
