@@ -391,7 +391,7 @@ async function chips() {
   const ds = have.filter(d => want.indexOf(d) >= 0).sort(), dayData = ds.map(d => readJ('chip/day/' + d + '.json', {}));
   const shards = {}; for (let i = 0; i < 10; i++) shards[i] = {d: ds, c: {}};
   const codes = new Set(); dayData.forEach(o => Object.keys(o).forEach(k => codes.add(k)));
-  codes.forEach(k => { const i = /\d$/.test(k) ? +k.slice(-1) : (k.charCodeAt(k.length - 1) % 10); shards[i].c[k] = dayData.map(o => o[k] || null); });
+  codes.forEach(k => { if (!/^[0-9A-Z]{4,7}$/.test(k)) return; const i = /\d$/.test(k) ? +k.slice(-1) : (k.charCodeAt(k.length - 1) % 10); shards[i].c[k] = dayData.map(o => o[k] || null); });
   for (let i = 0; i < 10; i++) writeJ('chip/' + i + '.json', shards[i]);
   console.log('籌碼整理完成：', ds.length, '天，', codes.size, '檔');
 }
