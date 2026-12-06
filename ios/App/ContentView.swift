@@ -10,10 +10,20 @@ struct ContentView: View {
     @EnvironmentObject var model: PhoneModel
     @ObservedObject private var live = LiveManager.shared
     @Environment(\.scenePhase) private var phase
+    @ObservedObject private var tabs = NativeTabs.shared
 
     var body: some View {
-        WebAppView(model: model)
-            .ignoresSafeArea()
+        ZStack(alignment: .bottom) {
+            WebAppView(model: model)
+                .ignoresSafeArea()
+            // 系統原生的分頁列（iOS 26 起是液態玻璃），取代網頁畫的那條
+            if tabs.ready && tabs.visible {
+                NativeTabBar(tabs: tabs) { v in model.web?.selectTab(v) }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
+        }
+            .animation(.easeInOut(duration: 0.2), value: tabs.visible)
             .background(Color.black)
             .task { await model.refresh() }
             .onAppear { model.startTimer() }
@@ -22,6 +32,60 @@ struct ContentView: View {
                 else { model.stopTimer() }
                 if p == .background { live.scheduleBackground() }
             }
+    }
+}
+
+// 分頁列狀態：網頁告訴 App 現在在哪一頁、要不要顯示分頁列（打開全螢幕頁面時藏起來）
+@MainActor
+final class NativeTabs: ObservableObject {
+    static let shared = NativeTabs()
+    @Published var sel = "overview"
+    @Published var visible = true
+    @Published var ready = false      // 網頁說它支援原生分頁列以後才顯示
+    @Published var items: [String] = ["overview", "holdings", "watch", "calendar", "trade"]
+}
+
+struct NativeTabBar: UIViewRepresentable {
+    @ObservedObject var tabs: NativeTabs
+    let onSelect: (String) -> Void
+    static let meta: [String: (String, String)] = [
+        "overview": ("總覽", "chart.line.uptrend.xyaxis"),
+        "holdings": ("持股", "briefcase"),
+        "watch": ("看盤", "chart.bar.xaxis"),
+        "calendar": ("日曆", "calendar"),
+        "trade": ("交易", "plus.circle"),
+    ]
+    func makeCoordinator() -> Coord { Coord(self) }
+    func makeUIView(context: Context) -> UITabBar {
+        let bar = UITabBar()
+        bar.delegate = context.coordinator
+        bar.tintColor = UIColor(red: 0.42, green: 0.72, blue: 1, alpha: 1)
+        bar.overrideUserInterfaceStyle = .dark
+        setItems(bar)
+        return bar
+    }
+    func updateUIView(_ bar: UITabBar, context: Context) {
+        context.coordinator.parent = self
+        if (bar.items ?? []).map({ $0.accessibilityIdentifier ?? "" }) != tabs.items { setItems(bar) }
+        if let it = bar.items?.first(where: { $0.accessibilityIdentifier == tabs.sel }), bar.selectedItem !== it { bar.selectedItem = it }
+    }
+    private func setItems(_ bar: UITabBar) {
+        bar.items = tabs.items.enumerated().map { i, k in
+            let m = Self.meta[k] ?? (k, "circle")
+            let it = UITabBarItem(title: m.0, image: UIImage(systemName: m.1), tag: i)
+            it.accessibilityIdentifier = k
+            return it
+        }
+        bar.selectedItem = bar.items?.first(where: { $0.accessibilityIdentifier == tabs.sel })
+    }
+    final class Coord: NSObject, UITabBarDelegate {
+        var parent: NativeTabBar
+        init(_ p: NativeTabBar) { parent = p }
+        func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+            guard let k = item.accessibilityIdentifier else { return }
+            MainActor.assumeIsolated { parent.tabs.sel = k }
+            parent.onSelect(k)
+        }
     }
 }
 
@@ -36,6 +100,8 @@ struct WebAppView: UIViewRepresentable {
         cfg.allowsInlineMediaPlayback = true
         let ucc = WKUserContentController()
         ucc.add(context.coordinator, name: "jiucai")
+        // 告訴網頁：這個 App 會畫原生分頁列，網頁的分頁列可以藏起來
+        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.isOpaque = false
@@ -69,6 +135,16 @@ struct WebAppView: UIViewRepresentable {
             guard let m = message.body as? [String: Any], let type = m["type"] as? String else { return }
             print("JIUCAI-MSG", type, (m["url"] as? String).map { String($0.prefix(60)) } ?? "")
             switch type {
+            case "tab":
+                let v = m["v"] as? String, items = m["items"] as? [String]
+                MainActor.assumeIsolated {
+                    if let v { NativeTabs.shared.sel = v }
+                    if let items, !items.isEmpty { NativeTabs.shared.items = items }
+                    NativeTabs.shared.ready = true
+                }
+            case "tabbar":
+                let show = (m["show"] as? Bool) ?? true
+                MainActor.assumeIsolated { NativeTabs.shared.visible = show }
             case "holdings":
                 model.save(m["h"] as? String ?? "")
             case "live":
@@ -115,6 +191,10 @@ struct WebAppView: UIViewRepresentable {
                 if let name = m["name"] as? String, let b64 = m["b64"] as? String, let data = Data(base64Encoded: b64) { share(name: name, data: data) }
             default: break
             }
+        }
+
+        func selectTab(_ v: String) {
+            webView?.evaluateJavaScript("window.zqNativeTab && zqNativeTab(" + Self.js(v) + ")", completionHandler: nil)
         }
 
         func notifyLive() {
