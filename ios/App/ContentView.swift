@@ -12,6 +12,12 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var tabs = NativeTabs.shared
 
+    // 選中分頁的顏色跟著加權指數今天的漲跌：漲紅、跌綠、平盤或還沒有資料時藍色
+    static func trendTint(_ s: Summary?) -> UIColor {
+        guard let p = s?.ix, let y = s?.ixY, y > 0, p != y else { return UIColor(red: 0.42, green: 0.72, blue: 1, alpha: 1) }
+        return p > y ? UIColor(red: 1, green: 0.231, blue: 0.188, alpha: 1) : UIColor(red: 0.188, green: 0.757, blue: 0.345, alpha: 1)
+    }
+
     var body: some View {
         GeometryReader { geo in
         ZStack(alignment: .bottom) {
@@ -20,7 +26,7 @@ struct ContentView: View {
             // 系統原生的分頁列（iOS 26 起是液態玻璃），取代網頁畫的那條；
             // 往下移到和原本網頁分頁列一樣的高度（離螢幕底約 20 點）
             if tabs.ready && tabs.visible {
-                NativeTabBar(tabs: tabs) { v in model.web?.selectTab(v) }
+                NativeTabBar(tabs: tabs, tint: Self.trendTint(model.summary)) { v in model.web?.selectTab(v) }
                     .fixedSize(horizontal: false, vertical: true)
                     .offset(y: max(0, geo.safeAreaInsets.bottom - 5))
                     .transition(.opacity)
@@ -51,6 +57,7 @@ final class NativeTabs: ObservableObject {
 
 struct NativeTabBar: UIViewRepresentable {
     @ObservedObject var tabs: NativeTabs
+    let tint: UIColor
     let onSelect: (String) -> Void
     static let meta: [String: (String, String)] = [
         "overview": ("總覽", "chart.line.uptrend.xyaxis"),
@@ -63,13 +70,14 @@ struct NativeTabBar: UIViewRepresentable {
     func makeUIView(context: Context) -> UITabBar {
         let bar = UITabBar()
         bar.delegate = context.coordinator
-        bar.tintColor = UIColor(red: 0.42, green: 0.72, blue: 1, alpha: 1)
+        bar.tintColor = tint
         bar.overrideUserInterfaceStyle = .dark
         setItems(bar)
         return bar
     }
     func updateUIView(_ bar: UITabBar, context: Context) {
         context.coordinator.parent = self
+        if bar.tintColor != tint { bar.tintColor = tint }
         if (bar.items ?? []).map({ $0.accessibilityIdentifier ?? "" }) != tabs.items { setItems(bar) }
         if let it = bar.items?.first(where: { $0.accessibilityIdentifier == tabs.sel }), bar.selectedItem !== it { bar.selectedItem = it }
     }
