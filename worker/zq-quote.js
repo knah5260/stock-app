@@ -92,6 +92,16 @@ const cSet = (k, body) => { memo.set(k, {at: Date.now(), body: body}); if (memo.
 
 async function spark(syms) {
   const out = {q: {}};
+  // 櫃買指數 Yahoo 沒有，改問證交所基本市況（只有現價、昨收、高低，沒有走勢）
+  if (syms.indexOf('^TWOII') >= 0) {
+    syms = syms.filter(x => x !== '^TWOII');
+    try {
+      let j; try { j = await ask('otc_o00.tw'); } catch (e) { j = null; }
+      if (!j || j.rtcode !== '0000') { await getCookie(); j = await ask('otc_o00.tw'); }
+      const m = (j.msgArray || [])[0];
+      if (m) out.q['^TWOII'] = {p: rd(num(m.z) || num(m.pz)), y: rd(num(m.y)), h: rd(num(m.h)), l: rd(num(m.l)), v: 0, at: 0, ts: [], c: []};
+    } catch (e) {}
+  }
   for (let i = 0; i < syms.length; i += 20) {
     const part = syms.slice(i, i + 20);
     const r = await fetch(YQ + 'v7/finance/spark?symbols=' + encodeURIComponent(part.join(',')) + '&range=1d&interval=5m', {headers: UA});
