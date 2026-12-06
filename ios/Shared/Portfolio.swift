@@ -24,6 +24,8 @@ struct Summary: Codable, Equatable {
     var when: String
     var live: Bool
     var items: [Item]
+    var ix: Double? = nil    // 加權指數（動態島可以選擇顯示）
+    var ixY: Double? = nil   // 加權指數昨收
 }
 
 enum Portfolio {
@@ -62,6 +64,19 @@ enum Portfolio {
         var q: [String: Q]
     }
 
+    // 加權指數：報價中轉站 /s（失敗就不顯示，不影響持股）
+    private struct Spark: Decodable { struct Q: Decodable { var p: Double?; var y: Double? }; var q: [String: Q] }
+    static func taiex() async -> (Double, Double)? {
+        guard let u = URL(string: quoteURL.replacingOccurrences(of: "/q", with: "/s") + "?s=%5ETWII") else { return nil }
+        var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        req.setValue("https://knah5260.github.io", forHTTPHeaderField: "Origin")
+        guard let r = try? await URLSession.shared.data(for: req) else { return nil }
+        let (data, resp) = r
+        guard (resp as? HTTPURLResponse)?.statusCode == 200,
+              let j = try? JSONDecoder().decode(Spark.self, from: data), let x = j.q["^TWII"], let p = x.p, let y = x.y, p > 0, y > 0 else { return nil }
+        return (p, y)
+    }
+
     // 抓即時報價，在手機上算出市值、今日損益、未實現損益（算法和網頁版持股頁一樣）
     static func fetch(_ h: String = holdings) async throws -> Summary {
         // 「@基準-日期」：網頁算好的今日損益基準（市值 − 今日損益），同一個交易日內用它算今日損益，和網頁一致
@@ -77,6 +92,7 @@ enum Portfolio {
         }
         guard !hold.isEmpty else { throw URLError(.badURL) }
         let codes = Array(Set(hold.map { $0.c })).sorted().joined(separator: ",")
+        async let ixTask = taiex()
         var req = URLRequest(url: URL(string: quoteURL + "?c=" + codes)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         req.setValue("https://knah5260.github.io", forHTTPHeaderField: "Origin")
         let (data, resp) = try await URLSession.shared.data(for: req)
@@ -105,8 +121,10 @@ enum Portfolio {
             : (d.count == 8 ? "\(d.dropFirst(4).prefix(2))/\(d.suffix(2)) 收盤" : "")
         let s = Summary(mv: mv, cost: cost, day: day, dayR: prev > 0 ? day / prev : 0, pl: pl, plR: cost > 0 ? pl / cost : 0,
                         d: d, t: t, when: when, live: live, items: items)
-        cached = s
-        return s
+        var s2 = s
+        if let ix = await ixTask { s2.ix = ix.0; s2.ixY = ix.1 } else if let c = cached, c.ix != nil { s2.ix = c.ix; s2.ixY = c.ixY }
+        cached = s2
+        return s2
     }
 
     static func taipeiDay(_ date: Date = Date()) -> String {
