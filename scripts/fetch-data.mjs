@@ -344,10 +344,63 @@ Object.keys(months).forEach(ym => {
   const c = {}; Object.keys(M.c).sort().forEach(k => { if (M.c[k].some(v => v !== null)) c[k] = M.c[k]; });
   writeJ('px/' + ym + '.json', {d: M.d, c: c});
 });
+// ---- 籌碼（三大法人、融資融券、外資持股比例）：每天一個檔，再整理成近 20 個交易日、依代號末碼分 10 個檔給 App 讀 ----
+const lots = v => { const n = num(v); return n === null ? null : Math.round(n / 1000); };
+const pct = v => { const n = num(String(v ?? '').replace('%', '')); return n === null ? null : n; };
+async function chipDay(date) {
+  const ymd = date.replace(/-/g, ''), sl = date.replace(/-/g, '/');
+  const c = {};   // code → [外資, 投信, 自營商, 三大合計, 融資餘額, 融資增減, 融券餘額, 融券增減, 外資持股%]（張；持股%）
+  const row = k => c[k] || (c[k] = [null, null, null, null, null, null, null, null, null]);
+  const t86 = await getJ('https://www.twse.com.tw/rwd/zh/fund/T86?date=' + ymd + '&selectType=ALLBUT0999&response=json');
+  if (!t86 || t86.stat !== 'OK') return null;   // 沒開盤或還沒公布
+  t86.data.forEach(r => { const x = row(r[0].trim()); x[0] = (lots(r[4]) || 0) + (lots(r[7]) || 0); x[1] = lots(r[10]); x[2] = lots(r[11]); x[3] = lots(r[18]); });
+  const mg = await getJ('https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date=' + ymd + '&selectType=STOCK&response=json');
+  const mt = mg && (mg.tables || []).find(t => t.data && t.data.length > 100);
+  if (!mt) return null;   // 融資融券晚上才公布，還沒有就整天下次再抓
+  if (mt) mt.data.forEach(r => { const x = row(r[0].trim()), a = num(r[6]), b = num(r[5]), s1 = num(r[12]), s0 = num(r[11]); x[4] = a; x[5] = a !== null && b !== null ? a - b : null; x[6] = s1; x[7] = s1 !== null && s0 !== null ? s1 - s0 : null; });
+  const qf = await getJ('https://www.twse.com.tw/rwd/zh/fund/MI_QFIIS?date=' + ymd + '&selectType=ALLBUT0999&response=json');
+  if (qf && qf.data) qf.data.forEach(r => { if (c[r[0].trim()] || /^\d{4}$/.test(r[0].trim())) row(r[0].trim())[8] = pct(r[7]); });
+  const ti = await getJ('https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=' + encodeURIComponent(sl) + '&response=json');
+  const tt = ti && ti.tables && ti.tables[0];
+  if (tt && tt.data) tt.data.forEach(r => { const x = row(r[0].trim()); x[0] = lots(r[10]); x[1] = lots(r[13]); x[2] = lots(r[22]); x[3] = lots(r[23]); });
+  const tm = await getJ('https://www.tpex.org.tw/www/zh-tw/margin/balance?date=' + encodeURIComponent(sl) + '&response=json');
+  const tmt = tm && tm.tables && tm.tables[0];
+  if (!tmt || !tmt.data || !tmt.data.length) return null;
+  if (tmt && tmt.data) tmt.data.forEach(r => { const x = row(r[0].trim()), a = num(r[6]), b = num(r[2]), s1 = num(r[14]), s0 = num(r[10]); x[4] = a; x[5] = a !== null && b !== null ? a - b : null; x[6] = s1; x[7] = s1 !== null && s0 !== null ? s1 - s0 : null; });
+  const tq = await getJ('https://www.tpex.org.tw/www/zh-tw/insti/qfii?date=' + encodeURIComponent(sl) + '&response=json');
+  const tqt = tq && tq.tables && tq.tables[0];
+  if (tqt && tqt.data) tqt.data.forEach(r => { const k = String(r[1]).trim(); row(k)[8] = pct(r[7]); });
+  return c;
+}
+async function chips() {
+  const N = 20;
+  const days = Object.keys(benchMap).filter(d => d <= TODAY).sort();   // 有加權指數的日子＝交易日
+  const want = days.slice(-N);
+  const have = fs.existsSync(path.join(DATA, 'chip/day')) ? fs.readdirSync(path.join(DATA, 'chip/day')).map(f => f.replace('.json', '')) : [];
+  let changed = false;
+  for (const d of want.slice().reverse()) {
+    if (have.indexOf(d) >= 0 || timeLeft() < 5 * 60e3) continue;
+    const c = await chipDay(d);
+    if (!c) { console.log('籌碼', d, '還沒有資料'); continue; }
+    writeJ('chip/day/' + d + '.json', c); have.push(d); changed = true;
+    console.log('籌碼', d, Object.keys(c).length, '檔');
+  }
+  // 只留最近 25 天的日檔
+  have.sort().slice(0, Math.max(0, have.length - 25)).forEach(d => { try { fs.unlinkSync(path.join(DATA, 'chip/day/' + d + '.json')); changed = true; } catch (e) {} });
+  if (!changed && fs.existsSync(path.join(DATA, 'chip/0.json'))) return;
+  const ds = have.filter(d => want.indexOf(d) >= 0).sort(), dayData = ds.map(d => readJ('chip/day/' + d + '.json', {}));
+  const shards = {}; for (let i = 0; i < 10; i++) shards[i] = {d: ds, c: {}};
+  const codes = new Set(); dayData.forEach(o => Object.keys(o).forEach(k => codes.add(k)));
+  codes.forEach(k => { const i = /\d$/.test(k) ? +k.slice(-1) : (k.charCodeAt(k.length - 1) % 10); shards[i].c[k] = dayData.map(o => o[k] || null); });
+  for (let i = 0; i < 10; i++) writeJ('chip/' + i + '.json', shards[i]);
+  console.log('籌碼整理完成：', ds.length, '天，', codes.size, '檔');
+}
+
 const ca = await corpActions();
 await symbols();
 writeBench(ca);
 try { writeCagr(ca); } catch (e) { console.log('年化報酬計算失敗', e.message); }
+try { await chips(); } catch (e) { console.log('籌碼抓取失敗', e.message); }
 const twLeft = pending('tw').length, tpLeft = pending('tp').length;
 writeJ('state.json', state);
 writeJ('meta.json', {updated: new Date().toISOString(), start: START, lastDay: Object.keys(benchMap).sort().pop() || '', backfillLeft: twLeft + tpLeft});
