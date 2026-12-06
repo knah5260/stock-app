@@ -12,10 +12,10 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var tabs = NativeTabs.shared
 
-    // 選中分頁的顏色跟著加權指數今天的漲跌：漲紅、跌綠、平盤或還沒有資料時藍色
+    // 選中分頁的顏色跟著你的今日損益：賺紅、賠綠、持平或還沒有資料時藍色
     static func trendTint(_ s: Summary?) -> UIColor {
-        guard let p = s?.ix, let y = s?.ixY, y > 0, p != y else { return UIColor(red: 0.42, green: 0.72, blue: 1, alpha: 1) }
-        return p > y ? UIColor(red: 1, green: 0.231, blue: 0.188, alpha: 1) : UIColor(red: 0.188, green: 0.757, blue: 0.345, alpha: 1)
+        guard let d = s?.day, d != 0 else { return UIColor(red: 0.42, green: 0.72, blue: 1, alpha: 1) }
+        return d > 0 ? UIColor(red: 1, green: 0.231, blue: 0.188, alpha: 1) : UIColor(red: 0.188, green: 0.757, blue: 0.345, alpha: 1)
     }
 
     var body: some View {
