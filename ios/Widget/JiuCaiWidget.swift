@@ -166,6 +166,14 @@ struct JiuCaiLive: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 4) {
+                        if s.island == "idx", let ix = s.ix {
+                            HStack {
+                                Text("加權指數").font(.caption).foregroundStyle(.secondary)
+                                Text(Fmt.int(ix)).font(.caption.bold()).roll(ix)
+                                Spacer()
+                                Text(Fmt.signed(ix - (s.ixY ?? ix)) + "（" + Fmt.pct(s.ixR) + "）").font(.caption).roll(s.ixR).foregroundStyle(Color.trend(s.ixR))
+                            }
+                        }
                         switch lock {
                         case "list":
                             ForEach(s.top, id: \.n) { r in HoldRow(r: r) }
@@ -201,10 +209,14 @@ struct JiuCaiLive: Widget {
             } compactTrailing: {
                 IslandSide(s: s, leading: false).padding(.trailing, 2)
             } minimal: {
+                if s.island == "idx", s.ix != nil {
+                    Text(String(format: "%.1f", s.ixR * 100)).font(.caption2.bold()).roll(s.ixR).foregroundStyle(Color.trend(s.ixR)).minimumScaleFactor(0.5).lineLimit(1)
+                } else {
                 Text(Fmt.wan(s.day)).font(.caption2.bold()).roll(s.day).foregroundStyle(Color.trend(s.day)).minimumScaleFactor(0.5).lineLimit(1)
             }
+            }
             .widgetURL(URL(string: "jiucai://open"))
-            .keylineTint(Color.trend(s.day))
+            .keylineTint(Color.trend(s.island == "idx" ? s.ixR : s.day))
         }
         .supplementalActivityFamilies([.small])   // Apple Watch 智慧型疊放
     }
@@ -271,6 +283,8 @@ struct IslandSide: View {
         case ("pct", true): Text(Fmt.signed(s.day)).roll(s.day).foregroundStyle(c)
         case ("pct", false): Text(Fmt.pct(s.dayR)).roll(s.dayR).foregroundStyle(c)
         case ("mv", true): Text(Fmt.wan(s.mv)).roll(s.mv).foregroundStyle(.white)
+        case ("idx", true): Text(s.ix.map { Fmt.int($0) } ?? "加權").roll(s.ix ?? 0).foregroundStyle(.white)
+        case ("idx", false): Text(s.ix == nil ? "—" : Fmt.pct(s.ixR)).roll(s.ixR).foregroundStyle(Color.trend(s.ixR))
         case ("top", true): Text(s.top.first?.n ?? "—").foregroundStyle(.white).lineLimit(1).frame(maxWidth: 110, alignment: .leading)
         case ("top", false):
             let r = s.top.first?.r ?? 0
