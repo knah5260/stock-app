@@ -12,9 +12,19 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var tabs = NativeTabs.shared
 
-    // 選中分頁的顏色跟著你的今日損益：賺紅、賠綠、持平或還沒有資料時藍色
+    // 選中分頁的顏色：盤中（週一到週五 9:00–13:30）跟著當下的今日損益，賺紅、賠綠；
+    // 非開盤時間、持平或還沒有資料時是淡藍色
+    static func marketOpen(_ now: Date = Date()) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        let wd = cal.component(.weekday, from: now)
+        if wd == 1 || wd == 7 { return false }
+        let m = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
+        return m >= 9 * 60 && m < 13 * 60 + 30
+    }
     static func trendTint(_ s: Summary?) -> UIColor {
-        guard let d = s?.day, d != 0 else { return UIColor(red: 0.42, green: 0.72, blue: 1, alpha: 1) }
+        let blue = UIColor(red: 125 / 255, green: 182 / 255, blue: 249 / 255, alpha: 1)
+        guard marketOpen(), let d = s?.day, d != 0 else { return blue }
         return d > 0 ? UIColor(red: 1, green: 0.231, blue: 0.188, alpha: 1) : UIColor(red: 0.188, green: 0.757, blue: 0.345, alpha: 1)
     }
 
@@ -26,7 +36,10 @@ struct ContentView: View {
             // 系統原生的分頁列（iOS 26 起是液態玻璃），取代網頁畫的那條；
             // 往下移到和原本網頁分頁列一樣的高度（離螢幕底約 20 點）
             if tabs.ready && tabs.visible {
-                NativeTabBar(tabs: tabs, tint: Self.trendTint(model.summary)) { v in model.web?.selectTab(v) }
+                // 每分鐘重算一次顏色（開盤、收盤那一刻會自己換）
+                TimelineView(.periodic(from: .now, by: 60)) { _ in
+                    NativeTabBar(tabs: tabs, tint: Self.trendTint(model.summary)) { v in model.web?.selectTab(v) }
+                }
                     .fixedSize(horizontal: false, vertical: true)
                     .offset(y: max(0, geo.safeAreaInsets.bottom - 5))
                     .transition(.opacity)
