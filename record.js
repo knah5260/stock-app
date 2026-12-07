@@ -180,8 +180,8 @@
 
   async function openNew(preset) {
     Object.assign(R, {mode: 'page', step: 'kind', hist: [], preset: preset || '', q: '', drawn: ''});
+    render();          // 先畫好再推進來（原生按鈕才知道最後停在哪）
     openPage('rec');
-    render();
     try { await loadMeta(); } catch (e) {}
     if (!(typeof SYM !== 'undefined' && SYM) && typeof loadSymbols === 'function') loadSymbols().catch(() => {});
   }
@@ -306,14 +306,33 @@
     h += '<button class="primary" data-r="next">下一步</button>' + keypad(!!fd[2]);
     return h;
   }
+  const sheetHtml = () => '<div class="rq rq-sheet" data-noroll data-step="' + R.step + '">' + build() + '</div>';
   function render(dir) {
     const el = root(); if (!el) return;
-    const cur = el.querySelector(':scope > .rq');
+    const cur = el.querySelector(':scope > .rq:not(.zq-leaving)');
     const tmp = document.createElement('div');
     tmp.innerHTML = '<div class="rq' + (R.mode === 'sheet' ? ' rq-sheet' : '') + '" data-noroll data-step="' + R.step + '">' + build() + '</div>';
     const nu = tmp.firstChild;
     if (cur && cur.dataset.step === R.step && !dir) { morph(cur, nu); return; }
-    // 換一步：新的那頁從旁邊滑進來（跟 iOS 推入下一頁一樣），這段時間原生按鈕先等它停好
+    // 換一步：跟 iOS 推頁一樣——下一步整頁從右邊滑進來、這一步往左退；返回反過來。原生按鈕用同一條曲線一起動
+    if (dir && cur && window.zqFX && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const W = el.clientWidth || innerWidth, D = dir > 0 ? 460 : 400, E = 'cubic-bezier(.32,.72,0,1)';
+      const er = el.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+      el.querySelectorAll(':scope > .zq-leaving').forEach(x => x.remove());
+      cur.classList.add('zq-leaving');
+      cur.style.cssText += ';position:absolute;margin:0;left:' + (cr.left - er.left) + 'px;top:' + (cr.top - er.top) + 'px;width:' + cr.width + 'px;min-height:' + cr.height + 'px;background:var(--bg);z-index:' + (dir > 0 ? 0 : 2);
+      if (R.mode === 'page') el.scrollTop = 0;
+      nu.style.cssText = 'position:relative;background:' + (R.mode === 'sheet' ? '#15181D' : 'var(--bg)') + ';z-index:' + (dir > 0 ? 2 : 0);
+      if (R.mode === 'sheet') cur.style.background = '#15181D';
+      el.appendChild(nu);
+      const g = R.mode === 'sheet' ? 's' : 'p';
+      zqFX.now((x, gg) => nu.contains(x) ? {f: [dir > 0 ? W : -.3 * W, 0, dir > 0 ? 1 : 0], d: D / 1000} : null,
+        {g, t: [dir > 0 ? -.3 * W : W, 0], a: dir > 0 ? 0 : 1, d: D / 1000}, D + 30);
+      nu.animate([{transform: 'translateX(' + (dir > 0 ? W : -.3 * W) + 'px)'}, {transform: 'none'}], {duration: D, easing: E});
+      const a = cur.animate([{transform: 'none', opacity: 1}, {transform: 'translateX(' + (dir > 0 ? -.3 * W : W) + 'px)', opacity: dir > 0 ? .5 : 1}], {duration: D, easing: E, fill: 'forwards'});
+      a.onfinish = () => { cur.remove(); nu.style.cssText = ''; };
+      return;
+    }
     if (window.zqSegPause) zqSegPause(320);
     if (dir) nu.classList.add(dir > 0 ? 'in' : 'out');
     el.innerHTML = ''; el.appendChild(nu);
@@ -396,7 +415,7 @@
       '<label class="col" style="gap:6px"><span class="lbl">' + (trade() ? (R.side === 'buy' ? '買進' : '賣出') + '理由' : '備註') + '（選填）</span><textarea id="rq-note" maxlength="500" rows="2" style="border-radius:12px;padding:10px 12px;font-size:15px" placeholder="' + (trade() ? '為什麼買、為什麼賣？' : '') + '"></textarea></label>' +
       '<button class="primary" id="rq-ok">確認記錄</button><button class="link" id="rq-back" style="justify-content:center">返回修改</button>');
     if (acct) { $('#rq-acct').value = $('#tr-acct').value; $('#rq-acct').onchange = e => { $('#tr-acct').value = e.target.value; $('#tr-acct').dispatchEvent(new Event('change')); }; }
-    $('#rq-back').onclick = () => { if (R.mode === 'sheet') { openSheet(''); render(); startLive(); } else closeSheet(); };
+    $('#rq-back').onclick = () => { if (R.mode === 'sheet') { openSheet(sheetHtml()); startLive(); } else closeSheet(); };
     $('#rq-ok').onclick = saveRec;
   }
   async function saveRec() {
@@ -424,7 +443,7 @@
         '<div class="row" style="gap:10px"><button class="ghost" id="rq-again" style="flex:1">再記一筆</button><button class="primary" id="rq-done" style="flex:1">完成</button></div>');
       $('#rq-done').onclick = () => { closeSheet(); if (R.mode === 'page') { closePage(); loadPick(); } };
       $('#rq-again').onclick = () => {
-        if (R.mode === 'sheet') { R.qty = ''; R.dt = false; R.step = 'qty'; R.held = Math.max(0, after === null ? before : after); openSheet(''); render(); startLive(); }
+        if (R.mode === 'sheet') { R.qty = ''; R.dt = false; R.step = 'qty'; R.held = Math.max(0, after === null ? before : after); openSheet(sheetHtml()); startLive(); }
         else { closeSheet(); Object.assign(R, {step: 'kind', hist: [], preset: '', q: ''}); render(-1); loadPick(); }
       };
       if (R.mode === 'page') loadPick();
@@ -435,12 +454,13 @@
   function startLive() { stopLive(); R.live = setInterval(() => { if (!$('#sheet').classList.contains('show') || !$('#sheet-panel .rq')) { stopLive(); return; } if (R.pxAuto) refreshPx(); }, 5000); }
   function stopLive() { clearInterval(R.live); R.live = 0; }
   window.zqRecOpen = async (side, code, nm) => {
-    openSheet('<div class="skel" style="height:420px"></div>');
+    const slow = setTimeout(() => openSheet('<div class="skel" style="height:420px"></div>'), 250);   // 資料還沒好才先開空的
     const name = await normName(nm + '（' + code + '）');
     Object.assign(R, {mode: 'sheet', kk: side, side, hist: [], name, code: codeOf(name), short: shortName(name), qty: '', price: '', pxAuto: true, px: 0, y: 0, hi: 0, lo: 0, dt: false, date: TODAY, step: 'qty', cr: 'cash', held: 0});
     try { await loadMeta(); } catch (e) {}
     const s = meta && meta.stocks.find(x => x.name === name); R.held = s ? s.held : 0;
-    $('#sheet-panel').innerHTML = '';
-    render(); refreshPx(); startLive();
+    clearTimeout(slow);
+    openSheet(sheetHtml());
+    refreshPx(); startLive();
   };
 })();

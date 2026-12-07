@@ -418,7 +418,19 @@ body.ntab .gmirror>* *{color:inherit!important}
 body.ntab .glide-lens{display:none!important}
 #wq-edit{border-radius:999px!important;padding:0 18px!important;background:color-mix(in srgb,var(--tx) 7%,transparent)!important;border:1px solid color-mix(in srgb,var(--tx) 16%,transparent)!important;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:none!important}
 body.ntab .zq-nseg{opacity:0!important}
-body.ntab.zq-v2 .zq-nseg{transition:opacity .16s}
+/* 新版 App（V3）：換頁、面板、側邊欄都用 iOS 同一條曲線，由程式控制（原生按鈕跟著一起動） */
+body.zq-v3 .page.on{animation:none}
+body.zq-v3 .page.zq-closing,body.zq-v3 .page.zq-keep{display:flex}
+body.zq-v3 .page.zq-closing{pointer-events:none}
+body.zq-v3 .page.zq-keep{z-index:24}
+body.zq-v3 .sheet.show .panel{animation:none}
+body.zq-v3 .sheet .panel.snap{transition:transform .36s cubic-bezier(.32,.72,0,1)}
+body.zq-v3 #sheet-panel{position:relative;overflow-x:hidden}
+body.zq-v3 .drawer .dp{transition:transform .42s cubic-bezier(.32,.72,0,1)}
+body.zq-v3 .drawer .bg{transition:opacity .42s cubic-bezier(.32,.72,0,1)}
+body.zq-v3 .st-in{opacity:1;transform:none;animation:none}
+.zq-dimmer{position:absolute;inset:0;background:#000;pointer-events:none;z-index:24;opacity:0}
+.zq-push{box-shadow:-10px 0 30px rgba(0,0,0,.35)}
 /* 按鈕在可以捲動的直向排版裡不要被壓扁 */
 :is(.view,.page,#tr-side)>:is(button.primary,button.ghost,button.danger,button.link){flex-shrink:0}
 /* 由左往右滑返回 */
@@ -1039,14 +1051,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.34.0"></script>
-<script src="localapi.js?v=2.34.0"></script>
-<script src="importer.js?v=2.34.0"></script>
+<script src="engine.js?v=2.35.0"></script>
+<script src="localapi.js?v=2.35.0"></script>
+<script src="importer.js?v=2.35.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.34.0';
+const APP_VERSION = '2.35.0';
 const CHANGELOG = [
+  ['2.35.0', '2026-12-08 00:05', ['iPhone App：換頁、返回、底部面板、側邊欄、記一筆的每一步，全部改用和 iOS 一樣的動畫：新頁整頁從右邊滑進來、底下那頁往左退並變暗；面板從下面滑上來不再彈跳；速度和曲線一致', 'iPhone App：原生玻璃按鈕和畫面用同一條曲線一起滑動，換頁、開關面板時不再變形、殘留，也不會先出現網頁版再換掉（需要更新 App）', 'iPhone App：切換分頁時上一頁的按鈕立刻消失，不再疊在新的一頁上；分頁列收起／出現改成滑動', 'iPhone App：底部面板裡的分段按鈕和按鈕也改成系統原生的液態玻璃；往下撥面板時按鈕跟著手指走（需要更新 App）']],
   ['2.34.0', '2026-12-07 23:45', ['iPhone App：交易頁改成「新增交易」按鈕，點進去先選種類（買進、賣出、現金股利、股票股利、分割、減資、增資、現償、追繳），再選股票、用大數字鍵盤一格一格輸入，確認後儲存；右上角的「完整表單」拿掉', 'iPhone App：交易頁顯示「近 10 筆交易紀錄」（含股利等所有種類），右邊「完整交易紀錄」進到全部紀錄', 'iPhone App：從螢幕左邊緣往右滑可以返回上一頁，畫面跟著手指走；在總覽這樣滑會拉出側邊欄', '修正：記一筆時按數字鍵或切換買賣、現股融資融券，畫面會閃一下', '修正：跳出確認面板時，原生玻璃按鈕會變形、閃一下（需要更新 App）；「刪除這筆紀錄」按鈕被壓扁']],
   ['2.33.0', '2026-12-07 22:55', ['iPhone App：新的「記一筆」交易畫面——交易頁先選股（搜尋、最近記過、最近交易紀錄可點開修改），接著用大數字鍵盤輸入股數；成交價預設帶現價，點了才改（可選現價／昨收／最高／最低、改日期）；現股／融資／融券切換、當沖開關；確認明細後儲存，完成頁顯示金額和持股變化。試算、提醒、儲存都和原本表單同一套；股利、分割等請用「完整表單」', 'iPhone App：看盤個股頁新增「記一筆買進／賣出」，從下方滑上來，股票已帶好、市價跟著跳，直接記', 'iPhone App：其餘直角按鈕（總覽的眼睛／重新整理、個股頁的提醒／自選／縮放、各種儲存、設定、編輯看盤的箭頭等）改用系統原生的液態玻璃按鈕（需要更新 App）']],
   ['2.32.4', '2026-12-07 22:08', ['修正：舊版 App 不會把「編輯」畫成分段按鈕，等 App 更新後才換成原生液態玻璃按鈕']],
@@ -1375,12 +1388,14 @@ if (window.ZQ_NATIVE_TABBAR && NATIVE) {
   document.body.classList.add('ntab');
   window.zqNativeTab = v => { if (tabOf(current) !== v) show(v, false); };
   let ntShown = null, ntItems = '';
-  setInterval(() => {
-    const tb = $('#tabbar'), its = $$('#tabbar button').map(b => b.dataset.v);
+  // 分頁列要不要出現：換頁、開關面板當下就通知（不等下一輪檢查）
+  window.zqBar = () => {
+    const tb = $('#tabbar'), its = $$('#tabbar button').map(b => b.dataset.v), sh = $('#sheet');
     if (its.join() !== ntItems) { ntItems = its.join(); nativePost({type: 'tab', v: tabOf(current), items: its}); }
-    const on = !!tb.offsetParent && getComputedStyle(tb).display !== 'none' && !pageCur && !$('#sheet').classList.contains('show') && !$('#drawer').classList.contains('show');
+    const on = !!tb.offsetParent && getComputedStyle(tb).display !== 'none' && !pageCur && !(sh.classList.contains('show') && !sh.classList.contains('zq-out')) && !$('#drawer').classList.contains('show');
     if (on !== ntShown) { ntShown = on; nativePost({type: 'tabbar', show: on}); }
-  }, 200);
+  };
+  setInterval(zqBar, 200);
 }
 
 // 切換分頁的動畫（仿 iOS 26 液態玻璃分頁列）：鏡片先鼓起成玻璃泡泡、帶著彈性滑到新分頁、再縮回；
@@ -1416,7 +1431,8 @@ function show(v, animate) {
   if (window.ZQ_NATIVE_TABBAR && NATIVE) nativePost({type: 'tab', v: tabOf(v), items: $$('#tabbar button').map(b => b.dataset.v)});
   if (animate && !tabDrag) tabFx(from, $$('#tabbar button').findIndex(b => b.dataset.v === tabOf(v)));
   const p = loaders[v] && !loaded[v] ? loaders[v]() : null;
-  Promise.resolve(p).catch(() => {}).then(() => { if (current === v) { if (window.zqRollIn) zqRollIn($('#v-' + v)); enter($('#v-' + v)); } });
+  if (window.zqFX) zqFX.sync();   // 新版 App：原生按鈕跟著同一個畫格換掉，不留上一頁的
+  Promise.resolve(p).catch(() => {}).then(() => { if (current === v) { if (window.zqRollIn) zqRollIn($('#v-' + v)); if (!window.zqFX) enter($('#v-' + v)); } });
 }
 $$('#tabbar button').forEach(b => b.onclick = () => { if (tabOf(current) !== b.dataset.v) show(b.dataset.v, true); });
 
@@ -1607,17 +1623,21 @@ setInterval(zqTint, 60000);
   setInterval(() => { if (on() && !document.hidden) document.querySelectorAll(BOX).forEach(b => sync(b, false)); }, 400);
   addEventListener('resize', () => setTimeout(() => document.querySelectorAll(BOX).forEach(b => { const st = S.get(b); if (st) st.init = false; sync(b, false); }), 60));
 })();
-// ---------- iPhone App：分段按鈕交給系統原生 UISegmentedControl 畫（液態玻璃，跟導航列同一套）----------
-// 網頁把每一組的位置、文字、選中哪個告訴 App；App 畫好回報後，網頁自己的那組變透明（還在原位，萬一原生沒接到點擊也能點）
+// ---------- iPhone App：分段按鈕、直角按鈕交給系統原生畫（液態玻璃，跟導航列同一套）----------
+// 網頁把每一個的位置、文字、選中哪個告訴 App；App 畫好回報後，網頁自己的那個變透明（還在原位，萬一原生沒接到點擊也能點）
+// 新版 App（V3）：換頁、開關面板時，網頁把「最後停的位置＋從哪裡滑進來」一次告訴 App，原生按鈕跟網頁用同一條曲線一起動
 (function () {
   if (!(window.ZQ_NATIVE_TABBAR && NATIVE)) return;
+  const VN = window.ZQ_NATIVE_V || 0, V2 = VN >= 2, V3 = VN >= 3;
   const SEL = ':is(.seg, .inst-tabs, .kinds, .chips):not(.gmirror)';
   const GSEL = 'button.iconbtn, button.small, button.primary, button.ghost, button.danger, button.addbtn, button[data-nglass], .wq-ed button';
-  const GSKIP = '#sheet, .seg, .kinds, .chips, .inst-tabs, .wq-lists, .tabbar, #tabbar, #demo-bar, .gmirror, .rq-kp';
+  const GSKIP = (V3 ? '' : '#sheet, ') + '.seg, .kinds, .chips, .inst-tabs, .wq-lists, .tabbar, #tabbar, #demo-bar, .gmirror, .rq-kp';
+  const GONE = '.zq-leaving, .page.zq-closing, .sheet.closing, .sheet.zq-out';
   const SYMS = {'隱藏金額': 'eye', '顯示金額': 'eye.slash', '重新抓收盤價並更新': 'arrow.clockwise', '到價提醒': on => on ? 'bell.fill' : 'bell',
     '加入或移除自選股': on => on ? 'star.fill' : 'star', '縮小': 'minus', '放大': 'plus', '往前移': 'arrow.left', '往後移': 'arrow.right', '上移': 'arrow.up', '下移': 'arrow.down', '移除': 'xmark'};
-  const ids = new WeakMap(), byId = new Map(), V2 = (window.ZQ_NATIVE_V || 0) >= 2;
+  const ids = new WeakMap(), byId = new Map();
   if (V2) document.body.classList.add('zq-v2');
+  if (V3) document.body.classList.add('zq-v3');
   let n = 0, lastKey = '', lastSent = 0, timer = 0, pauseTill = 0;
   const idOf = b => { let i = ids.get(b); if (!i) { i = 'g' + (++n); ids.set(b, i); } byId.set(i, b); return i; };
   function scrollerOf(el) {
@@ -1628,58 +1648,80 @@ setInterval(zqTint, 60000);
   }
   const btns = box => [...box.children].filter(b => b.tagName === 'BUTTON');
   const r2 = a => a.map(x => Math.round(x * 2) / 2);
+  const grpOf = el => el.closest('#sheet') ? 's' : el.closest('.page') ? 'p' : el.closest('#drawer') ? 'd' : 'v';
+  // 被什麼蓋住：底部面板後面的變暗、被面板擋住的藏起來；全螢幕頁面、側邊欄蓋住的藏起來
+  function alphaOf(el, R) {
+    const sh = $('#sheet'), dr = $('#drawer'), g = grpOf(el);
+    if (g === 'v' && pageCur && !el.closest('.zq-keep')) return 0;   // 被全螢幕頁面蓋住
+    if (V3 && g !== 's' && sh.classList.contains('show') && !sh.classList.contains('closing') && !sh.classList.contains('zq-out')) {
+      const p = $('#sheet-panel'), top = innerHeight - p.offsetHeight;
+      return R.bottom > top - 2 ? 0 : .45;
+    }
+    if (V3 && g !== 'd' && dr.classList.contains('show')) { const w = dr.querySelector('.dp').offsetWidth; return R.left < w ? 0 : .45; }
+    if (g === 's') return 1;
+    const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
+    if (cy > 0 && cy < innerHeight && cx > 0 && cx < innerWidth) {
+      const e = document.elementFromPoint(cx, cy);
+      if (e && !(el.parentElement && el.parentElement.contains(e)) && !(e.closest && e.closest(GONE))) return 0;
+    }
+    return 1;
+  }
+  function geo(it, el, R) {
+    const sc = scrollerOf(el);
+    if (sc) {
+      const S = sc.getBoundingClientRect();
+      it.sc = r2([S.left + sc.clientLeft, S.top + sc.clientTop, sc.clientWidth, sc.clientHeight]);
+      it.sh = sc.scrollHeight; it.st = sc.scrollTop;
+      it.r = r2([R.left - S.left - sc.clientLeft + sc.scrollLeft, R.top - S.top - sc.clientTop + sc.scrollTop, R.width, R.height]);
+    }
+  }
   function collect() {
     const items = [];
     document.querySelectorAll(SEL).forEach(box => {
-      if (!box.offsetParent || box.closest('#sheet')) return;
+      if (!box.offsetParent || box.closest(GONE) || (!V3 && box.closest('#sheet'))) return;
       const bs = btns(box);
       if (bs.length < 2 || bs.length > 6 || bs.some(b => !b.offsetParent || b.disabled)) return;
       if (box.scrollWidth > box.clientWidth + 1) return;            // 會左右捲的那種維持網頁版
       const R = box.getBoundingClientRect();
       if (R.width < 60 || R.height < 20) return;
-      const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
-      let hid = 0;
-      if (cy > 0 && cy < innerHeight && cx > 0 && cx < innerWidth) {   // 被面板蓋住：新版 App 先淡出（不換回網頁版，免得閃），舊版就先不要
-        const e = document.elementFromPoint(cx, cy);
-        if (e && !(box.parentElement && box.parentElement.contains(e))) { if (!V2) return; hid = 1; }
-      }
-      const it = {hide: hid, id: idOf(box), labels: bs.map(b => b.textContent.replace(/\s+/g, ' ').trim()), sel: bs.findIndex(b => b.classList.contains('on')),
+      const a = alphaOf(box, R);
+      if (a === 0 && !V2) return;
+      const it = {a, hide: a === 0 ? 1 : 0, g: grpOf(box), id: idOf(box), labels: bs.map(b => b.textContent.replace(/\s+/g, ' ').trim()), sel: bs.findIndex(b => b.classList.contains('on')),
         v: r2([R.left, R.top, R.width, R.height]), fs: parseFloat(getComputedStyle(bs[0]).fontSize) || 14};
-      const sc = scrollerOf(box);
-      if (sc) {
-        const S = sc.getBoundingClientRect();
-        it.sc = r2([S.left + sc.clientLeft, S.top + sc.clientTop, sc.clientWidth, sc.clientHeight]);
-        it.sh = sc.scrollHeight; it.st = sc.scrollTop;
-        it.r = r2([R.left - S.left - sc.clientLeft + sc.scrollLeft, R.top - S.top - sc.clientTop + sc.scrollTop, R.width, R.height]);
-      }
-      items.push(it);
+      geo(it, box, R); items.push(it);
     });
     // 單顆按鈕：有框、有底色的直角按鈕，App 改用系統原生的液態玻璃按鈕畫（圖示按鈕換成對應的系統圖示）
     if (window.ZQ_NATIVE_GLASSBTN) document.querySelectorAll(GSEL).forEach(b => {
-      if (!b.offsetParent || b.closest(GSKIP)) return;
+      if (!b.offsetParent || b.closest(GSKIP) || b.closest(GONE)) return;
       const R = b.getBoundingClientRect(); if (R.width < 20 || R.height < 20) return;
       if (!b.classList.contains('zq-nseg')) {   // 已經交給 App 的不再重判（透明了，樣式還在）
         const cs = getComputedStyle(b), rad = parseFloat(cs.borderTopLeftRadius) || 0;
         const vis = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || parseFloat(cs.borderTopWidth) > 0;
         if (!vis || (rad >= Math.min(R.height, R.width) / 2 - 1 && !b.hasAttribute('data-nglass'))) return;
       }
-      const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
-      let hid = 0;
-      if (cy > 0 && cy < innerHeight) { const e = document.elementFromPoint(cx, cy); if (e && !(b.parentElement && b.parentElement.contains(e))) { if (!V2 || !b.classList.contains('zq-nseg')) return; hid = 1; } }
+      const a = alphaOf(b, R);
+      if (a === 0 && (!V2 || (!V3 && !b.classList.contains('zq-nseg')))) return;
       const lab = (b.getAttribute('aria-label') || '').trim(), txt = b.textContent.replace(/\s+/g, ' ').trim();
       const on = b.classList.contains('on');
       const sym = SYMS[lab] ? (typeof SYMS[lab] === 'function' ? SYMS[lab](on) : SYMS[lab]) : (/^[←→↑↓✕]$/.test(txt) ? {'←': 'arrow.left', '→': 'arrow.right', '↑': 'arrow.up', '↓': 'arrow.down', '✕': 'xmark'}[txt] : '');
       if (!sym && !txt) return;
       const col = getComputedStyle(b).color.match(/\d+/g) || [0, 0, 0];
-      const it = {hide: hid, id: idOf(b), kind: 'btn', labels: [sym ? '' : txt.replace(/\s*→$/, '')], sym: sym, sel: -1, prom: b.classList.contains('primary') ? 1 : 0,
+      const it = {a, hide: a === 0 ? 1 : 0, g: grpOf(b), id: idOf(b), kind: 'btn', labels: [sym ? '' : txt.replace(/\s*→$/, '')], sym: sym, sel: -1, prom: b.classList.contains('primary') ? 1 : 0,
         red: (+col[0] > 180 && +col[1] < 130 && +col[2] < 130) ? 1 : 0, dis: b.disabled ? 1 : 0, fs: parseFloat(getComputedStyle(b).fontSize) || 15,
         v: r2([R.left, R.top, R.width, R.height])};
-      const sc = scrollerOf(b);
-      if (sc) { const S = sc.getBoundingClientRect(); it.sc = r2([S.left + sc.clientLeft, S.top + sc.clientTop, sc.clientWidth, sc.clientHeight]); it.sh = sc.scrollHeight; it.st = sc.scrollTop;
-        it.r = r2([R.left - S.left - sc.clientLeft + sc.scrollLeft, R.top - S.top - sc.clientTop + sc.scrollTop, R.width, R.height]); }
-      items.push(it);
+      geo(it, b, R); items.push(it);
     });
     return items;
+  }
+  function post(items, extra) {
+    const bg = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g) || [0, 0, 0];
+    const dark = (+bg[0] * .299 + +bg[1] * .587 + +bg[2] * .114) < 128;
+    // 捲動時位置會變的欄位不列入比對（原生那邊已經跟著捲動區走）
+    lastKey = JSON.stringify(items.map(i => [i.id, i.labels, i.sel, i.sym, i.dis, i.red, i.sc ? i.r : i.v, i.sc ? [i.sc[2], i.sc[3]] : 0, i.a, i.g, i.g === 's' ? i.st : 0])) + dark;
+    lastSent = Date.now();
+    nativePost(Object.assign({type: 'segs', items, dark}, extra || {}));
+    // 新版 App 一定會畫：網頁那份馬上透明，不等回報（避免兩份同時出現一下）
+    if (V3) items.forEach(i => { const el = byId.get(i.id); if (el && !el.classList.contains('zq-nseg')) el.classList.add('zq-nseg'); });
   }
   function send(force) {
     timer = 0;
@@ -1688,17 +1730,27 @@ setInterval(zqTint, 60000);
     const items = collect();
     const bg = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g) || [0, 0, 0];
     const dark = (+bg[0] * .299 + +bg[1] * .587 + +bg[2] * .114) < 128;
-    // 捲動時位置會變的欄位不列入比對（原生那邊已經跟著捲動區走）
-    const key = JSON.stringify(items.map(i => [i.id, i.labels, i.sel, i.sym, i.dis, i.red, i.sc ? i.r : i.v, i.sc ? [i.sc[2], i.sc[3]] : 0, i.hide])) + dark;
+    const key = JSON.stringify(items.map(i => [i.id, i.labels, i.sel, i.sym, i.dis, i.red, i.sc ? i.r : i.v, i.sc ? [i.sc[2], i.sc[3]] : 0, i.a, i.g, i.g === 's' ? i.st : 0])) + dark;
     if (!force && key === lastKey && Date.now() - lastSent < 1500) return;
-    lastKey = key; lastSent = Date.now();
-    nativePost({type: 'segs', items, dark});
+    post(items);
   }
-  const soon = () => { if (!timer) timer = setTimeout(() => send(false), 40); };
-  // 畫面在滑動、換頁的時候先別報位置（原生按鈕等它停好再出現），停好馬上補一次
+  const soon = () => { if (!timer && Date.now() >= pauseTill) timer = setTimeout(() => send(false), 40); };
+  // 畫面在滑動、換頁的時候先別報位置，停好馬上補一次
   window.zqSegPause = ms => { pauseTill = Math.max(pauseTill, Date.now() + ms); clearTimeout(timer); timer = setTimeout(() => send(true), Math.max(0, pauseTill - Date.now()) + 10); };
-  window.zqSegHold = on => { pauseTill = on ? Date.now() + 6e4 : 0; if (!on) { clearTimeout(timer); timer = setTimeout(() => send(true), 10); } };
-  window.zqSegShift = dx => { if (V2) nativePost({type: 'segShift', dx: Math.round(dx * 2) / 2}); };
+  window.zqSegHold = on => { pauseTill = on ? Date.now() + 6e4 : 0; clearTimeout(timer); timer = 0; if (!on) timer = setTimeout(() => send(true), 10); };
+  window.zqSegShift = (dx, dy, g, anim) => { if (V2) nativePost({type: 'segShift', dx: Math.round((dx || 0) * 2) / 2, dy: Math.round((dy || 0) * 2) / 2, g: g || undefined, anim: anim ? 1 : 0}); };
+  // 換頁／開關面板（只有新版 App）：fx(el, g) 回傳這個按鈕要從哪裡滑進來；out＝拿掉的那些要滑去哪；hold＝這段時間不再報位置
+  window.zqFX = V3 ? {
+    now(fx, out, hold) {
+      clearTimeout(timer); timer = 0;
+      const items = collect();
+      if (fx) items.forEach(i => { const f = fx(byId.get(i.id), i.g, i); if (f) i.fx = f; });
+      post(items, out ? {out} : null);
+      pauseTill = hold ? Date.now() + hold : 0;
+      if (hold) timer = setTimeout(() => send(true), hold + 10);
+    },
+    sync() { clearTimeout(timer); timer = 0; pauseTill = 0; post(collect()); }
+  } : null;
   window.zqSegAck = list => {
     const on = new Set(list);
     byId.forEach((box, id) => { const v = on.has(id); if (box.classList.contains('zq-nseg') !== v) box.classList.toggle('zq-nseg', v); if (!box.isConnected) byId.delete(id); });
@@ -1708,7 +1760,6 @@ setInterval(zqTint, 60000);
   new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t.closest && t.closest('.gthumb, .zr-n, .zq-roll')) continue; if (m.type === 'attributes' && t.tagName !== 'BUTTON' && !(t.classList && t.classList.contains('view'))) continue; soon(); return; } })
     .observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
   addEventListener('resize', soon);
-  document.addEventListener('scroll', () => { /* 原生跟著捲動區走，不用每次都送 */ }, true);
   setInterval(() => send(false), 300);
   setTimeout(() => send(true), 300);
 })();
@@ -1722,7 +1773,7 @@ setInterval(zqTint, 60000);
     if (pageCur) {
       const pg = $('#pg-' + pageCur); if (!pg || !pg.classList.contains('on')) return null;
       if (pageCur === 'rec' && window.zqRec && zqRec.canBack()) {          // 新增交易裡面的上一步
-        const rq = pg.querySelector(':scope > .rq'); if (!rq) return null;
+        const rq = pg.querySelector(':scope > .rq:not(.zq-leaving)'); if (!rq) return null;
         return {el: rq, go: () => zqRec.back(true), under: () => {
           const h = zqRec.prevHtml(); if (!h) return null;
           const u = document.createElement('div'); u.className = 'rq zq-under'; u.innerHTML = h; u.setAttribute('aria-hidden', 'true');
@@ -1761,25 +1812,25 @@ setInterval(zqTint, 60000);
   }
   function finish(commit) {
     const G = g; g = null;
-    const T = 'transform .28s cubic-bezier(.2,.8,.2,1)';
+    const T = 'transform .34s cubic-bezier(.32,.72,0,1)';
     if (G.tg.drawer) {
       const d = $('#drawer');
       G.dp.style.transition = G.bg.style.transition = ''; G.dp.style.transform = ''; G.bg.style.opacity = ''; d.style.pointerEvents = '';
       if (commit) openDrawer();
       zqSegHold(false); return;
     }
-    G.el.style.transition = T; if (G.u) G.u.style.transition = T + ',--dim .28s';
+    G.el.style.transition = T; if (G.u) G.u.style.transition = T + ',--dim .34s';
     G.el.style.transform = 'translateX(' + (commit ? G.w : 0) + 'px)';
     if (G.u) { G.u.style.transform = commit ? 'translateX(0)' : 'translateX(' + (-.3 * G.w) + 'px)'; G.u.style.setProperty('--dim', commit ? '0' : '.25'); }
     nativePost({type: 'segShift', dx: commit ? G.w : 0, anim: 1});
     setTimeout(() => {
-      if (commit) G.tg.go();
+      if (commit) { window.zqNoAnim = true; try { G.tg.go(); } finally { window.zqNoAnim = false; } }
       [G.el, G.u].forEach(x => { if (!x) return; x.style.transition = ''; x.style.transform = ''; x.style.removeProperty('--dim'); x.classList.remove('zq-swipe', 'zq-under'); });
       G.el.style.position = G.el.style.zIndex = G.el.style.background = '';
       if (G.u) { G.u.style.zIndex = ''; if (G.u._tmp) G.u.remove(); }
       zqSegHold(false);
       setTimeout(() => nativePost({type: 'segShift', dx: 0}), commit ? 260 : 0);
-    }, 290);
+    }, 350);
   }
   document.addEventListener('touchstart', e => {
     if (g || e.touches.length !== 1) return;
@@ -2918,9 +2969,39 @@ function autoInstall() {
 }
 
 // ---------- 底部彈窗 ----------
-function openSheet(html) { $('#sheet-panel').innerHTML = html; $('#sheet').classList.add('show'); }
+function openSheet(html) {
+  const sh = $('#sheet'), p = $('#sheet-panel'), was = sh.classList.contains('show') && !sh.classList.contains('zq-out');
+  p.innerHTML = html;
+  if (!window.zqFX || zqRM()) { sh.classList.add('show'); return; }
+  if (sh.classList.contains('zq-out')) { sh.classList.remove('zq-out'); sh.getAnimations().forEach(a => a.cancel()); p.getAnimations().forEach(a => a.cancel()); }
+  sh.classList.add('show');
+  if (was) { zqFX.sync(); return; }
+  // 從下面滑上來：同一條曲線、不彈跳；面板後面的按鈕被蓋到才淡掉，沒蓋到的跟著變暗
+  p.style.transform = ''; p.classList.remove('snap');
+  const H = p.offsetHeight, top = innerHeight - H, D = 460;
+  zqFX.now((el, g, i) => g === 's' ? {f: [0, H, 1], d: D / 1000}
+    : i.a === 0 ? {f: [0, 0, 1], d: .1, w: Math.max(0, 1 - (i.v[1] + i.v[3] - top) / H) ** 2 * D / 2000} : null, null, D + 30);
+  p.animate([{transform: 'translateY(' + H + 'px)'}, {transform: 'none'}], {duration: D, easing: ZQE});
+  sh.animate([{backgroundColor: 'rgba(0,0,0,0)'}, {backgroundColor: 'rgba(0,0,0,.55)'}], {duration: D * .8, easing: 'ease-out'});
+  if (window.zqBar) zqBar();
+}
 function closeSheet() {
-  const sh = $('#sheet'); if (!sh.classList.contains('show') || sh.classList.contains('closing')) return;
+  const sh = $('#sheet'); if (!sh.classList.contains('show') || sh.classList.contains('closing') || sh.classList.contains('zq-out')) return;
+  if (window.zqFX && !zqRM()) {
+    const p = $('#sheet-panel'), H = p.offsetHeight, top = innerHeight - H, D = 360;
+    const y0 = new DOMMatrixReadOnly(getComputedStyle(p).transform).m42 || 0;
+    sh.classList.add('zq-out'); p.classList.remove('snap');
+    zqFX.now((el, g, i) => i.a === 1 && i.v[1] + i.v[3] > top ? {f: [0, 0, 0], d: .16, w: ((i.v[1] + i.v[3] - top - y0) / Math.max(1, H - y0)) ** 2 * D * .5 / 1000} : null, {g: 's', t: [0, H], d: D / 1000}, D + 30);
+    p.getAnimations().forEach(a => a.cancel());
+    p.animate([{transform: 'translateY(' + y0 + 'px)'}, {transform: 'translateY(' + H + 'px)'}], {duration: D, easing: ZQE, fill: 'forwards'});
+    sh.animate([{backgroundColor: 'rgba(0,0,0,.55)'}, {backgroundColor: 'rgba(0,0,0,0)'}], {duration: D, easing: ZQE, fill: 'forwards'});
+    setTimeout(() => {
+      if (!sh.classList.contains('zq-out')) return;
+      sh.classList.remove('show', 'zq-out'); p.getAnimations().forEach(a => a.cancel()); sh.getAnimations().forEach(a => a.cancel());
+      p.style.transform = ''; if (window.zqBar) zqBar();
+    }, D);
+    return;
+  }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sh.classList.remove('show'); return; }
   sh.classList.add('closing');
   setTimeout(() => { sh.classList.remove('show', 'closing'); const p = $('#sheet-panel'); p.style.transform = ''; p.classList.remove('snap'); }, 220);
@@ -2934,12 +3015,13 @@ function closeSheet() {
     if (dy <= 0) { p.style.transform = ''; return; }
     if (p.scrollTop > 0) { on = false; return; }
     e.preventDefault(); p.style.transform = 'translateY(' + dy + 'px)';
+    if (window.zqFX) zqSegShift(0, dy, 's');
   }, {passive: false});
   p.addEventListener('touchend', () => {
     if (!on) return; on = false;
     const v = dy / Math.max(1, Date.now() - t0);
     if (dy > 110 || (dy > 30 && v > 0.6)) closeSheet();
-    else if (dy > 0) { p.classList.add('snap'); p.style.transform = ''; setTimeout(() => p.classList.remove('snap'), 360); }
+    else if (dy > 0) { p.classList.add('snap'); p.style.transform = ''; setTimeout(() => p.classList.remove('snap'), 360); if (window.zqFX) zqSegShift(0, 0, 's', 1); }
   });
 })();
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
@@ -3126,8 +3208,8 @@ async function exportDiag(screenInfo) {
 const ymd = s => s ? +s.slice(0, 4) + '/' + +s.slice(5, 7) + '/' + +s.slice(8, 10) : '';
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 const autoCA = () => { try { return localStorage.getItem('zqAutoCA') !== '0'; } catch (e) { return true; } };
-function openDrawer() { $('#drawer').classList.add('show'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dr-x').classList.add('open'), 120); }
-function closeDrawer() { $('#drawer').classList.remove('show'); $('#drawer').setAttribute('aria-hidden', 'true'); $('#dr-x').classList.remove('open'); }
+function openDrawer() { $('#drawer').classList.add('show'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dr-x').classList.add('open'), 120); if (window.zqFX) { zqFX.now((el, g, i) => i.a === 0 ? {f: [0, 0, 1], d: .12} : null, null, 300); zqBar(); } }
+function closeDrawer() { const was = $('#drawer').classList.contains('show'); $('#drawer').classList.remove('show'); $('#drawer').setAttribute('aria-hidden', 'true'); $('#dr-x').classList.remove('open'); if (window.zqFX && was) { zqFX.now((el, g, i) => i.a === 1 && i.v[0] < $('#drawer .dp').offsetWidth ? {f: [0, 0, 0], d: .2, w: .12} : null, null, 300); zqBar(); } }
 $('#dr-x').onclick = closeDrawer;
 $('#ov-avatar').onclick = openDrawer;
 $('#dr-bg').onclick = closeDrawer;
@@ -3311,12 +3393,45 @@ $('#dt-name').addEventListener('change', async () => {
   dtRender();
 });
 
-function openPage(p) {
-  $$('.page').forEach(x => x.classList.toggle('on', x.id === 'pg-' + p));
-  pageCur = p; $('#pg-' + p).scrollTop = 0;
-  if (pageLoaders[p]) pageLoaders[p]();
+// iOS 的推頁／返回：新頁整頁從右邊滑進來，底下那頁往左退 30% 變暗；同一條曲線，原生按鈕一起動
+const ZQE = 'cubic-bezier(.32,.72,0,1)';
+const zqRM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function zqDimmer(from, to, D) {
+  const d = document.createElement('div'); d.className = 'zq-dimmer'; $('#app') ? $('#app').appendChild(d) : document.body.appendChild(d);
+  const a = d.animate([{opacity: from}, {opacity: to}], {duration: D, easing: ZQE, fill: 'forwards'});
+  a.onfinish = a.oncancel = () => d.remove();
 }
-function closePage() { $$('.page').forEach(x => x.classList.remove('on')); pageCur = null; }
+function openPage(p) {
+  const pg = $('#pg-' + p), prev = pageCur ? $('#pg-' + pageCur) : $('#v-' + current);
+  $$('.page').forEach(x => { x.classList.remove('zq-closing'); x.classList.toggle('on', x.id === 'pg-' + p); });
+  pageCur = p; pg.scrollTop = 0;
+  if (pageLoaders[p]) pageLoaders[p]();
+  if (window.zqFX && !zqRM() && prev && prev !== pg) {
+    const W = innerWidth, D = 460, under = prev.classList.contains('page');
+    if (under) prev.classList.add('zq-keep');
+    zqFX.now((el, g, i) => pg.contains(el) ? {f: [W, 0, 1], d: D / 1000} : prev.contains(el) ? {f: [0, 0, 1], t: [-.3 * W, 0], d: D / 1000} : null, null, D + 30);
+    pg.classList.add('zq-push');
+    const a = pg.animate([{transform: 'translateX(' + W + 'px)'}, {transform: 'none'}], {duration: D, easing: ZQE});
+    prev.animate([{transform: 'none'}, {transform: 'translateX(' + (-.3 * W) + 'px)'}], {duration: D, easing: ZQE});
+    if (!under) zqDimmer(0, .22, D);
+    a.onfinish = a.oncancel = () => { pg.classList.remove('zq-push'); prev.classList.remove('zq-keep'); };
+  }
+  if (window.zqBar) zqBar();
+}
+function closePage(q) {
+  const cur = pageCur && $('#pg-' + pageCur);
+  if (!window.zqFX || zqRM() || q === true || window.zqNoAnim || !cur) {
+    $$('.page').forEach(x => x.classList.remove('on', 'zq-closing')); pageCur = null; if (window.zqBar) zqBar(); return;
+  }
+  const W = innerWidth, D = 400, under = $('#v-' + current);
+  cur.classList.add('zq-closing', 'zq-push'); $$('.page').forEach(x => x.classList.remove('on')); pageCur = null;
+  zqFX.now((el, g, i) => under.contains(el) ? {f: [-.3 * W, 0, 0], d: D / 1000} : null, {g: 'p', t: [W, 0], d: D / 1000}, D + 30);
+  const a = cur.animate([{transform: 'none'}, {transform: 'translateX(' + W + 'px)'}], {duration: D, easing: ZQE, fill: 'forwards'});
+  under.animate([{transform: 'translateX(' + (-.3 * W) + 'px)'}, {transform: 'none'}], {duration: D, easing: ZQE});
+  zqDimmer(.22, 0, D);
+  a.onfinish = () => { cur.classList.remove('zq-closing', 'zq-push'); a.cancel(); };
+  if (window.zqBar) zqBar();
+}
 $$('[data-back]').forEach(b => b.onclick = closePage);
 // ---------- 資產目標試算（單一標的／退休規劃） ----------
 const fmtWan = v => PRIV ? MASK : Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(2).replace(/\.?0+$/, '') + ' 億' : Math.abs(v) >= 1e4 ? (v / 10000).toFixed(Math.abs(v) >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' 萬' : fmt(v);
@@ -4622,7 +4737,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.34.0"></script>
-<script src="record.js?v=2.34.0"></script>
+<script src="market.js?v=2.35.0"></script>
+<script src="record.js?v=2.35.0"></script>
 </body>
 </html>
