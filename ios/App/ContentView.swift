@@ -500,14 +500,29 @@ enum GoogleAuth {
 
 
 // MARK: - 原生分段按鈕
-// 網頁告訴 App 每一組分段按鈕的位置、文字、選中哪一個；App 用 UISegmentedControl 畫在同一個位置。
-// 放進網頁那一塊捲動區對應的原生捲動視圖裡，捲動時跟內容一起動，不會延遲。
+// 網頁告訴 App 每一組分段按鈕的位置、文字、選中哪一個；App 用 UISegmentedControl 畫。
+// 按鈕放在網頁上面獨立的一層（跟原生分頁列一樣，液態玻璃才畫得正確），
+// 用原生捲動視圖的 contentOffset 即時跟著捲動，同一個畫格就到位，不會延遲。
+private final class PassThroughView: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let v = super.hitTest(point, with: event)
+        return v === self ? nil : v
+    }
+}
+
 @MainActor
 final class SegHost {
     weak var web: WKWebView?
     var onTap: (@MainActor (String, Int) -> Void)?
-    private var ctrls: [String: UISegmentedControl] = [:]
-    private var labels: [String: [String]] = [:]
+    private struct Entry { let c: UISegmentedControl; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date }
+    private var entries: [String: Entry] = [:]
+    private var watch: [ObjectIdentifier: NSKeyValueObservation] = [:]
+    private lazy var layer: PassThroughView = {
+        let v = PassThroughView()
+        v.backgroundColor = .clear
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        return v
+    }()
 
     private static func rect(_ v: Any?) -> CGRect? {
         guard let a = v as? [Any], a.count == 4 else { return nil }
@@ -517,60 +532,92 @@ final class SegHost {
     private static func num(_ v: Any?) -> CGFloat { CGFloat((v as? NSNumber)?.doubleValue ?? 0) }
 
     private func scrollViews(in v: UIView, into out: inout [UIScrollView]) {
-        for s in v.subviews {
+        for s in v.subviews where s !== layer {
             if let sv = s as? UIScrollView, !(s is UITextView) { out.append(sv) }
-            if !(s is UISegmentedControl) { scrollViews(in: s, into: &out) }
+            scrollViews(in: s, into: &out)
+        }
+    }
+
+    private func place(_ e: Entry) {
+        if let sv = e.sv {
+            guard sv.window != nil else { e.c.isHidden = true; return }
+            let o = sv.convert(e.r.origin, to: layer)
+            let f = CGRect(origin: o, size: e.r.size)
+            if e.c.frame != f { e.c.frame = f }
+            // 捲出那一塊的可視範圍就藏起來
+            let vis = sv.convert(sv.bounds, to: layer)
+            e.c.isHidden = !vis.intersects(f)
+        } else if e.c.frame != e.r { e.c.frame = e.r }
+    }
+
+    private func follow(_ sv: UIScrollView) {
+        let k = ObjectIdentifier(sv)
+        if watch[k] != nil { return }
+        watch[k] = sv.observe(\.contentOffset, options: [.new]) { [weak self, weak sv] _, _ in
+            MainActor.assumeIsolated {
+                guard let self, let sv else { return }
+                for e in self.entries.values where e.sv === sv { self.place(e) }
+            }
         }
     }
 
     func apply(_ items: [[String: Any]], tint: UIColor, dark: Bool) -> [String] {
         guard let wv = web else { return [] }
+        if layer.superview !== wv { layer.frame = wv.bounds; wv.addSubview(layer) } else { wv.bringSubviewToFront(layer) }
         var all: [UIScrollView] = []
         scrollViews(in: wv.scrollView, into: &all)
         var seen = Set<String>(), placed: [String] = []
+        let now = Date()
         for it in items {
             guard let id = it["id"] as? String, let labs = it["labels"] as? [String], !labs.isEmpty,
                   let v = Self.rect(it["v"]) else { continue }
-            var host: UIView? = nil, frame = v
-            if let sc = Self.rect(it["sc"]), let r = Self.rect(it["r"]) {
+            var sv: UIScrollView? = nil, r = v, ok = true
+            if let sc = Self.rect(it["sc"]), let cr = Self.rect(it["r"]) {
                 let sh = Self.num(it["sh"]), st = Self.num(it["st"])
-                let match = all.first { sv in
-                    let f = sv.convert(sv.bounds, to: wv)
+                sv = all.first { s in
+                    let f = s.convert(s.bounds, to: wv)
                     return abs(f.minX - sc.minX) < 3 && abs(f.minY - sc.minY) < 3 && abs(f.width - sc.width) < 3 && abs(f.height - sc.height) < 3
-                        && abs(sv.contentSize.height - sh) < 8 && abs(sv.contentOffset.y - st) < 60
+                        && abs(s.contentSize.height - sh) < 8 && abs(s.contentOffset.y - st) < 60
                 }
-                if let match { host = match; frame = r }
-                else if sh <= sc.height + 1 { host = wv }      // 那一塊沒有在捲動，直接蓋在畫面上
-            } else { host = wv }
-            guard let host else { continue }                     // 找不到對應的捲動區：交給網頁自己畫
+                if sv != nil { r = cr } else if sh > sc.height + 1 { ok = false }   // 找不到在捲動的那一塊：交給網頁自己畫
+            }
+            guard ok else { continue }
             seen.insert(id)
-            let c: UISegmentedControl
-            if let old = ctrls[id] { c = old } else {
-                c = UISegmentedControl()
+            var e: Entry
+            if let old = entries[id] { e = old; e.sv = sv; e.r = r } else {
+                let c = UISegmentedControl()
                 c.addAction(UIAction { [weak self, weak c] _ in
-                    guard let c else { return }
-                    self?.onTap?(id, c.selectedSegmentIndex)
+                    guard let self, let c else { return }
+                    self.entries[id]?.tapAt = Date()
+                    self.onTap?(id, c.selectedSegmentIndex)
                 }, for: .valueChanged)
-                ctrls[id] = c
+                layer.addSubview(c)
+                e = Entry(c: c, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
             }
-            if labels[id] != labs {
-                c.removeAllSegments()
-                for (i, l) in labs.enumerated() { c.insertSegment(withTitle: l, at: i, animated: false) }
-                labels[id] = labs
+            let busy = now.timeIntervalSince(e.tapAt) < 0.8      // 剛點過：讓系統動畫跑完，不要去動它
+            if e.labels != labs && !busy {
+                e.c.removeAllSegments()
+                for (i, l) in labs.enumerated() { e.c.insertSegment(withTitle: l, at: i, animated: false) }
+                e.labels = labs
             }
-            if c.superview !== host { c.removeFromSuperview(); host.addSubview(c) }
-            if c.frame != frame { c.frame = frame }
             let sel = (it["sel"] as? Int) ?? -1
-            if c.selectedSegmentIndex != sel { c.selectedSegmentIndex = sel < 0 ? UISegmentedControl.noSegment : sel }
+            if !busy && e.c.selectedSegmentIndex != sel { e.c.selectedSegmentIndex = sel < 0 ? UISegmentedControl.noSegment : sel }
             let fs = max(11, min(17, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 14))
-            c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
-            c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
-            c.overrideUserInterfaceStyle = dark ? .dark : .light
+            let key = "\(fs)|\(tint.description)|\(dark)"
+            if e.attrKey != key && !busy {
+                e.c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
+                e.c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
+                e.c.overrideUserInterfaceStyle = dark ? .dark : .light
+                e.attrKey = key
+            }
+            entries[id] = e
+            if let sv { follow(sv) }
+            place(e)
             placed.append(id)
         }
-        for (id, c) in ctrls where !seen.contains(id) {
-            c.removeFromSuperview(); ctrls[id] = nil; labels[id] = nil
-        }
+        for (id, e) in entries where !seen.contains(id) { e.c.removeFromSuperview(); entries[id] = nil }
+        let live = Set(entries.values.compactMap { $0.sv.map(ObjectIdentifier.init) })
+        for k in watch.keys where !live.contains(k) { watch[k]?.invalidate(); watch[k] = nil }
         return placed
     }
 }
