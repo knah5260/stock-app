@@ -390,7 +390,7 @@ body.ntab #tabbar{visibility:hidden!important;pointer-events:none!important}
 /* App 版：分段按鈕／篩選鈕做成跟原生分頁列同一套液態玻璃（網頁版不變）
    靜止：深色膠囊＋選中字是強調色；按住／切換：整排微微放大，選中底變成比列還高的透明玻璃，玻璃裡的字變強調色並放大 */
 .gthumb{display:none}
-body.ntab{--gtint:#6BB8FF}
+body.ntab{--gtint:#7DB6F9}
 body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists){position:relative}
 body.ntab :is(.seg,.inst-tabs,.kinds){background:color-mix(in srgb,var(--tx) 9%,transparent)!important;border:0!important;border-radius:9999px!important;padding:4px!important;
   box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tx) 15%,transparent),inset 0 1px 0 color-mix(in srgb,var(--tx) 8%,transparent)!important;
@@ -1030,14 +1030,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.31.0"></script>
-<script src="localapi.js?v=2.31.0"></script>
-<script src="importer.js?v=2.31.0"></script>
+<script src="engine.js?v=2.31.1"></script>
+<script src="localapi.js?v=2.31.1"></script>
+<script src="importer.js?v=2.31.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.31.0';
+const APP_VERSION = '2.31.1';
 const CHANGELOG = [
+  ['2.31.1', '2026-12-07 18:55', ['選中顏色（導航列、分段按鈕）：盤中跟著當下的今日損益（賺紅、賠綠），非開盤時間改成淡藍色']],
   ['2.31.0', '2026-12-07 18:40', ['iPhone App：分段按鈕（資產／累計損益／報酬率、區間按鈕、未實現／已實現、買進／賣出、現股／融資…等）改用 iOS 系統原生元件畫，液態玻璃效果、動畫、手感跟下方導航列完全同一套；捲動時跟內容一起動（需要更新 App）', '會左右捲動的列（自選清單切換）維持原本的樣式']],
   ['2.30.2', '2026-12-07 18:10', ['App 版玻璃動畫的速度、彈性改成跟原生導航列一樣（整段約 0.3 秒，快、俐落、只微微彈一下）', '拿掉玻璃邊緣的紅藍色光暈', '修正：分段按鈕、區間按鈕、自選清單等，在 iPhone 上點一下有時沒反應、只能用滑的']],
   ['2.30.1', '2026-12-07 17:55', ['App 版液態玻璃照原生分頁列重做：按住時整排微微鼓起，選中底變成比列還高的透明玻璃，玻璃裡的字變強調色並放大、外面維持原色；滑到新位置會稍微衝過頭再彈回，最後縮回深色膠囊。強調色跟導航列一樣跟著今日損益（賺紅、賠綠、持平藍）', '總覽區間按鈕、新增紀錄的種類，在 App 版改成跟導航列同樣的一整條膠囊底']],
@@ -1452,6 +1453,13 @@ function enter(root) {
     requestAnimationFrame(() => requestAnimationFrame(() => { cs.forEach((c, i) => c.setAttribute('stroke-dasharray', goal[i])); setTimeout(() => sv.classList.remove('ring-in'), 900); }));
   });
 }
+// 選中顏色（跟原生分頁列同一套）：盤中（週一到週五 9:00–13:30）跟著當下的今日損益，賺紅、賠綠；非開盤時間或持平是淡藍色
+function zqTint() {
+  const t = new Date(Date.now() + 8 * 3600e3), wd = t.getUTCDay(), m = t.getUTCHours() * 60 + t.getUTCMinutes();
+  const open = wd > 0 && wd < 6 && m >= 540 && m < 810, d = window.__zqDayPl || 0;
+  document.body.style.setProperty('--gtint', open && d > 0 ? '#FF3B30' : open && d < 0 ? '#30C158' : '#7DB6F9');
+}
+setInterval(zqTint, 60000);
 // ---------- App 版液態玻璃：照原生分頁列的動作做（彈簧物理，逐格計算） ----------
 (function () {
   const BOX = ':is(.seg, .chips, .kinds, .inst-tabs, .wq-lists):not(.gmirror)';
@@ -1804,7 +1812,7 @@ async function loadOverview() {
     $('#ov-sub').textContent = (multi() ? acctName(ACCT) + ' · ' : '') + (d.live ? (d.live >= '13:30' ? md(d.asOf) + ' 收盤 · 即時報價' : '盤中即時 · ' + d.live) : md(d.asOf) + ' 收盤' + (d.updated ? ' · ' + String(d.updated).split(' ').pop() + ' 更新' : ''));
     $('#ov-mv').textContent = fmt(d.mv);
     setNum('#ov-today', d.todayPl, true);
-    document.body.style.setProperty('--gtint', d.todayPl > 0 ? '#FF3B30' : d.todayPl < 0 ? '#30C158' : '#6BB8FF');   // 跟原生分頁列同一個顏色
+    window.__zqDayPl = d.todayPl; zqTint();
     $('#ov-todayr').textContent = arrowPct(d.todayR); $('#ov-todayr').className = cls(d.todayR);
     setNum('#ov-range', d.rangePl, true);
     const setRet = (id, v) => { $(id).textContent = v === null || v === undefined || isNaN(v) ? '—' : pct(v); $(id).className = v === null || v === undefined || isNaN(v) ? 'zero' : cls(v); };
@@ -4409,6 +4417,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.31.0"></script>
+<script src="market.js?v=2.31.1"></script>
 </body>
 </html>
