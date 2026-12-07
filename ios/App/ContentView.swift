@@ -608,6 +608,8 @@ final class SegHost {
                 e.c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
                 e.c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
                 e.c.overrideUserInterfaceStyle = dark ? .dark : .light
+                // 靜置時選中的底跟導航列一樣是實心深色膠囊，不要毛玻璃；按下、滑動時系統照樣換成液態玻璃
+                e.c.selectedSegmentTintColor = dark ? UIColor(red: 0.075, green: 0.078, blue: 0.086, alpha: 1) : UIColor.white
                 e.attrKey = key
             }
             entries[id] = e
