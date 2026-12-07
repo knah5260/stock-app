@@ -416,6 +416,7 @@ body.ntab .gmirror{position:absolute!important;left:0!important;top:0!important;
 body.ntab .gmirror>*{color:var(--gtint)!important}
 body.ntab .gmirror>* *{color:inherit!important}
 body.ntab .glide-lens{display:none!important}
+#wq-edit{border-radius:999px!important;padding:0 18px!important;background:color-mix(in srgb,var(--tx) 7%,transparent)!important;border:1px solid color-mix(in srgb,var(--tx) 16%,transparent)!important;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:none!important}
 body.ntab .zq-nseg{opacity:0!important}
 html.tour #demo-bar{display:none!important}html.tour body.demo .view{padding-top:calc(20px + env(safe-area-inset-top))}
 .tabbar.t5 .lens{width:calc((100% - 12px)/5)}
@@ -1031,14 +1032,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.32.1"></script>
-<script src="localapi.js?v=2.32.1"></script>
-<script src="importer.js?v=2.32.1"></script>
+<script src="engine.js?v=2.32.2"></script>
+<script src="localapi.js?v=2.32.2"></script>
+<script src="importer.js?v=2.32.2"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.32.1';
+const APP_VERSION = '2.32.2';
 const CHANGELOG = [
+  ['2.32.2', '2026-12-07 22:05', ['看盤右上角「編輯」按鈕改成圓角膠囊、半透明']],
   ['2.32.1', '2026-12-07 18:58', ['修正：iPhone App 裡不再跳出「加到主畫面」的提示']],
   ['2.32.0', '2026-12-07 18:50', ['新增演示模式：App 用特殊參數啟動時，會用示範資料自動走一遍各頁（錄製演示影片用）', 'iPhone App：分段按鈕被程式切換時，原生選中底也會滑動過去（需要更新 App）']],
   ['2.31.3', '2026-12-07 18:30', ['iPhone App：分段按鈕靜置時，選中的底改成跟導航列一樣的實心深色膠囊，不再是毛玻璃（需要更新 App）']],
@@ -4476,6 +4478,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.32.1"></script>
+<script src="market.js?v=2.32.2"></script>
 </body>
 </html>
