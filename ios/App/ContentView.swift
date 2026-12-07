@@ -126,7 +126,7 @@ struct WebAppView: UIViewRepresentable {
         let ucc = WKUserContentController()
         ucc.add(context.coordinator, name: "jiucai")
         // 告訴網頁：這個 App 會畫原生分頁列，網頁的分頁列可以藏起來
-        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1; window.ZQ_NATIVE_GLASSBTN = 1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1; window.ZQ_NATIVE_GLASSBTN = 1; window.ZQ_NATIVE_V = 2;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.isOpaque = false
@@ -229,6 +229,11 @@ struct WebAppView: UIViewRepresentable {
                     let list = "[" + ids.map { Self.js($0) }.joined(separator: ",") + "]"
                     webView?.evaluateJavaScript("window.zqSegAck && zqSegAck(" + list + ")", completionHandler: nil)
                 }
+            case "segShift":
+                // 由左往右滑返回：原生按鈕跟著畫面一起移
+                let dx = CGFloat((m["dx"] as? NSNumber)?.doubleValue ?? 0)
+                let anim = ((m["anim"] as? NSNumber)?.intValue ?? 0) == 1
+                MainActor.assumeIsolated { segs.shift(dx, animated: anim) }
             default: break
             }
         }
@@ -520,9 +525,38 @@ private final class PassThroughView: UIView {
 final class SegHost {
     weak var web: WKWebView?
     var onTap: (@MainActor (String, Int) -> Void)?
-    private struct Entry { let c: UIView; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date }
+    private struct Entry { let c: UIView; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date; var hid: Bool = false }
     private var entries: [String: Entry] = [:]
     private var watch: [ObjectIdentifier: NSKeyValueObservation] = [:]
+    private var shifted = Set<String>()
+
+    // 被網頁的面板蓋住：淡出但留著（不換回網頁版按鈕，免得閃一下）；新出現的淡入；拿掉的淡出
+    private func fade(_ e: Entry, show: Bool) {
+        let a: CGFloat = show ? 1 : 0
+        e.c.isUserInteractionEnabled = show
+        if e.c.alpha == a { return }
+        let c = e.c
+        UIView.animate(withDuration: show ? 0.18 : 0.12, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { c.alpha = a }
+    }
+    private func drop(_ v: UIView) {
+        UIView.animate(withDuration: 0.12, delay: 0, options: [.beginFromCurrentState]) { v.alpha = 0 } completion: { _ in v.removeFromSuperview() }
+    }
+    func shift(_ dx: CGFloat, animated: Bool) {
+        var views: [UIView] = []
+        if dx == 0 {
+            for id in shifted { if let v = entries[id]?.c { views.append(v) } }
+            shifted.removeAll()
+        } else {
+            for (id, e) in entries where !e.hid { views.append(e.c); shifted.insert(id) }
+        }
+        let t = dx == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: dx, y: 0)
+        if animated {
+            let vs = views
+            UIView.animate(withDuration: 0.28, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) { for v in vs { v.transform = t } }
+        } else {
+            for v in views { v.transform = t }
+        }
+    }
     private lazy var layer: PassThroughView = {
         let v = PassThroughView()
         v.backgroundColor = .clear
@@ -596,12 +630,14 @@ final class SegHost {
                 let fs = max(12, min(18, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 15))
                 var e: Entry
                 if let old = entries[id], old.c is UIButton { e = old; e.sv = sv; e.r = r } else {
-                    entries[id]?.c.removeFromSuperview()
+                    if let o = entries[id]?.c { drop(o) }
                     let b = UIButton(type: .system)
                     b.addAction(UIAction { [weak self] _ in self?.onTap?(id, 0) }, for: .touchUpInside)
+                    b.alpha = 0
                     layer.addSubview(b)
                     e = Entry(c: b, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
                 }
+                e.hid = ((it["hide"] as? Int) ?? 0) == 1
                 let key = "\(labs)|\(sym)|\(prom)|\(red)|\(fs)|\(dark)"
                 if e.attrKey != key, let b = e.c as? UIButton {
                     var cfg: UIButton.Configuration = prom ? .filled() : .gray()
@@ -626,12 +662,14 @@ final class SegHost {
                 entries[id] = e
                 if let sv { follow(sv) }
                 place(e); placed.append(id)
+                fade(e, show: !e.hid)
                 continue
             }
             var e: Entry
             if let old = entries[id], old.c is UISegmentedControl { e = old; e.sv = sv; e.r = r } else {
-                entries[id]?.c.removeFromSuperview()
+                if let o = entries[id]?.c { drop(o) }
                 let c = UISegmentedControl()
+                c.alpha = 0
                 c.addAction(UIAction { [weak self, weak c] _ in
                     guard let self, let c else { return }
                     self.entries[id]?.tapAt = Date()
@@ -641,6 +679,7 @@ final class SegHost {
                 e = Entry(c: c, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
             }
             guard let seg = e.c as? UISegmentedControl else { continue }
+            e.hid = ((it["hide"] as? Int) ?? 0) == 1
             let busy = now.timeIntervalSince(e.tapAt) < 0.8      // 剛點過：讓系統動畫跑完，不要去動它
             if e.labels != labs && !busy {
                 seg.removeAllSegments()
@@ -665,9 +704,10 @@ final class SegHost {
             entries[id] = e
             if let sv { follow(sv) }
             place(e)
+            fade(e, show: !e.hid)
             placed.append(id)
         }
-        for (id, e) in entries where !seen.contains(id) { e.c.removeFromSuperview(); entries[id] = nil }
+        for (id, e) in entries where !seen.contains(id) { drop(e.c); entries[id] = nil; shifted.remove(id) }
         let live = Set(entries.values.compactMap { $0.sv.map(ObjectIdentifier.init) })
         for k in watch.keys where !live.contains(k) { watch[k]?.invalidate(); watch[k] = nil }
         return placed
