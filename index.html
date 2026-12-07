@@ -1030,14 +1030,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.31.2"></script>
-<script src="localapi.js?v=2.31.2"></script>
-<script src="importer.js?v=2.31.2"></script>
+<script src="engine.js?v=2.31.3"></script>
+<script src="localapi.js?v=2.31.3"></script>
+<script src="importer.js?v=2.31.3"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.31.2';
+const APP_VERSION = '2.31.3';
 const CHANGELOG = [
+  ['2.31.3', '2026-12-07 18:30', ['iPhone App：分段按鈕靜置時，選中的底改成跟導航列一樣的實心深色膠囊，不再是毛玻璃（需要更新 App）']],
   ['2.31.2', '2026-12-07 18:30', ['iPhone App：原生分段按鈕改放在網頁上方獨立的一層（跟導航列一樣），液態玻璃畫得正確、捲動時逐格跟著走；點了以後等玻璃動畫跑完才切換內容，不再卡頓（需要更新 App）']],
   ['2.31.1', '2026-12-07 18:55', ['選中顏色（導航列、分段按鈕）：盤中跟著當下的今日損益（賺紅、賠綠），非開盤時間改成淡藍色']],
   ['2.31.0', '2026-12-07 18:40', ['iPhone App：分段按鈕（資產／累計損益／報酬率、區間按鈕、未實現／已實現、買進／賣出、現股／融資…等）改用 iOS 系統原生元件畫，液態玻璃效果、動畫、手感跟下方導航列完全同一套；捲動時跟內容一起動（需要更新 App）', '會左右捲動的列（自選清單切換）維持原本的樣式']],
@@ -4419,6 +4420,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.31.2"></script>
+<script src="market.js?v=2.31.3"></script>
 </body>
 </html>
