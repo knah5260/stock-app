@@ -340,6 +340,9 @@
     openPage('quote');
   }
   window.openQuote = openQuote;
+  // 給「記一筆」用：目前個股頁的即時報價，以及任一檔的報價
+  window.zqQuoteNow = () => ({code: QS.code, det: QS.det});
+  window.zqQuoteFetch = async c => { try { const j = await qget('/q?c=' + encodeURIComponent(c)); return (j.q || {})[c] || null; } catch (e) { return null; } };
   async function loadQuote() {
     const c = QS.code, isIdx = noStock(c);
     if (c === FUT) { const w = fshow(); QS.iv = w === 'night' ? 'fn' : 'fd'; }
@@ -365,6 +368,7 @@
       '<div class="seg qt-iv" id="qt-iv" style="grid-template-columns:repeat(' + (c === FUT ? 2 : 5) + ',minmax(0,1fr))">' + (c === FUT ? [['fd', '日盤'], ['fn', '夜盤']] : [['1m', '走勢'], ['5m', '5分'], ['1d', '日K'], ['1wk', '週K'], ['1mo', '月K']]).map(([k, l]) => '<button data-k="' + k + '"' + (k === QS.iv ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
       '<div class="qt-leg" id="qt-leg"></div><div class="qt-chart" id="qt-chart"><canvas></canvas><div class="qt-tip" id="qt-tip"></div></div>' +
       '<div class="row qt-zoom" id="qt-zoom"><span class="lbl" id="qt-hint"></span><span class="row" style="gap:6px"><button class="small" data-z="-1" aria-label="縮小">－</button><button class="small" data-z="1" aria-label="放大">＋</button></span></div></div>' +
+      ((window.zqRecOpen && !isIdx) ? '<div class="row qt-rec"><button class="primary" data-rec="buy">記一筆買進</button><button class="ghost" data-rec="sell">記一筆賣出</button></div>' : '') +
       '<div id="qt-mine"></div><div id="qt-al"></div>' +
       '<span class="note" style="text-align:center;padding:4px 0 8px">報價來源：證交所、Yahoo 股市，可能有延遲，僅供參考，不構成投資建議。</span>';
     document.querySelectorAll('#qt-iv button').forEach(b => b.onclick = () => {
@@ -374,6 +378,7 @@
       loadK(true);
     });
     document.querySelectorAll('#qt-zoom [data-z]').forEach(b => b.onclick = () => { const L = [30, 45, 60, 90, 120, 180, 240]; let i = L.indexOf(QS.n); if (i < 0) i = 2; i = Math.max(0, Math.min(L.length - 1, i - +b.dataset.z)); QS.n = L[i]; drawK(); });
+    document.querySelectorAll('#qt-body [data-rec]').forEach(b => b.onclick = () => window.zqRecOpen(b.dataset.rec, c, info(c)[1]));
     renderAlertCard();
     bindChart();
   }

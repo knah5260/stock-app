@@ -1032,14 +1032,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.32.4"></script>
-<script src="localapi.js?v=2.32.4"></script>
-<script src="importer.js?v=2.32.4"></script>
+<script src="engine.js?v=2.33.0"></script>
+<script src="localapi.js?v=2.33.0"></script>
+<script src="importer.js?v=2.33.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.32.4';
+const APP_VERSION = '2.33.0';
 const CHANGELOG = [
+  ['2.33.0', '2026-12-07 22:55', ['iPhone App：新的「記一筆」交易畫面——交易頁先選股（搜尋、最近記過、最近交易紀錄可點開修改），接著用大數字鍵盤輸入股數；成交價預設帶現價，點了才改（可選現價／昨收／最高／最低、改日期）；現股／融資／融券切換、當沖開關；確認明細後儲存，完成頁顯示金額和持股變化。試算、提醒、儲存都和原本表單同一套；股利、分割等請用「完整表單」', 'iPhone App：看盤個股頁新增「記一筆買進／賣出」，從下方滑上來，股票已帶好、市價跟著跳，直接記', 'iPhone App：其餘直角按鈕（總覽的眼睛／重新整理、個股頁的提醒／自選／縮放、各種儲存、設定、編輯看盤的箭頭等）改用系統原生的液態玻璃按鈕（需要更新 App）']],
   ['2.32.4', '2026-12-07 22:08', ['修正：舊版 App 不會把「編輯」畫成分段按鈕，等 App 更新後才換成原生液態玻璃按鈕']],
   ['2.32.3', '2026-12-07 22:12', ['iPhone App：看盤右上角「編輯」改用系統原生的液態玻璃按鈕（需要更新 App）']],
   ['2.32.2', '2026-12-07 22:05', ['看盤右上角「編輯」按鈕改成圓角膠囊、半透明']],
@@ -1603,6 +1604,10 @@ setInterval(zqTint, 60000);
 (function () {
   if (!(window.ZQ_NATIVE_TABBAR && NATIVE)) return;
   const SEL = ':is(.seg, .inst-tabs, .kinds, .chips):not(.gmirror)';
+  const GSEL = 'button.iconbtn, button.small, button.primary, button.ghost, button.danger, button.addbtn, button[data-nglass], .wq-ed button';
+  const GSKIP = '#sheet, .seg, .kinds, .chips, .inst-tabs, .wq-lists, .tabbar, #tabbar, #demo-bar, .gmirror, .rq-kp';
+  const SYMS = {'隱藏金額': 'eye', '顯示金額': 'eye.slash', '重新抓收盤價並更新': 'arrow.clockwise', '到價提醒': on => on ? 'bell.fill' : 'bell',
+    '加入或移除自選股': on => on ? 'star.fill' : 'star', '縮小': 'minus', '放大': 'plus', '往前移': 'arrow.left', '往後移': 'arrow.right', '上移': 'arrow.up', '下移': 'arrow.down', '移除': 'xmark'};
   const ids = new WeakMap(), byId = new Map();
   let n = 0, lastKey = '', lastSent = 0, timer = 0;
   const idOf = b => { let i = ids.get(b); if (!i) { i = 'g' + (++n); ids.set(b, i); } byId.set(i, b); return i; };
@@ -1617,7 +1622,7 @@ setInterval(zqTint, 60000);
   function collect() {
     const items = [];
     document.querySelectorAll(SEL).forEach(box => {
-      if (!box.offsetParent) return;
+      if (!box.offsetParent || box.closest('#sheet')) return;
       const bs = btns(box);
       if (bs.length < 2 || bs.length > 6 || bs.some(b => !b.offsetParent || b.disabled)) return;
       if (box.scrollWidth > box.clientWidth + 1) return;            // 會左右捲的那種維持網頁版
@@ -1639,13 +1644,25 @@ setInterval(zqTint, 60000);
       }
       items.push(it);
     });
-    // 單顆按鈕（data-nglass）：App 用系統原生的液態玻璃按鈕畫
-    if (window.ZQ_NATIVE_GLASSBTN) document.querySelectorAll('button[data-nglass]').forEach(b => {
-      if (!b.offsetParent) return;
-      const R = b.getBoundingClientRect(); if (R.width < 20) return;
+    // 單顆按鈕：有框、有底色的直角按鈕，App 改用系統原生的液態玻璃按鈕畫（圖示按鈕換成對應的系統圖示）
+    if (window.ZQ_NATIVE_GLASSBTN) document.querySelectorAll(GSEL).forEach(b => {
+      if (!b.offsetParent || b.closest(GSKIP)) return;
+      const R = b.getBoundingClientRect(); if (R.width < 20 || R.height < 20) return;
+      if (!b.classList.contains('zq-nseg')) {   // 已經交給 App 的不再重判（透明了，樣式還在）
+        const cs = getComputedStyle(b), rad = parseFloat(cs.borderTopLeftRadius) || 0;
+        const vis = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || parseFloat(cs.borderTopWidth) > 0;
+        if (!vis || (rad >= Math.min(R.height, R.width) / 2 - 1 && !b.hasAttribute('data-nglass'))) return;
+      }
       const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
       if (cy > 0 && cy < innerHeight) { const e = document.elementFromPoint(cx, cy); if (e && !(b.parentElement && b.parentElement.contains(e))) return; }
-      const it = {id: idOf(b), kind: 'btn', labels: [b.textContent.trim()], sel: -1, v: r2([R.left, R.top, R.width, R.height])};
+      const lab = (b.getAttribute('aria-label') || '').trim(), txt = b.textContent.replace(/\s+/g, ' ').trim();
+      const on = b.classList.contains('on');
+      const sym = SYMS[lab] ? (typeof SYMS[lab] === 'function' ? SYMS[lab](on) : SYMS[lab]) : (/^[←→↑↓✕]$/.test(txt) ? {'←': 'arrow.left', '→': 'arrow.right', '↑': 'arrow.up', '↓': 'arrow.down', '✕': 'xmark'}[txt] : '');
+      if (!sym && !txt) return;
+      const col = getComputedStyle(b).color.match(/\d+/g) || [0, 0, 0];
+      const it = {id: idOf(b), kind: 'btn', labels: [sym ? '' : txt.replace(/\s*→$/, '')], sym: sym, sel: -1, prom: b.classList.contains('primary') ? 1 : 0,
+        red: (+col[0] > 180 && +col[1] < 130 && +col[2] < 130) ? 1 : 0, dis: b.disabled ? 1 : 0, fs: parseFloat(getComputedStyle(b).fontSize) || 15,
+        v: r2([R.left, R.top, R.width, R.height])};
       const sc = scrollerOf(b);
       if (sc) { const S = sc.getBoundingClientRect(); it.sc = r2([S.left + sc.clientLeft, S.top + sc.clientTop, sc.clientWidth, sc.clientHeight]); it.sh = sc.scrollHeight; it.st = sc.scrollTop;
         it.r = r2([R.left - S.left - sc.clientLeft + sc.scrollLeft, R.top - S.top - sc.clientTop + sc.scrollTop, R.width, R.height]); }
@@ -1660,7 +1677,7 @@ setInterval(zqTint, 60000);
     const bg = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g) || [0, 0, 0];
     const dark = (+bg[0] * .299 + +bg[1] * .587 + +bg[2] * .114) < 128;
     // 捲動時位置會變的欄位不列入比對（原生那邊已經跟著捲動區走）
-    const key = JSON.stringify(items.map(i => [i.id, i.labels, i.sel, i.sc ? i.r : i.v, i.sc ? [i.sc[2], i.sc[3]] : 0])) + dark;
+    const key = JSON.stringify(items.map(i => [i.id, i.labels, i.sel, i.sym, i.dis, i.red, i.sc ? i.r : i.v, i.sc ? [i.sc[2], i.sc[3]] : 0])) + dark;
     if (!force && key === lastKey && Date.now() - lastSent < 1500) return;
     lastKey = key; lastSent = Date.now();
     nativePost({type: 'segs', items, dark});
@@ -4492,6 +4509,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.32.4"></script>
+<script src="market.js?v=2.33.0"></script>
+<script src="record.js?v=2.33.0"></script>
 </body>
 </html>
