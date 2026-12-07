@@ -126,7 +126,7 @@ struct WebAppView: UIViewRepresentable {
         let ucc = WKUserContentController()
         ucc.add(context.coordinator, name: "jiucai")
         // 告訴網頁：這個 App 會畫原生分頁列，網頁的分頁列可以藏起來
-        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1; window.ZQ_NATIVE_GLASSBTN = 1;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.isOpaque = false
