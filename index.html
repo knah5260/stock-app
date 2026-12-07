@@ -387,26 +387,36 @@ body.guide .hi{display:inline-flex}
   -webkit-backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 5px 0 8px rgba(255,90,140,.42),inset -5px 0 8px rgba(80,170,255,.48),inset 0 -6px 12px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.45)!important}
 body.ntab #tabbar{visibility:hidden!important;pointer-events:none!important}
-/* App 版：分段按鈕／篩選鈕的選中底改成一顆會滑的液態玻璃（跟原生分頁列同一套），網頁版不變 */
+/* App 版：分段按鈕／篩選鈕做成跟原生分頁列同一套液態玻璃（網頁版不變）
+   靜止：深色膠囊＋選中字是強調色；按住／切換：整排微微放大，選中底變成比列還高的透明玻璃，玻璃裡的字變強調色並放大 */
 .gthumb{display:none}
+body.ntab{--gtint:#6BB8FF}
 body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists){position:relative}
-body.ntab .gthumb{display:block;position:absolute;left:0;top:0;z-index:0;pointer-events:none;transform-origin:0 0;border-radius:9999px;opacity:0;
-  background:color-mix(in srgb,var(--tx) 14%,transparent);
-  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tx) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.14),0 1px 4px rgba(0,0,0,.18);
-  transition:opacity .2s,background-color .3s;will-change:transform}
-body.ntab .gthumb.show{opacity:1}
-body.ntab .gthumb[data-k=buy]{background:color-mix(in srgb,var(--up) 30%,transparent)}
-body.ntab .gthumb[data-k=sell]{background:color-mix(in srgb,var(--dn) 30%,transparent)}
-body.ntab .gthumb[data-k=div]{background:rgba(245,192,74,.3)}
-body.ntab .gthumb[data-k=sp]{background:rgba(108,166,255,.3)}
-body.ntab .gthumb.fx{z-index:3;background:radial-gradient(130% 100% at 50% 15%,rgba(255,255,255,.24),rgba(255,255,255,.04) 62%)!important;
-  -webkit-backdrop-filter:blur(.5px) saturate(200%) brightness(1.25);backdrop-filter:blur(.5px) saturate(200%) brightness(1.25);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 5px 0 8px rgba(255,90,140,.4),inset -5px 0 8px rgba(80,170,255,.45),inset 0 -6px 12px rgba(255,255,255,.16),0 10px 24px rgba(0,0,0,.4)}
-body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists)>button{position:relative;z-index:1;transition:color .25s}
-body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists)>button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--tx)!important;text-shadow:none!important}
-body.ntab .glide-lens{display:none!important}
-body.ntab .chips{padding:8px 8px;margin:-8px -8px}
+body.ntab :is(.seg,.inst-tabs,.kinds){background:color-mix(in srgb,var(--tx) 9%,transparent)!important;border:0!important;border-radius:9999px!important;padding:4px!important;
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tx) 15%,transparent),inset 0 1px 0 color-mix(in srgb,var(--tx) 8%,transparent)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);transform-origin:50% 50%}
+body.ntab .kinds{gap:0!important}
+body.ntab .chips{background:color-mix(in srgb,var(--tx) 9%,transparent);border-radius:9999px;padding:6px 5px;gap:0;
+  box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--tx) 15%,transparent)}
+body.ntab .chips button{height:32px}
 body.ntab .wq-lists{padding-top:8px;padding-bottom:8px;margin-top:-8px;margin-bottom:-8px}
+body.ntab :is(.seg,.chips,.kinds,.inst-tabs)>button{border-color:transparent!important;background:transparent!important;box-shadow:none!important;border-radius:9999px!important;text-shadow:none!important}
+body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists)>button{position:relative;z-index:1}
+body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists)>button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--gtint)!important;text-shadow:none!important}
+body.ntab :is(.seg,.chips,.kinds,.inst-tabs,.wq-lists).gmov>button.on{color:var(--tx)!important}
+body.ntab .kinds button.on::before{display:none}
+body.ntab .gthumb{display:block;position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:9999px;opacity:0;overflow:hidden;--l:0;
+  background:rgba(0,0,0,.3);will-change:left,top,width,height}
+body.ntab .gthumb.show{opacity:1}
+body.ntab .gthumb.lift{z-index:3}
+body.ntab .gthumb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--l);
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.28),inset 0 9px 8px -6px rgba(0,0,0,.5),inset 0 -9px 8px -6px rgba(0,0,0,.5),0 6px 16px rgba(0,0,0,.3),
+    inset 3px 2px 2px -2px rgba(255,70,70,.45),inset -3px -2px 2px -2px rgba(70,130,255,.5),inset 0 2px 1px -1px rgba(255,255,255,.35)}
+body.ntab .gmirror{position:absolute!important;left:0!important;top:0!important;margin:0!important;background:none!important;box-shadow:none!important;border-color:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important;pointer-events:none;box-sizing:border-box;transform-origin:0 0}
+body.ntab .gmirror>*{color:var(--gtint)!important}
+body.ntab .gmirror>* *{color:inherit!important}
+body.ntab .glide-lens{display:none!important}
 .tabbar.t5 .lens{width:calc((100% - 12px)/5)}
 .tabbar.dragging .lens{transition:background .35s,box-shadow .35s}
 /* ===== 動畫：採用 uimotion.fyi 的原始程式碼（類別名稱依本 App 調整）===== */
@@ -1020,14 +1030,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.30.0"></script>
-<script src="localapi.js?v=2.30.0"></script>
-<script src="importer.js?v=2.30.0"></script>
+<script src="engine.js?v=2.30.1"></script>
+<script src="localapi.js?v=2.30.1"></script>
+<script src="importer.js?v=2.30.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.30.0';
+const APP_VERSION = '2.30.1';
 const CHANGELOG = [
+  ['2.30.1', '2026-12-07 17:55', ['App 版液態玻璃照原生分頁列重做：按住時整排微微鼓起，選中底變成比列還高的透明玻璃，玻璃裡的字變強調色並放大、外面維持原色；滑到新位置會稍微衝過頭再彈回，最後縮回深色膠囊。強調色跟導航列一樣跟著今日損益（賺紅、賠綠、持平藍）', '總覽區間按鈕、新增紀錄的種類，在 App 版改成跟導航列同樣的一整條膠囊底']],
   ['2.30.0', '2026-12-07 05:40', ['切換自選清單時，數字的滾動不會再被中途的報價更新打斷，速度均勻、一起滾到定位', 'K 線圖第一次出現或切換週期時，K 棒／走勢線由左到右一根一根長出來（之後的自動更新不重播）', 'App 版：總覽的區間按鈕、資產／累計損益／報酬率、持股的未實現／已實現／投資總績效、新增紀錄的買進／賣出／股利、自選清單切換，選中的底都改成會滑動的液態玻璃（跟導航列一樣鼓起、滑過去、彈回定位；手指拖曳時玻璃跟著走）']],
   ['2.29.0', '2026-12-07 02:50', ['看盤頁上方加上「加權指數」和「台指期」（交易中顯示日盤或夜盤，附正逆價差），跑馬燈也有台指期', '台指期頁：日盤、夜盤一分鐘走勢、開高低、成交口數、與加權指數的價差', '編輯看盤可以關掉上方的加權指數＋台指期', '切換自選清單時，數字從 0 一起滾到目前的值（速度一致）']],
   ['2.28.1', '2026-12-07 02:35', ['編輯看盤：自選清單可以調整前後順序', '看盤：切換清單時數字不再亂滾，只有同一檔股票價格變動時才滾動；股票代號、跑馬燈、清單按鈕不滾動']],
@@ -1439,60 +1450,110 @@ function enter(root) {
     requestAnimationFrame(() => requestAnimationFrame(() => { cs.forEach((c, i) => c.setAttribute('stroke-dasharray', goal[i])); setTimeout(() => sv.classList.remove('ring-in'), 900); }));
   });
 }
-// ---------- App 版液態玻璃：分段按鈕、篩選鈕、自選清單切換的選中底是一顆玻璃，切換時鼓起來滑過去再彈回定位 ----------
+// ---------- App 版液態玻璃：照原生分頁列的動作做（彈簧物理，逐格計算） ----------
 (function () {
-  const BOX = '.seg, .chips, .kinds, .inst-tabs, .wq-lists';
-  const prev = new Map(), RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const BOX = ':is(.seg, .chips, .kinds, .inst-tabs, .wq-lists):not(.gmirror)';
+  const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const on = () => document.body.classList.contains('ntab');
-  function keyOf(box) { const p = []; let n = box; while (n && n !== document.body) { if (n.id) { p.unshift('#' + n.id); break; } p.unshift([...n.parentNode.children].indexOf(n)); n = n.parentNode; } return p.join('/'); }
-  function thumbOf(box) { let t = box.querySelector(':scope > .gthumb'); if (!t) { t = document.createElement('div'); t.className = 'gthumb'; t.setAttribute('aria-hidden', 'true'); t._fresh = true; box.appendChild(t); } return t; }
+  const S = new WeakMap(), live = new Set();
+  let raf = 0, last = 0;
+  function thumbOf(box) { let t = box.querySelector(':scope > .gthumb'); if (!t) { t = document.createElement('div'); t.className = 'gthumb'; t.setAttribute('aria-hidden', 'true'); box.appendChild(t); } return t; }
   const sel = box => [...box.children].find(b => b.tagName === 'BUTTON' && b.classList.contains('on') && b.offsetParent);
-  const tr = (r, cx, cy, vw, vh) => 'translate(' + (cx - vw / 2) + 'px,' + (cy - vh / 2) + 'px) scale(' + (vw / r.w) + ',' + (vh / r.h) + ')';
+  const rectOf = b => ({cx: b.offsetLeft + b.offsetWidth / 2, cy: b.offsetTop + b.offsetHeight / 2, w: b.offsetWidth, h: b.offsetHeight});
+  const scrolls = box => box.matches('.chips, .wq-lists');
+  function baseColor(el) {   // 玻璃後面的底色：往上找第一個不透明的背景
+    for (let n = el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) return c; }
+    return getComputedStyle(document.body).backgroundColor || '#000';
+  }
+  function state(box) {
+    let st = S.get(box);
+    if (!st) { st = {box, cx: 0, cy: 0, w: 0, h: 0, vx: 0, vw: 0, lift: 0, vl: 0, tg: null, init: false, press: false, drag: null}; S.set(box, st); }
+    return st;
+  }
+  function mirror(st) {   // 玻璃裡面那一份：同一排按鈕、改成強調色、放大
+    const t = thumbOf(st.box);
+    let m = t.querySelector('.gmirror'); if (m) m.remove();
+    m = st.box.cloneNode(true);
+    m.querySelectorAll('.gthumb, .glide-lens').forEach(x => x.remove());
+    m.removeAttribute('id'); m.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    m.classList.add('gmirror'); m.classList.remove('gmov');
+    m.style.width = st.box.scrollWidth + 'px'; m.style.height = st.box.offsetHeight + 'px'; m.style.transform = '';
+    m.setAttribute('aria-hidden', 'true');
+    t.style.setProperty('--gbase', baseColor(st.box));
+    t.appendChild(m); st.m = m;
+  }
+  function paint(st) {
+    const t = thumbOf(st.box), L = Math.max(0, Math.min(1.2, st.lift));
+    const big = !scrolls(st.box), W = st.w + (st.w * (big ? .3 : .2) + 10) * L, H = st.h + (big ? (st.h + 8) * 1.3 - st.h : st.h * .3) * L;
+    const lx = st.cx - W / 2, ly = st.cy - H / 2;
+    t.style.left = lx + 'px'; t.style.top = ly + 'px'; t.style.width = W + 'px'; t.style.height = H + 'px';
+    const lifted = L > .02;
+    t.classList.toggle('lift', lifted);
+    t.style.setProperty('--l', Math.min(1, L * 1.6).toFixed(3));
+    // 靜止時是深色膠囊；鼓起來時換成玻璃（底色＝後面的底＋列的淡色，裡面的字是強調色）
+    const g = Math.min(1, L * 2.2);
+    t.style.background = lifted ? 'linear-gradient(rgba(255,255,255,' + (.05 * g).toFixed(3) + '),rgba(255,255,255,' + (.05 * g).toFixed(3) + ')),linear-gradient(color-mix(in srgb,var(--tx) 9%,transparent),color-mix(in srgb,var(--tx) 9%,transparent)),var(--gbase)' : '';
+    if (st.m) {
+      st.m.style.display = lifted ? '' : 'none';
+      if (lifted) { const k = 1 + .1 * Math.min(1, L); st.m.style.transform = 'translate(' + (st.cx - lx) + 'px,' + (st.cy - ly) + 'px) scale(' + k + ') translate(' + (-st.cx) + 'px,' + (-st.cy) + 'px)'; }
+    }
+    st.box.classList.toggle('gmov', lifted);
+    if (!scrolls(st.box)) st.box.style.transform = L > .005 ? 'scale(' + (1 + .03 * Math.min(1, L)) + ',' + (1 + .06 * Math.min(1, L)) + ')' : '';
+  }
+  function step(now) {
+    raf = 0;
+    const dt = Math.min(.034, (now - (last || now)) / 1000) || .016; last = now;
+    live.forEach(st => {
+      if (!st.box.isConnected || !st.box.offsetParent) { live.delete(st); return; }
+      const tg = st.tg; if (!tg) { live.delete(st); return; }
+      const tx = st.drag != null ? st.drag : tg.cx;
+      // 位置：彈簧（會稍微衝過頭再回來）
+      const ax = 230 * (tx - st.cx) - 23 * st.vx; st.vx += ax * dt; st.cx += st.vx * dt;
+      const aw = 230 * (tg.w - st.w) - 24 * st.vw; st.vw += aw * dt; st.w += st.vw * dt;
+      st.cy += (tg.cy - st.cy) * Math.min(1, dt * 18); st.h += (tg.h - st.h) * Math.min(1, dt * 18);
+      const moving = Math.abs(tx - st.cx) > 1.2 || Math.abs(st.vx) > 30;
+      const want = (st.press || st.drag != null || moving) ? 1 : 0;
+      const al = (want ? 700 : 200) * (want - st.lift) - (want ? 40 : 22) * st.vl; st.vl += al * dt; st.lift += st.vl * dt;
+      if (st.lift < 0 && !want) { st.lift = 0; st.vl = 0; }
+      paint(st);
+      if (!want && !moving && st.lift < .004 && Math.abs(st.vl) < .05 && Math.abs(st.w - tg.w) < .3) {
+        st.cx = tg.cx; st.w = tg.w; st.lift = 0; st.vl = 0; st.vx = 0; st.vw = 0; paint(st); live.delete(st);
+      }
+    });
+    if (live.size) raf = requestAnimationFrame(step); else last = 0;
+  }
+  function kick(st) { if (!live.has(st)) { live.add(st); if (!st.m || !st.m.isConnected) mirror(st); } if (!raf) { last = 0; raf = requestAnimationFrame(step); } }
   function sync(box, animate) {
-    if (!on() || !box.offsetParent || box._gdrag) return;
-    const b = sel(box), t = thumbOf(box), key = keyOf(box);
-    if (!b) { t.classList.remove('show'); prev.delete(key); return; }
-    const r = {x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight};
-    if (!r.w) return;
-    const k = ['buy', 'sell', 'div', 'sp'].find(c => b.classList.contains(c)) || '';
-    if (t.dataset.k !== k) t.dataset.k = k;
-    const p = prev.get(key), same = p && p.x === r.x && p.y === r.y && p.w === r.w && p.h === r.h;
-    if (same && t.classList.contains('show')) return;
-    if (t._a && !animate) return;               // 動畫還在跑，定時校正先別插手
-    prev.set(key, r);
-    t.style.width = r.w + 'px'; t.style.height = r.h + 'px';
-    t.style.borderRadius = getComputedStyle(b).borderRadius;
-    t.style.transform = 'translate(' + r.x + 'px,' + r.y + 'px)';
-    const was = t.classList.contains('show') || t._fresh; t._fresh = false; t.classList.add('show');
-    if (!animate || !p || !was || RM || !t.animate) return;
-    const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    const dx = cx - pcx, dy = cy - pcy, dist = Math.hypot(dx, dy), far = Math.min(1, dist / 220);
-    const ox = Math.sign(dx) * Math.min(10, dist * .08), oy = Math.sign(dy) * Math.min(6, Math.abs(dy) * .08);
-    const lw = Math.max(p.w, r.w), lh = Math.max(p.h, r.h);
-    if (t._a) t._a.cancel();
-    t.classList.add('fx'); clearTimeout(t._ft);
-    t._a = t.animate([
-      {transform: tr(r, pcx, pcy, p.w, p.h), offset: 0},
-      {transform: tr(r, pcx + dx * .1, pcy + dy * .1, p.w * 1.14 + 6, p.h * 1.3), offset: .18, easing: 'cubic-bezier(.3,0,.2,1)'},
-      {transform: tr(r, cx + ox, cy + oy, lw * (1.1 + far * .05) + 6, lh * 1.24), offset: .62, easing: 'cubic-bezier(.25,.8,.35,1)'},
-      {transform: tr(r, cx - ox * .3, cy - oy * .3, r.w * 1.03, r.h * 1.04), offset: .84},
-      {transform: tr(r, cx, cy, r.w, r.h), offset: 1}
-    ], {duration: 500 + far * 160, easing: 'linear'});
-    t._a.onfinish = t._a.oncancel = function () { if (t._a === this) t._a = null; };
-    t._ft = setTimeout(() => t.classList.remove('fx'), 380 + far * 120);
-    const sq = box.closest('.wq-lists, .chips') ? null : box;   // 會左右捲的列不縮放，免得抖
-    if (sq && sq.animate) sq.animate([{transform: 'scale(1)'}, {transform: 'scale(1.015,1.04)', offset: .3}, {transform: 'scale(1)'}], {duration: 520, easing: 'cubic-bezier(.3,.7,.4,1)'});
+    if (!on() || !box.offsetParent) return;
+    const b = sel(box), t = thumbOf(box), st = state(box);
+    if (!b) { t.classList.remove('show'); st.init = false; return; }
+    const r = rectOf(b); if (!r.w) return;
+    const changed = !st.tg || Math.abs(st.tg.cx - r.cx) > .5 || Math.abs(st.tg.w - r.w) > .5 || Math.abs(st.tg.cy - r.cy) > .5;
+    st.tg = r;
+    if (!st.init || !t.isConnected || !t.classList.contains('show') || RM || !animate) {
+      if (live.has(st) && !RM && t.classList.contains('show')) return;   // 動畫進行中，讓它自己收尾
+      if (!changed && st.init && t.classList.contains('show')) return;
+      st.cx = r.cx; st.cy = r.cy; st.w = r.w; st.h = r.h; st.init = true; t.classList.add('show'); paint(st); return;
+    }
+    if (changed || st.press) { mirror(st); kick(st); }
   }
-  // 拖曳放開：從玻璃目前的位置彈回選中的那一格
-  function settle(box) {
-    const t = thumbOf(box), br = box.getBoundingClientRect(), tr2 = t.getBoundingClientRect();
-    box._gdrag = false; t.style.transition = '';
-    prev.set(keyOf(box), {x: tr2.left - br.left + box.scrollLeft, y: tr2.top - br.top + box.scrollTop, w: tr2.width, h: tr2.height});
-    sync(box, true);
-  }
-  window.zqGlass = {thumbOf, sync, settle, on};
-  let q = new Set(), raf = 0;
-  const flush = () => { raf = 0; const s = q; q = new Set(); s.forEach(b => sync(b, true)); };
+  // 按住：整排鼓起來（跟原生一樣，手指一按就有反應）
+  document.addEventListener('pointerdown', e => {
+    if (!on() || e.button) return;
+    const box = e.target.closest && e.target.closest(BOX); if (!box || RM) return;
+    const st = state(box); if (!st.init) return;
+    st.press = true; kick(st);
+  }, true);
+  const up = () => { live.forEach(st => { st.press = false; }); };
+  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+  // 給「滑動切換」用：玻璃跟著手指
+  window.zqGlass = {
+    on, thumbOf, sync,
+    drag(box, x) { const st = state(box); if (!st.init) return; const br = box.getBoundingClientRect(); st.drag = x - br.left + box.scrollLeft; st.press = true; kick(st); },
+    settle(box) { const st = state(box); st.drag = null; st.press = false; sync(box, true); kick(st); }
+  };
+  const q = new Set(); let qr = 0;
+  const flush = () => { qr = 0; q.forEach(b => sync(b, true)); q.clear(); };
   new MutationObserver(ms => {
     if (!on()) return;
     for (const m of ms) {
@@ -1500,11 +1561,10 @@ function enter(root) {
       if (m.type === 'attributes') { if (t.tagName === 'BUTTON' && t.parentNode && t.parentNode.matches && t.parentNode.matches(BOX)) q.add(t.parentNode); }
       else if (t.matches && t.matches(BOX) && [...m.addedNodes].some(n => n.tagName === 'BUTTON')) q.add(t);
     }
-    if (q.size && !raf) raf = requestAnimationFrame(flush);
+    if (q.size && !qr) qr = requestAnimationFrame(flush);
   }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
-  // 新出現的區塊、版面變了：定時校正（不播動畫）
   setInterval(() => { if (on() && !document.hidden) document.querySelectorAll(BOX).forEach(b => sync(b, false)); }, 400);
-  addEventListener('resize', () => setTimeout(() => document.querySelectorAll(BOX).forEach(b => { prev.delete(keyOf(b)); sync(b, false); }), 60));
+  addEventListener('resize', () => setTimeout(() => document.querySelectorAll(BOX).forEach(b => { const st = S.get(b); if (st) st.init = false; sync(b, false); }), 60));
 })();
 // ---------- 滑動切換：按住導覽列、分段按鈕、篩選鈕左右拖，經過哪個就切到哪個 ----------
 (function () {
@@ -1551,16 +1611,14 @@ function enter(root) {
       try { st.box.setPointerCapture(e.pointerId); } catch (x) {}
       if (st.tab) { tabDrag = true; st.lens = $('#lens'); st.box.classList.add('dragging'); st.lens.classList.add('moving'); }
       else if (window.zqGlass && zqGlass.on() && st.box.matches('.seg, .chips, .kinds, .inst-tabs, .wq-lists')) {
-        st.glass = true; st.box._gdrag = true; st.lens = zqGlass.thumbOf(st.box);
-        st.lens.getAnimations().forEach(a => a.cancel());
-        st.lens.style.transition = 'none'; st.lens.classList.add('fx', 'show'); place(st, st.x0);
+        st.glass = true; zqGlass.drag(st.box, st.x0);
       }
       else { st.lens = lensOf(st.box); st.lens.style.transition = 'opacity .2s'; place(st, st.x0); st.lens.classList.add('on'); }
     }
     e.preventDefault();
     const k = nearest(st.items, e.clientX);
     if (k !== st.cur) { st.cur = k; st.items[k].click(); }
-    place(st, e.clientX);
+    if (st.glass) zqGlass.drag(st.box, e.clientX); else place(st, e.clientX);
   }, {capture: true, passive: false});
   function end(e) {
     if (!st || (e && e.pointerId !== st.id)) return;
@@ -1663,6 +1721,7 @@ async function loadOverview() {
     $('#ov-sub').textContent = (multi() ? acctName(ACCT) + ' · ' : '') + (d.live ? (d.live >= '13:30' ? md(d.asOf) + ' 收盤 · 即時報價' : '盤中即時 · ' + d.live) : md(d.asOf) + ' 收盤' + (d.updated ? ' · ' + String(d.updated).split(' ').pop() + ' 更新' : ''));
     $('#ov-mv').textContent = fmt(d.mv);
     setNum('#ov-today', d.todayPl, true);
+    document.body.style.setProperty('--gtint', d.todayPl > 0 ? '#FF3B30' : d.todayPl < 0 ? '#30C158' : '#6BB8FF');   // 跟原生分頁列同一個顏色
     $('#ov-todayr').textContent = arrowPct(d.todayR); $('#ov-todayr').className = cls(d.todayR);
     setNum('#ov-range', d.rangePl, true);
     const setRet = (id, v) => { $(id).textContent = v === null || v === undefined || isNaN(v) ? '—' : pct(v); $(id).className = v === null || v === undefined || isNaN(v) ? 'zero' : cls(v); };
@@ -4267,6 +4326,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.30.0"></script>
+<script src="market.js?v=2.30.1"></script>
 </body>
 </html>
