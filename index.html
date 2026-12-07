@@ -417,6 +417,7 @@ body.ntab .gmirror>*{color:var(--gtint)!important}
 body.ntab .gmirror>* *{color:inherit!important}
 body.ntab .glide-lens{display:none!important}
 body.ntab .zq-nseg{opacity:0!important}
+html.tour #demo-bar{display:none!important}html.tour body.demo .view{padding-top:calc(20px + env(safe-area-inset-top))}
 .tabbar.t5 .lens{width:calc((100% - 12px)/5)}
 .tabbar.dragging .lens{transition:background .35s,box-shadow .35s}
 /* ===== 動畫：採用 uimotion.fyi 的原始程式碼（類別名稱依本 App 調整）===== */
@@ -1030,14 +1031,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.31.3"></script>
-<script src="localapi.js?v=2.31.3"></script>
-<script src="importer.js?v=2.31.3"></script>
+<script src="engine.js?v=2.32.0"></script>
+<script src="localapi.js?v=2.32.0"></script>
+<script src="importer.js?v=2.32.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.31.3';
+const APP_VERSION = '2.32.0';
 const CHANGELOG = [
+  ['2.32.0', '2026-12-07 18:50', ['新增演示模式：App 用特殊參數啟動時，會用示範資料自動走一遍各頁（錄製演示影片用）', 'iPhone App：分段按鈕被程式切換時，原生選中底也會滑動過去（需要更新 App）']],
   ['2.31.3', '2026-12-07 18:30', ['iPhone App：分段按鈕靜置時，選中的底改成跟導航列一樣的實心深色膠囊，不再是毛玻璃（需要更新 App）']],
   ['2.31.2', '2026-12-07 18:30', ['iPhone App：原生分段按鈕改放在網頁上方獨立的一層（跟導航列一樣），液態玻璃畫得正確、捲動時逐格跟著走；點了以後等玻璃動畫跑完才切換內容，不再卡頓（需要更新 App）']],
   ['2.31.1', '2026-12-07 18:55', ['選中顏色（導航列、分段按鈕）：盤中跟著當下的今日損益（賺紅、賠綠），非開盤時間改成淡藍色']],
@@ -1659,6 +1661,59 @@ setInterval(zqTint, 60000);
   document.addEventListener('scroll', () => { /* 原生跟著捲動區走，不用每次都送 */ }, true);
   setInterval(() => send(false), 300);
   setTimeout(() => send(true), 300);
+})();
+// ---------- 演示影片用：網址有 tour=1 時自動走一遍各頁（示範資料）----------
+(function () {
+  if (!/[?&]tour=1/.test(location.search)) return;
+  document.documentElement.classList.add('tour');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const vis = el => el && el.offsetParent !== null;
+  const btn = (sel, t) => [...document.querySelectorAll(sel)].find(b => vis(b) && b.textContent.replace(/\s+/g, '').startsWith(t));
+  const tap = async (sel, t, ms) => { const b = btn(sel, t); if (b) b.click(); await sleep(ms || 1600); };
+  const scroller = () => [...document.querySelectorAll('.page, .view.on')].reverse().find(e => getComputedStyle(e).display !== 'none');
+  const scrollTo = async (y, ms) => { const s = scroller(); if (s) s.scrollTo({top: y, behavior: 'smooth'}); await sleep(ms || 1800); };
+  const tab = async (v, ms) => { if (window.zqNativeTab) zqNativeTab(v); else show(v, true); await sleep(ms || 2200); };
+  async function run() {
+    await sleep(3500);
+    // 總覽
+    await tap('#v-overview .chips button', '一月');
+    await tap('#v-overview .chips button', '一年');
+    await tap('#ov-chartseg button', '累計損益');
+    await tap('#ov-chartseg button', '報酬率');
+    await tap('#ov-chartseg button', '資產', 1200);
+    await scrollTo(520, 2200); await scrollTo(1100, 2200); await scrollTo(0, 1600);
+    // 持股
+    await tab('holdings');
+    await tap('#ho-seg button', '已實現', 1800);
+    await tap('#ho-seg button', '投資總績效', 1800);
+    await tap('#ho-seg button', '未實現', 1400);
+    await scrollTo(450, 2000); await scrollTo(0, 1200);
+    // 看盤
+    await tab('watch', 2600);
+    const ls = [...document.querySelectorAll('#wq-lists button')];
+    if (ls[1]) { ls[1].click(); await sleep(2200); }
+    if (ls[0]) { ls[0].click(); await sleep(2200); }
+    const row = document.querySelector('#wq-list [id^=wqr-]');
+    if (row) { row.click(); await sleep(2600);
+      await tap('#qt-iv button', '日K', 2300);
+      await tap('#qt-iv button', '週K', 2000);
+      await tap('#qt-iv button', '走勢', 1800);
+      const cb = document.getElementById('qt-chipbtn'); if (vis(cb)) { cb.click(); await sleep(2600); await scrollTo(400, 1800); await scrollTo(0, 1000);
+        const bk = [...document.querySelectorAll('[data-back]')].filter(vis).pop(); if (bk) { bk.click(); await sleep(1400); } }
+      const bk2 = [...document.querySelectorAll('[data-back]')].filter(vis).pop(); if (bk2) { bk2.click(); await sleep(1600); }
+    }
+    // 日曆
+    await tab('calendar', 2400);
+    await tap('#v-calendar .chips button', '近3月', 2000);
+    await scrollTo(420, 2000); await scrollTo(0, 1200);
+    // 交易
+    await tab('trade', 2000);
+    await tap('#tr-kinds button', '賣出', 1400);
+    await tap('#tr-kinds button', '股利', 1400);
+    await tap('#tr-kinds button', '買進', 1400);
+    await tab('overview', 3000);
+  }
+  addEventListener('load', run);
 })();
 // ---------- 滑動切換：按住導覽列、分段按鈕、篩選鈕左右拖，經過哪個就切到哪個 ----------
 (function () {
@@ -4420,6 +4475,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.31.3"></script>
+<script src="market.js?v=2.32.0"></script>
 </body>
 </html>
