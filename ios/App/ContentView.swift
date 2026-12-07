@@ -589,29 +589,40 @@ final class SegHost {
             }
             guard ok else { continue }
             seen.insert(id)
-            // 單顆按鈕：系統原生的液態玻璃按鈕
+            // 單顆按鈕：系統原生的液態玻璃按鈕（文字按鈕＝膠囊，圖示按鈕＝圓形；儲存類用醒目款）
             if (it["kind"] as? String) == "btn" {
+                let sym = (it["sym"] as? String) ?? "", prom = ((it["prom"] as? Int) ?? 0) == 1
+                let red = ((it["red"] as? Int) ?? 0) == 1, dis = ((it["dis"] as? Int) ?? 0) == 1
+                let fs = max(12, min(18, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 15))
                 var e: Entry
                 if let old = entries[id], old.c is UIButton { e = old; e.sv = sv; e.r = r } else {
                     entries[id]?.c.removeFromSuperview()
-                    var cfg = UIButton.Configuration.gray()
-                    cfg.cornerStyle = .capsule
-                    #if compiler(>=6.2)
-                    if #available(iOS 26.0, *) { cfg = .glass() }
-                    #endif
-                    let b = UIButton(configuration: cfg)
+                    let b = UIButton(type: .system)
                     b.addAction(UIAction { [weak self] _ in self?.onTap?(id, 0) }, for: .touchUpInside)
                     layer.addSubview(b)
                     e = Entry(c: b, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
                 }
-                if e.labels != labs, let b = e.c as? UIButton, var cfg = b.configuration {
-                    var t = AttributedString(labs[0]); t.font = UIFont.systemFont(ofSize: 15, weight: .medium)
-                    cfg.attributedTitle = t
-                    cfg.baseForegroundColor = .label
+                let key = "\(labs)|\(sym)|\(prom)|\(red)|\(fs)|\(dark)"
+                if e.attrKey != key, let b = e.c as? UIButton {
+                    var cfg: UIButton.Configuration = prom ? .filled() : .gray()
+                    #if compiler(>=6.2)
+                    if #available(iOS 26.0, *) { cfg = prom ? .prominentGlass() : .glass() }
+                    #endif
+                    cfg.cornerStyle = .capsule
+                    if !sym.isEmpty {
+                        cfg.image = UIImage(systemName: sym, withConfiguration: UIImage.SymbolConfiguration(pointSize: fs, weight: .semibold))
+                        cfg.title = nil; cfg.attributedTitle = nil
+                    } else {
+                        var t = AttributedString(labs.first ?? ""); t.font = UIFont.systemFont(ofSize: fs, weight: prom ? .semibold : .medium)
+                        cfg.attributedTitle = t; cfg.image = nil
+                    }
+                    if prom { b.tintColor = dark ? .white : .black; cfg.baseForegroundColor = dark ? .black : .white }
+                    else { b.tintColor = nil; cfg.baseForegroundColor = red ? .systemRed : .label }
                     b.configuration = cfg
-                    e.labels = labs
+                    b.overrideUserInterfaceStyle = dark ? .dark : .light
+                    e.attrKey = key; e.labels = labs
                 }
-                e.c.overrideUserInterfaceStyle = dark ? .dark : .light
+                if let b = e.c as? UIButton, b.isEnabled == dis { b.isEnabled = !dis }
                 entries[id] = e
                 if let sv { follow(sv) }
                 place(e); placed.append(id)
