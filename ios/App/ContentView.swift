@@ -520,7 +520,7 @@ private final class PassThroughView: UIView {
 final class SegHost {
     weak var web: WKWebView?
     var onTap: (@MainActor (String, Int) -> Void)?
-    private struct Entry { let c: UISegmentedControl; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date }
+    private struct Entry { let c: UIView; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date }
     private var entries: [String: Entry] = [:]
     private var watch: [ObjectIdentifier: NSKeyValueObservation] = [:]
     private lazy var layer: PassThroughView = {
@@ -589,8 +589,37 @@ final class SegHost {
             }
             guard ok else { continue }
             seen.insert(id)
+            // 單顆按鈕：系統原生的液態玻璃按鈕
+            if (it["kind"] as? String) == "btn" {
+                var e: Entry
+                if let old = entries[id], old.c is UIButton { e = old; e.sv = sv; e.r = r } else {
+                    entries[id]?.c.removeFromSuperview()
+                    var cfg = UIButton.Configuration.gray()
+                    cfg.cornerStyle = .capsule
+                    #if compiler(>=6.2)
+                    if #available(iOS 26.0, *) { cfg = .glass() }
+                    #endif
+                    let b = UIButton(configuration: cfg)
+                    b.addAction(UIAction { [weak self] _ in self?.onTap?(id, 0) }, for: .touchUpInside)
+                    layer.addSubview(b)
+                    e = Entry(c: b, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
+                }
+                if e.labels != labs, let b = e.c as? UIButton, var cfg = b.configuration {
+                    var t = AttributedString(labs[0]); t.font = UIFont.systemFont(ofSize: 15, weight: .medium)
+                    cfg.attributedTitle = t
+                    cfg.baseForegroundColor = .label
+                    b.configuration = cfg
+                    e.labels = labs
+                }
+                e.c.overrideUserInterfaceStyle = dark ? .dark : .light
+                entries[id] = e
+                if let sv { follow(sv) }
+                place(e); placed.append(id)
+                continue
+            }
             var e: Entry
-            if let old = entries[id] { e = old; e.sv = sv; e.r = r } else {
+            if let old = entries[id], old.c is UISegmentedControl { e = old; e.sv = sv; e.r = r } else {
+                entries[id]?.c.removeFromSuperview()
                 let c = UISegmentedControl()
                 c.addAction(UIAction { [weak self, weak c] _ in
                     guard let self, let c else { return }
@@ -600,25 +629,26 @@ final class SegHost {
                 layer.addSubview(c)
                 e = Entry(c: c, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
             }
+            guard let seg = e.c as? UISegmentedControl else { continue }
             let busy = now.timeIntervalSince(e.tapAt) < 0.8      // 剛點過：讓系統動畫跑完，不要去動它
             if e.labels != labs && !busy {
-                e.c.removeAllSegments()
-                for (i, l) in labs.enumerated() { e.c.insertSegment(withTitle: l, at: i, animated: false) }
+                seg.removeAllSegments()
+                for (i, l) in labs.enumerated() { seg.insertSegment(withTitle: l, at: i, animated: false) }
                 e.labels = labs
             }
             let sel = (it["sel"] as? Int) ?? -1
-            if !busy && e.c.selectedSegmentIndex != sel {
-                let c = e.c, v = sel < 0 ? UISegmentedControl.noSegment : sel
+            if !busy && seg.selectedSegmentIndex != sel {
+                let c = seg, v = sel < 0 ? UISegmentedControl.noSegment : sel
                 UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0) { c.selectedSegmentIndex = v; c.layoutIfNeeded() }
             }
             let fs = max(11, min(17, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 14))
             let key = "\(fs)|\(tint.description)|\(dark)"
             if e.attrKey != key && !busy {
-                e.c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
-                e.c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
+                seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
+                seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
                 e.c.overrideUserInterfaceStyle = dark ? .dark : .light
                 // 靜置時選中的底跟導航列一樣是實心深色膠囊，不要毛玻璃；按下、滑動時系統照樣換成液態玻璃
-                e.c.selectedSegmentTintColor = dark ? UIColor(red: 0.075, green: 0.078, blue: 0.086, alpha: 1) : UIColor.white
+                seg.selectedSegmentTintColor = dark ? UIColor(red: 0.075, green: 0.078, blue: 0.086, alpha: 1) : UIColor.white
                 e.attrKey = key
             }
             entries[id] = e
