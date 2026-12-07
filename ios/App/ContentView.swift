@@ -141,7 +141,13 @@ struct WebAppView: UIViewRepresentable {
         context.coordinator.webView = wv
         LiveManager.shared.onChange = { [weak c = context.coordinator] in c?.notifyLive() }
         model.web = context.coordinator
-        wv.load(URLRequest(url: Portfolio.webApp))
+        // 錄演示影片：用 -zqTour 啟動時，開示範資料並自動走一遍各頁
+        var start = Portfolio.webApp
+        if ProcessInfo.processInfo.arguments.contains("-zqTour"), var c = URLComponents(url: start, resolvingAgainstBaseURL: false) {
+            c.queryItems = [URLQueryItem(name: "demo", value: "1"), URLQueryItem(name: "tour", value: "1")]
+            start = c.url ?? start
+        }
+        wv.load(URLRequest(url: start))
         return wv
     }
 
@@ -601,7 +607,10 @@ final class SegHost {
                 e.labels = labs
             }
             let sel = (it["sel"] as? Int) ?? -1
-            if !busy && e.c.selectedSegmentIndex != sel { e.c.selectedSegmentIndex = sel < 0 ? UISegmentedControl.noSegment : sel }
+            if !busy && e.c.selectedSegmentIndex != sel {
+                let c = e.c, v = sel < 0 ? UISegmentedControl.noSegment : sel
+                UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0) { c.selectedSegmentIndex = v; c.layoutIfNeeded() }
+            }
             let fs = max(11, min(17, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 14))
             let key = "\(fs)|\(tint.description)|\(dark)"
             if e.attrKey != key && !busy {
