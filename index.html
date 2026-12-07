@@ -416,6 +416,7 @@ body.ntab .gmirror{position:absolute!important;left:0!important;top:0!important;
 body.ntab .gmirror>*{color:var(--gtint)!important}
 body.ntab .gmirror>* *{color:inherit!important}
 body.ntab .glide-lens{display:none!important}
+body.ntab .zq-nseg{opacity:0!important}
 .tabbar.t5 .lens{width:calc((100% - 12px)/5)}
 .tabbar.dragging .lens{transition:background .35s,box-shadow .35s}
 /* ===== 動畫：採用 uimotion.fyi 的原始程式碼（類別名稱依本 App 調整）===== */
@@ -1029,14 +1030,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.30.2"></script>
-<script src="localapi.js?v=2.30.2"></script>
-<script src="importer.js?v=2.30.2"></script>
+<script src="engine.js?v=2.31.0"></script>
+<script src="localapi.js?v=2.31.0"></script>
+<script src="importer.js?v=2.31.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.30.2';
+const APP_VERSION = '2.31.0';
 const CHANGELOG = [
+  ['2.31.0', '2026-12-07 18:40', ['iPhone App：分段按鈕（資產／累計損益／報酬率、區間按鈕、未實現／已實現、買進／賣出、現股／融資…等）改用 iOS 系統原生元件畫，液態玻璃效果、動畫、手感跟下方導航列完全同一套；捲動時跟內容一起動（需要更新 App）', '會左右捲動的列（自選清單切換）維持原本的樣式']],
   ['2.30.2', '2026-12-07 18:10', ['App 版玻璃動畫的速度、彈性改成跟原生導航列一樣（整段約 0.3 秒，快、俐落、只微微彈一下）', '拿掉玻璃邊緣的紅藍色光暈', '修正：分段按鈕、區間按鈕、自選清單等，在 iPhone 上點一下有時沒反應、只能用滑的']],
   ['2.30.1', '2026-12-07 17:55', ['App 版液態玻璃照原生分頁列重做：按住時整排微微鼓起，選中底變成比列還高的透明玻璃，玻璃裡的字變強調色並放大、外面維持原色；滑到新位置會稍微衝過頭再彈回，最後縮回深色膠囊。強調色跟導航列一樣跟著今日損益（賺紅、賠綠、持平藍）', '總覽區間按鈕、新增紀錄的種類，在 App 版改成跟導航列同樣的一整條膠囊底']],
   ['2.30.0', '2026-12-07 05:40', ['切換自選清單時，數字的滾動不會再被中途的報價更新打斷，速度均勻、一起滾到定位', 'K 線圖第一次出現或切換週期時，K 棒／走勢線由左到右一根一根長出來（之後的自動更新不重播）', 'App 版：總覽的區間按鈕、資產／累計損益／報酬率、持股的未實現／已實現／投資總績效、新增紀錄的買進／賣出／股利、自選清單切換，選中的底都改成會滑動的液態玻璃（跟導航列一樣鼓起、滑過去、彈回定位；手指拖曳時玻璃跟著走）']],
@@ -1578,6 +1580,74 @@ function enter(root) {
   }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
   setInterval(() => { if (on() && !document.hidden) document.querySelectorAll(BOX).forEach(b => sync(b, false)); }, 400);
   addEventListener('resize', () => setTimeout(() => document.querySelectorAll(BOX).forEach(b => { const st = S.get(b); if (st) st.init = false; sync(b, false); }), 60));
+})();
+// ---------- iPhone App：分段按鈕交給系統原生 UISegmentedControl 畫（液態玻璃，跟導航列同一套）----------
+// 網頁把每一組的位置、文字、選中哪個告訴 App；App 畫好回報後，網頁自己的那組變透明（還在原位，萬一原生沒接到點擊也能點）
+(function () {
+  if (!(window.ZQ_NATIVE_TABBAR && NATIVE)) return;
+  const SEL = ':is(.seg, .inst-tabs, .kinds, .chips):not(.gmirror)';
+  const ids = new WeakMap(), byId = new Map();
+  let n = 0, lastKey = '', lastSent = 0, timer = 0;
+  const idOf = b => { let i = ids.get(b); if (!i) { i = 'g' + (++n); ids.set(b, i); } byId.set(i, b); return i; };
+  function scrollerOf(el) {
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p;
+    }
+    return null;
+  }
+  const btns = box => [...box.children].filter(b => b.tagName === 'BUTTON');
+  const r2 = a => a.map(x => Math.round(x * 2) / 2);
+  function collect() {
+    const items = [];
+    document.querySelectorAll(SEL).forEach(box => {
+      if (!box.offsetParent) return;
+      const bs = btns(box);
+      if (bs.length < 2 || bs.length > 6 || bs.some(b => !b.offsetParent || b.disabled)) return;
+      if (box.scrollWidth > box.clientWidth + 1) return;            // 會左右捲的那種維持網頁版
+      const R = box.getBoundingClientRect();
+      if (R.width < 60 || R.height < 20) return;
+      const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
+      if (cy > 0 && cy < innerHeight && cx > 0 && cx < innerWidth) {   // 被面板蓋住就先不要
+        const e = document.elementFromPoint(cx, cy);
+        if (e && !(box.parentElement && box.parentElement.contains(e))) return;
+      }
+      const it = {id: idOf(box), labels: bs.map(b => b.textContent.replace(/\s+/g, ' ').trim()), sel: bs.findIndex(b => b.classList.contains('on')),
+        v: r2([R.left, R.top, R.width, R.height]), fs: parseFloat(getComputedStyle(bs[0]).fontSize) || 14};
+      const sc = scrollerOf(box);
+      if (sc) {
+        const S = sc.getBoundingClientRect();
+        it.sc = r2([S.left + sc.clientLeft, S.top + sc.clientTop, sc.clientWidth, sc.clientHeight]);
+        it.sh = sc.scrollHeight; it.st = sc.scrollTop;
+        it.r = r2([R.left - S.left - sc.clientLeft + sc.scrollLeft, R.top - S.top - sc.clientTop + sc.scrollTop, R.width, R.height]);
+      }
+      items.push(it);
+    });
+    return items;
+  }
+  function send(force) {
+    timer = 0;
+    if (document.hidden) return;
+    const items = collect();
+    const bg = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g) || [0, 0, 0];
+    const dark = (+bg[0] * .299 + +bg[1] * .587 + +bg[2] * .114) < 128;
+    // 捲動時位置會變的欄位不列入比對（原生那邊已經跟著捲動區走）
+    const key = JSON.stringify(items.map(i => [i.id, i.labels, i.sel, i.sc ? i.r : i.v, i.sc ? [i.sc[2], i.sc[3]] : 0])) + dark;
+    if (!force && key === lastKey && Date.now() - lastSent < 1500) return;
+    lastKey = key; lastSent = Date.now();
+    nativePost({type: 'segs', items, dark});
+  }
+  const soon = () => { if (!timer) timer = setTimeout(() => send(false), 40); };
+  window.zqSegAck = list => {
+    const on = new Set(list);
+    byId.forEach((box, id) => { const v = on.has(id); if (box.classList.contains('zq-nseg') !== v) box.classList.toggle('zq-nseg', v); if (!box.isConnected) byId.delete(id); });
+  };
+  window.zqSegTap = (id, i) => { const box = byId.get(id); const b = box && btns(box)[i]; if (b && !b.classList.contains('on')) b.click(); };
+  new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t.closest && t.closest('.gthumb, .zr-n, .zq-roll')) continue; if (m.type === 'attributes' && t.tagName !== 'BUTTON' && !(t.classList && t.classList.contains('view'))) continue; soon(); return; } })
+    .observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
+  addEventListener('resize', soon);
+  document.addEventListener('scroll', () => { /* 原生跟著捲動區走，不用每次都送 */ }, true);
+  setInterval(() => send(false), 300);
+  setTimeout(() => send(true), 300);
 })();
 // ---------- 滑動切換：按住導覽列、分段按鈕、篩選鈕左右拖，經過哪個就切到哪個 ----------
 (function () {
@@ -4339,6 +4409,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.30.2"></script>
+<script src="market.js?v=2.31.0"></script>
 </body>
 </html>
