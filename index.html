@@ -410,8 +410,7 @@ body.ntab .gthumb{display:block;position:absolute;left:0;top:0;z-index:0;pointer
 body.ntab .gthumb.show{opacity:1}
 body.ntab .gthumb.lift{z-index:3}
 body.ntab .gthumb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--l);
-  box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.28),inset 0 9px 8px -6px rgba(0,0,0,.5),inset 0 -9px 8px -6px rgba(0,0,0,.5),0 6px 16px rgba(0,0,0,.3),
-    inset 3px 2px 2px -2px rgba(255,70,70,.45),inset -3px -2px 2px -2px rgba(70,130,255,.5),inset 0 2px 1px -1px rgba(255,255,255,.35)}
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.28),inset 0 9px 8px -6px rgba(0,0,0,.5),inset 0 -9px 8px -6px rgba(0,0,0,.5),0 6px 16px rgba(0,0,0,.3),inset 0 2px 1px -1px rgba(255,255,255,.3)}
 body.ntab .gmirror{position:absolute!important;left:0!important;top:0!important;margin:0!important;background:none!important;box-shadow:none!important;border-color:transparent!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important;pointer-events:none;box-sizing:border-box;transform-origin:0 0}
 body.ntab .gmirror>*{color:var(--gtint)!important}
@@ -1030,14 +1029,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.30.1"></script>
-<script src="localapi.js?v=2.30.1"></script>
-<script src="importer.js?v=2.30.1"></script>
+<script src="engine.js?v=2.30.2"></script>
+<script src="localapi.js?v=2.30.2"></script>
+<script src="importer.js?v=2.30.2"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.30.1';
+const APP_VERSION = '2.30.2';
 const CHANGELOG = [
+  ['2.30.2', '2026-12-07 18:10', ['App 版玻璃動畫的速度、彈性改成跟原生導航列一樣（整段約 0.3 秒，快、俐落、只微微彈一下）', '拿掉玻璃邊緣的紅藍色光暈', '修正：分段按鈕、區間按鈕、自選清單等，在 iPhone 上點一下有時沒反應、只能用滑的']],
   ['2.30.1', '2026-12-07 17:55', ['App 版液態玻璃照原生分頁列重做：按住時整排微微鼓起，選中底變成比列還高的透明玻璃，玻璃裡的字變強調色並放大、外面維持原色；滑到新位置會稍微衝過頭再彈回，最後縮回深色膠囊。強調色跟導航列一樣跟著今日損益（賺紅、賠綠、持平藍）', '總覽區間按鈕、新增紀錄的種類，在 App 版改成跟導航列同樣的一整條膠囊底']],
   ['2.30.0', '2026-12-07 05:40', ['切換自選清單時，數字的滾動不會再被中途的報價更新打斷，速度均勻、一起滾到定位', 'K 線圖第一次出現或切換週期時，K 棒／走勢線由左到右一根一根長出來（之後的自動更新不重播）', 'App 版：總覽的區間按鈕、資產／累計損益／報酬率、持股的未實現／已實現／投資總績效、新增紀錄的買進／賣出／股利、自選清單切換，選中的底都改成會滑動的液態玻璃（跟導航列一樣鼓起、滑過去、彈回定位；手指拖曳時玻璃跟著走）']],
   ['2.29.0', '2026-12-07 02:50', ['看盤頁上方加上「加權指數」和「台指期」（交易中顯示日盤或夜盤，附正逆價差），跑馬燈也有台指期', '台指期頁：日盤、夜盤一分鐘走勢、開高低、成交口數、與加權指數的價差', '編輯看盤可以關掉上方的加權指數＋台指期', '切換自選清單時，數字從 0 一起滾到目前的值（速度一致）']],
@@ -1502,18 +1502,18 @@ function enter(root) {
   }
   function step(now) {
     raf = 0;
-    const dt = Math.min(.034, (now - (last || now)) / 1000) || .016; last = now;
+    const dt = Math.min(.02, (now - (last || now)) / 1000) || .008; last = now;
     live.forEach(st => {
       if (!st.box.isConnected || !st.box.offsetParent) { live.delete(st); return; }
       const tg = st.tg; if (!tg) { live.delete(st); return; }
       const tx = st.drag != null ? st.drag : tg.cx;
       // 位置：彈簧（會稍微衝過頭再回來）
-      const ax = 230 * (tx - st.cx) - 23 * st.vx; st.vx += ax * dt; st.cx += st.vx * dt;
-      const aw = 230 * (tg.w - st.w) - 24 * st.vw; st.vw += aw * dt; st.w += st.vw * dt;
-      st.cy += (tg.cy - st.cy) * Math.min(1, dt * 18); st.h += (tg.h - st.h) * Math.min(1, dt * 18);
-      const moving = Math.abs(tx - st.cx) > 1.2 || Math.abs(st.vx) > 30;
+      const ax = 2300 * (tx - st.cx) - 84 * st.vx; st.vx += ax * dt; st.cx += st.vx * dt;
+      const aw = 2300 * (tg.w - st.w) - 90 * st.vw; st.vw += aw * dt; st.w += st.vw * dt;
+      st.cy += (tg.cy - st.cy) * Math.min(1, dt * 30); st.h += (tg.h - st.h) * Math.min(1, dt * 30);
+      const moving = Math.abs(tx - st.cx) > 4 || Math.abs(st.vx) > 120;
       const want = (st.press || st.drag != null || moving) ? 1 : 0;
-      const al = (want ? 700 : 200) * (want - st.lift) - (want ? 40 : 22) * st.vl; st.vl += al * dt; st.lift += st.vl * dt;
+      const al = (want ? 3000 : 2000) * (want - st.lift) - (want ? 95 : 80) * st.vl; st.vl += al * dt; st.lift += st.vl * dt;
       if (st.lift < 0 && !want) { st.lift = 0; st.vl = 0; }
       paint(st);
       if (!want && !moving && st.lift < .004 && Math.abs(st.vl) < .05 && Math.abs(st.w - tg.w) < .3) {
@@ -1535,17 +1535,30 @@ function enter(root) {
       if (!changed && st.init && t.classList.contains('show')) return;
       st.cx = r.cx; st.cy = r.cy; st.w = r.w; st.h = r.h; st.init = true; t.classList.add('show'); paint(st); return;
     }
-    if (changed || st.press) { mirror(st); kick(st); }
+    if (changed) { mirror(st); kick(st); }
   }
-  // 按住：整排鼓起來（跟原生一樣，手指一按就有反應）
+  // 點一下就切換：iOS 有時會把點擊吞掉，所以手指放開時自己按下那顆鈕，接著把系統補發的點擊擋掉，避免按兩次
+  let tp = null, eat = null;
   document.addEventListener('pointerdown', e => {
+    tp = null;
     if (!on() || e.button) return;
-    const box = e.target.closest && e.target.closest(BOX); if (!box || RM) return;
-    const st = state(box); if (!st.init) return;
-    st.press = true; kick(st);
+    const b = e.target.closest && e.target.closest('button'), box = b && b.parentNode;
+    if (!b || !box.matches || !box.matches(BOX) || b.disabled) return;
+    tp = {b, x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now()};
   }, true);
-  const up = () => { live.forEach(st => { st.press = false; }); };
-  document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
+  document.addEventListener('pointermove', e => { if (tp && e.pointerId === tp.id && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 8) tp = null; }, true);
+  document.addEventListener('pointercancel', () => { tp = null; }, true);
+  document.addEventListener('pointerup', e => {
+    const p = tp; tp = null;
+    if (!p || e.pointerId !== p.id || Date.now() - p.t > 800) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    if (!hit || !p.b.contains(hit)) return;
+    eat = {b: p.b, until: Date.now() + 600};
+    p.b.click();
+  }, true);
+  document.addEventListener('click', e => {
+    if (eat && e.isTrusted && Date.now() < eat.until && eat.b.contains(e.target)) { e.stopPropagation(); e.preventDefault(); eat = null; }
+  }, true);
   // 給「滑動切換」用：玻璃跟著手指
   window.zqGlass = {
     on, thumbOf, sync,
@@ -4326,6 +4339,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.30.1"></script>
+<script src="market.js?v=2.30.2"></script>
 </body>
 </html>
