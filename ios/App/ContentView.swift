@@ -201,9 +201,27 @@ struct WebAppView: UIViewRepresentable {
                 makePDF(name: (m["name"] as? String) ?? "韭菜紀錄報表.pdf")
             case "share":
                 if let name = m["name"] as? String, let b64 = m["b64"] as? String, let data = Data(base64Encoded: b64) { share(name: name, data: data) }
+            case "segs":
+                // 網頁的分段按鈕改用系統原生 UISegmentedControl（液態玻璃）
+                let items = (m["items"] as? [[String: Any]]) ?? []
+                let dark = (m["dark"] as? Bool) ?? true
+                MainActor.assumeIsolated {
+                    let ids = segs.apply(items, tint: ContentView.trendTint(model.summary), dark: dark)
+                    let list = "[" + ids.map { Self.js($0) }.joined(separator: ",") + "]"
+                    webView?.evaluateJavaScript("window.zqSegAck && zqSegAck(" + list + ")", completionHandler: nil)
+                }
             default: break
             }
         }
+
+        lazy var segs: SegHost = {
+            let h = SegHost()
+            h.web = self.webView
+            h.onTap = { [weak self] id, i in
+                self?.webView?.evaluateJavaScript("window.zqSegTap && zqSegTap(" + Self.js(id) + ",\(i))", completionHandler: nil)
+            }
+            return h
+        }()
 
         func selectTab(_ v: String) {
             webView?.evaluateJavaScript("window.zqNativeTab && zqNativeTab(" + Self.js(v) + ")", completionHandler: nil)
@@ -465,4 +483,81 @@ enum GoogleAuth {
 
 #Preview("App 主畫面") {
     ContentView().environmentObject(PhoneModel())
+}
+
+
+// MARK: - 原生分段按鈕
+// 網頁告訴 App 每一組分段按鈕的位置、文字、選中哪一個；App 用 UISegmentedControl 畫在同一個位置。
+// 放進網頁那一塊捲動區對應的原生捲動視圖裡，捲動時跟內容一起動，不會延遲。
+@MainActor
+final class SegHost {
+    weak var web: WKWebView?
+    var onTap: (@MainActor (String, Int) -> Void)?
+    private var ctrls: [String: UISegmentedControl] = [:]
+    private var labels: [String: [String]] = [:]
+
+    private static func rect(_ v: Any?) -> CGRect? {
+        guard let a = v as? [Any], a.count == 4 else { return nil }
+        let n = a.map { ($0 as? NSNumber)?.doubleValue ?? 0 }
+        return CGRect(x: n[0], y: n[1], width: n[2], height: n[3])
+    }
+    private static func num(_ v: Any?) -> CGFloat { CGFloat((v as? NSNumber)?.doubleValue ?? 0) }
+
+    private func scrollViews(in v: UIView, into out: inout [UIScrollView]) {
+        for s in v.subviews {
+            if let sv = s as? UIScrollView, !(s is UITextView) { out.append(sv) }
+            if !(s is UISegmentedControl) { scrollViews(in: s, into: &out) }
+        }
+    }
+
+    func apply(_ items: [[String: Any]], tint: UIColor, dark: Bool) -> [String] {
+        guard let wv = web else { return [] }
+        var all: [UIScrollView] = []
+        scrollViews(in: wv.scrollView, into: &all)
+        var seen = Set<String>(), placed: [String] = []
+        for it in items {
+            guard let id = it["id"] as? String, let labs = it["labels"] as? [String], !labs.isEmpty,
+                  let v = Self.rect(it["v"]) else { continue }
+            var host: UIView? = nil, frame = v
+            if let sc = Self.rect(it["sc"]), let r = Self.rect(it["r"]) {
+                let sh = Self.num(it["sh"]), st = Self.num(it["st"])
+                let match = all.first { sv in
+                    let f = sv.convert(sv.bounds, to: wv)
+                    return abs(f.minX - sc.minX) < 3 && abs(f.minY - sc.minY) < 3 && abs(f.width - sc.width) < 3 && abs(f.height - sc.height) < 3
+                        && abs(sv.contentSize.height - sh) < 8 && abs(sv.contentOffset.y - st) < 60
+                }
+                if let match { host = match; frame = r }
+                else if sh <= sc.height + 1 { host = wv }      // 那一塊沒有在捲動，直接蓋在畫面上
+            } else { host = wv }
+            guard let host else { continue }                     // 找不到對應的捲動區：交給網頁自己畫
+            seen.insert(id)
+            let c: UISegmentedControl
+            if let old = ctrls[id] { c = old } else {
+                c = UISegmentedControl()
+                c.addAction(UIAction { [weak self, weak c] _ in
+                    guard let c else { return }
+                    self?.onTap?(id, c.selectedSegmentIndex)
+                }, for: .valueChanged)
+                ctrls[id] = c
+            }
+            if labels[id] != labs {
+                c.removeAllSegments()
+                for (i, l) in labs.enumerated() { c.insertSegment(withTitle: l, at: i, animated: false) }
+                labels[id] = labs
+            }
+            if c.superview !== host { c.removeFromSuperview(); host.addSubview(c) }
+            if c.frame != frame { c.frame = frame }
+            let sel = (it["sel"] as? Int) ?? -1
+            if c.selectedSegmentIndex != sel { c.selectedSegmentIndex = sel < 0 ? UISegmentedControl.noSegment : sel }
+            let fs = max(11, min(17, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 14))
+            c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
+            c.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
+            c.overrideUserInterfaceStyle = dark ? .dark : .light
+            placed.append(id)
+        }
+        for (id, c) in ctrls where !seen.contains(id) {
+            c.removeFromSuperview(); ctrls[id] = nil; labels[id] = nil
+        }
+        return placed
+    }
 }
