@@ -1032,14 +1032,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.32.3"></script>
-<script src="localapi.js?v=2.32.3"></script>
-<script src="importer.js?v=2.32.3"></script>
+<script src="engine.js?v=2.32.4"></script>
+<script src="localapi.js?v=2.32.4"></script>
+<script src="importer.js?v=2.32.4"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.32.3';
+const APP_VERSION = '2.32.4';
 const CHANGELOG = [
+  ['2.32.4', '2026-12-07 22:08', ['修正：舊版 App 不會把「編輯」畫成分段按鈕，等 App 更新後才換成原生液態玻璃按鈕']],
   ['2.32.3', '2026-12-07 22:12', ['iPhone App：看盤右上角「編輯」改用系統原生的液態玻璃按鈕（需要更新 App）']],
   ['2.32.2', '2026-12-07 22:05', ['看盤右上角「編輯」按鈕改成圓角膠囊、半透明']],
   ['2.32.1', '2026-12-07 18:58', ['修正：iPhone App 裡不再跳出「加到主畫面」的提示']],
@@ -1639,7 +1640,7 @@ setInterval(zqTint, 60000);
       items.push(it);
     });
     // 單顆按鈕（data-nglass）：App 用系統原生的液態玻璃按鈕畫
-    document.querySelectorAll('button[data-nglass]').forEach(b => {
+    if (window.ZQ_NATIVE_GLASSBTN) document.querySelectorAll('button[data-nglass]').forEach(b => {
       if (!b.offsetParent) return;
       const R = b.getBoundingClientRect(); if (R.width < 20) return;
       const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
@@ -4491,6 +4492,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.32.3"></script>
+<script src="market.js?v=2.32.4"></script>
 </body>
 </html>
