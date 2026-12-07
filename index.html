@@ -693,7 +693,7 @@ window.ZQ_THEMES = [
 
 <!-- 看盤 -->
 <section class="view" id="v-watch" aria-label="看盤">
-  <div class="row" style="align-items:flex-end"><div class="col" style="gap:2px"><h1>看盤</h1><span class="sub" id="wq-sub">　</span></div><button class="small" id="wq-edit">編輯</button></div>
+  <div class="row" style="align-items:flex-end"><div class="col" style="gap:2px"><h1>看盤</h1><span class="sub" id="wq-sub">　</span></div><button class="small" id="wq-edit" data-nglass>編輯</button></div>
   <div class="wq-tk" id="wq-tk" aria-label="跑馬燈：指數、自選股與持股"><div></div></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="zqgU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--up);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--up);stop-opacity:0"/></linearGradient><linearGradient id="zqgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--dn);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--dn);stop-opacity:0"/></linearGradient></defs></svg>
   <div class="wq-mkt" id="wq-mkt"></div>
@@ -1032,14 +1032,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.32.2"></script>
-<script src="localapi.js?v=2.32.2"></script>
-<script src="importer.js?v=2.32.2"></script>
+<script src="engine.js?v=2.32.3"></script>
+<script src="localapi.js?v=2.32.3"></script>
+<script src="importer.js?v=2.32.3"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.32.2';
+const APP_VERSION = '2.32.3';
 const CHANGELOG = [
+  ['2.32.3', '2026-12-07 22:12', ['iPhone App：看盤右上角「編輯」改用系統原生的液態玻璃按鈕（需要更新 App）']],
   ['2.32.2', '2026-12-07 22:05', ['看盤右上角「編輯」按鈕改成圓角膠囊、半透明']],
   ['2.32.1', '2026-12-07 18:58', ['修正：iPhone App 裡不再跳出「加到主畫面」的提示']],
   ['2.32.0', '2026-12-07 18:50', ['新增演示模式：App 用特殊參數啟動時，會用示範資料自動走一遍各頁（錄製演示影片用）', 'iPhone App：分段按鈕被程式切換時，原生選中底也會滑動過去（需要更新 App）']],
@@ -1637,6 +1638,18 @@ setInterval(zqTint, 60000);
       }
       items.push(it);
     });
+    // 單顆按鈕（data-nglass）：App 用系統原生的液態玻璃按鈕畫
+    document.querySelectorAll('button[data-nglass]').forEach(b => {
+      if (!b.offsetParent) return;
+      const R = b.getBoundingClientRect(); if (R.width < 20) return;
+      const cx = R.left + R.width / 2, cy = R.top + R.height / 2;
+      if (cy > 0 && cy < innerHeight) { const e = document.elementFromPoint(cx, cy); if (e && !(b.parentElement && b.parentElement.contains(e))) return; }
+      const it = {id: idOf(b), kind: 'btn', labels: [b.textContent.trim()], sel: -1, v: r2([R.left, R.top, R.width, R.height])};
+      const sc = scrollerOf(b);
+      if (sc) { const S = sc.getBoundingClientRect(); it.sc = r2([S.left + sc.clientLeft, S.top + sc.clientTop, sc.clientWidth, sc.clientHeight]); it.sh = sc.scrollHeight; it.st = sc.scrollTop;
+        it.r = r2([R.left - S.left - sc.clientLeft + sc.scrollLeft, R.top - S.top - sc.clientTop + sc.scrollTop, R.width, R.height]); }
+      items.push(it);
+    });
     return items;
   }
   function send(force) {
@@ -1657,7 +1670,7 @@ setInterval(zqTint, 60000);
     byId.forEach((box, id) => { const v = on.has(id); if (box.classList.contains('zq-nseg') !== v) box.classList.toggle('zq-nseg', v); if (!box.isConnected) byId.delete(id); });
   };
   // 原生那邊點了：等系統的玻璃動畫跑完再換內容（同時重畫圖表會讓動畫卡）
-  window.zqSegTap = (id, i) => { setTimeout(() => { const box = byId.get(id); const b = box && btns(box)[i]; if (b && !b.classList.contains('on')) b.click(); }, 320); };
+  window.zqSegTap = (id, i) => { const nb = byId.get(id); if (nb && nb.tagName === 'BUTTON') { nb.click(); return; } setTimeout(() => { const box = byId.get(id); const b = box && btns(box)[i]; if (b && !b.classList.contains('on')) b.click(); }, 320); };
   new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t.closest && t.closest('.gthumb, .zr-n, .zq-roll')) continue; if (m.type === 'attributes' && t.tagName !== 'BUTTON' && !(t.classList && t.classList.contains('view'))) continue; soon(); return; } })
     .observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class']});
   addEventListener('resize', soon);
@@ -4478,6 +4491,6 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.32.2"></script>
+<script src="market.js?v=2.32.3"></script>
 </body>
 </html>
