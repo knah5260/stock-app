@@ -42,11 +42,11 @@ struct ContentView: View {
                 }
                     .fixedSize(horizontal: false, vertical: true)
                     .offset(y: max(0, geo.safeAreaInsets.bottom - 5))
-                    .transition(.opacity)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         }
-            .animation(.easeInOut(duration: 0.2), value: tabs.visible)
+            .animation(.smooth(duration: 0.35), value: tabs.visible)
             .background(Color.black)
             .task { await model.refresh() }
             .onAppear { model.startTimer() }
@@ -126,7 +126,7 @@ struct WebAppView: UIViewRepresentable {
         let ucc = WKUserContentController()
         ucc.add(context.coordinator, name: "jiucai")
         // 告訴網頁：這個 App 會畫原生分頁列，網頁的分頁列可以藏起來
-        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1; window.ZQ_NATIVE_GLASSBTN = 1; window.ZQ_NATIVE_V = 2;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1; window.ZQ_NATIVE_GLASSBTN = 1; window.ZQ_NATIVE_V = 3;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.isOpaque = false
@@ -224,16 +224,17 @@ struct WebAppView: UIViewRepresentable {
                 // 網頁的分段按鈕改用系統原生 UISegmentedControl（液態玻璃）
                 let items = (m["items"] as? [[String: Any]]) ?? []
                 let dark = (m["dark"] as? Bool) ?? true
+                let out = m["out"] as? [String: Any]
                 MainActor.assumeIsolated {
-                    let ids = segs.apply(items, tint: ContentView.trendTint(model.summary), dark: dark)
+                    let ids = segs.apply(items, out: out, tint: ContentView.trendTint(model.summary), dark: dark)
                     let list = "[" + ids.map { Self.js($0) }.joined(separator: ",") + "]"
                     webView?.evaluateJavaScript("window.zqSegAck && zqSegAck(" + list + ")", completionHandler: nil)
                 }
             case "segShift":
                 // 由左往右滑返回：原生按鈕跟著畫面一起移
-                let dx = CGFloat((m["dx"] as? NSNumber)?.doubleValue ?? 0)
-                let anim = ((m["anim"] as? NSNumber)?.intValue ?? 0) == 1
-                MainActor.assumeIsolated { segs.shift(dx, animated: anim) }
+                let dx = CGFloat((m["dx"] as? NSNumber)?.doubleValue ?? 0), dy = CGFloat((m["dy"] as? NSNumber)?.doubleValue ?? 0)
+                let anim = ((m["anim"] as? NSNumber)?.intValue ?? 0) == 1, grp = m["g"] as? String
+                MainActor.assumeIsolated { segs.shift(dx: dx, dy: dy, grp: grp, animated: anim) }
             default: break
             }
         }
@@ -525,38 +526,11 @@ private final class PassThroughView: UIView {
 final class SegHost {
     weak var web: WKWebView?
     var onTap: (@MainActor (String, Int) -> Void)?
-    private struct Entry { let c: UIView; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date; var hid: Bool = false }
+    // grp：v＝一般畫面、p＝全螢幕頁面、s＝底部面板、d＝側邊欄；a＝目標透明度（0＝被蓋住、0.45＝在面板後面變暗）
+    private struct Entry { let c: UIView; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date; var grp: String = "v"; var a: CGFloat = 1; var fxUntil: Date = .distantPast }
     private var entries: [String: Entry] = [:]
     private var watch: [ObjectIdentifier: NSKeyValueObservation] = [:]
     private var shifted = Set<String>()
-
-    // 被網頁的面板蓋住：淡出但留著（不換回網頁版按鈕，免得閃一下）；新出現的淡入；拿掉的淡出
-    private func fade(_ e: Entry, show: Bool) {
-        let a: CGFloat = show ? 1 : 0
-        e.c.isUserInteractionEnabled = show
-        if e.c.alpha == a { return }
-        let c = e.c
-        UIView.animate(withDuration: show ? 0.18 : 0.12, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { c.alpha = a }
-    }
-    private func drop(_ v: UIView) {
-        UIView.animate(withDuration: 0.12, delay: 0, options: [.beginFromCurrentState]) { v.alpha = 0 } completion: { _ in v.removeFromSuperview() }
-    }
-    func shift(_ dx: CGFloat, animated: Bool) {
-        var views: [UIView] = []
-        if dx == 0 {
-            for id in shifted { if let v = entries[id]?.c { views.append(v) } }
-            shifted.removeAll()
-        } else {
-            for (id, e) in entries where !e.hid { views.append(e.c); shifted.insert(id) }
-        }
-        let t = dx == 0 ? CGAffineTransform.identity : CGAffineTransform(translationX: dx, y: 0)
-        if animated {
-            let vs = views
-            UIView.animate(withDuration: 0.28, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) { for v in vs { v.transform = t } }
-        } else {
-            for v in views { v.transform = t }
-        }
-    }
     private lazy var layer: PassThroughView = {
         let v = PassThroughView()
         v.backgroundColor = .clear
@@ -570,6 +544,17 @@ final class SegHost {
         return CGRect(x: n[0], y: n[1], width: n[2], height: n[3])
     }
     private static func num(_ v: Any?) -> CGFloat { CGFloat((v as? NSNumber)?.doubleValue ?? 0) }
+    private static func nums(_ v: Any?) -> [CGFloat] { ((v as? [Any]) ?? []).map { CGFloat(($0 as? NSNumber)?.doubleValue ?? 0) } }
+
+    // 跟網頁同一條曲線（iOS 推頁、面板用的那種：一開始快、慢慢停）
+    private func animate(_ vs: [UIView], t: CGAffineTransform, a: [CGFloat]?, dur: Double, delay: Double, remove: Bool = false) {
+        if vs.isEmpty { return }
+        let p = UIViewPropertyAnimator(duration: max(0.01, dur), controlPoint1: CGPoint(x: 0.32, y: 0.72), controlPoint2: CGPoint(x: 0, y: 1)) {
+            for (i, v) in vs.enumerated() { v.transform = t; if let a { v.alpha = a[min(i, a.count - 1)] } }
+        }
+        if remove { p.addCompletion { _ in for v in vs { v.removeFromSuperview() } } }
+        p.startAnimation(afterDelay: max(0, delay))
+    }
 
     private func scrollViews(in v: UIView, into out: inout [UIScrollView]) {
         for s in v.subviews where s !== layer {
@@ -578,16 +563,21 @@ final class SegHost {
         }
     }
 
+    private func setFrame(_ v: UIView, _ f: CGRect) {
+        let b = CGRect(origin: .zero, size: f.size), c = CGPoint(x: f.midX, y: f.midY)
+        if v.bounds != b { v.bounds = b }
+        if v.center != c { v.center = c }
+    }
     private func place(_ e: Entry) {
+        if Date() < e.fxUntil { return }          // 正在跟著畫面滑：別去動它
         if let sv = e.sv {
             guard sv.window != nil else { e.c.isHidden = true; return }
             let o = sv.convert(e.r.origin, to: layer)
             let f = CGRect(origin: o, size: e.r.size)
-            if e.c.frame != f { e.c.frame = f }
-            // 捲出那一塊的可視範圍就藏起來
+            setFrame(e.c, f)
             let vis = sv.convert(sv.bounds, to: layer)
             e.c.isHidden = !vis.intersects(f)
-        } else if e.c.frame != e.r { e.c.frame = e.r }
+        } else { setFrame(e.c, e.r); e.c.isHidden = false }
     }
 
     private func follow(_ sv: UIScrollView) {
@@ -601,7 +591,20 @@ final class SegHost {
         }
     }
 
-    func apply(_ items: [[String: Any]], tint: UIColor, dark: Bool) -> [String] {
+    // 由左往右滑返回、往下撥面板：按鈕跟著手指移
+    func shift(dx: CGFloat, dy: CGFloat, grp: String?, animated: Bool) {
+        var views: [UIView] = []
+        if dx == 0 && dy == 0 {
+            for id in shifted { if let e = entries[id] { views.append(e.c) } }
+            shifted.removeAll()
+        } else {
+            for (id, e) in entries where e.a > 0.01 && (grp == nil || e.grp == grp) { views.append(e.c); shifted.insert(id) }
+        }
+        let t = (dx == 0 && dy == 0) ? CGAffineTransform.identity : CGAffineTransform(translationX: dx, y: dy)
+        if animated { animate(views, t: t, a: nil, dur: 0.34, delay: 0) } else { for v in views { v.transform = t } }
+    }
+
+    func apply(_ items: [[String: Any]], out: [String: Any]?, tint: UIColor, dark: Bool) -> [String] {
         guard let wv = web else { return [] }
         if layer.superview !== wv { layer.frame = wv.bounds; wv.addSubview(layer) } else { wv.bringSubviewToFront(layer) }
         var all: [UIScrollView] = []
@@ -611,35 +614,52 @@ final class SegHost {
         for it in items {
             guard let id = it["id"] as? String, let labs = it["labels"] as? [String], !labs.isEmpty,
                   let v = Self.rect(it["v"]) else { continue }
-            var sv: UIScrollView? = nil, r = v, ok = true
-            if let sc = Self.rect(it["sc"]), let cr = Self.rect(it["r"]) {
+            let fx = it["fx"] as? [String: Any]
+            var sv: UIScrollView? = nil, r = v
+            if fx == nil, let sc = Self.rect(it["sc"]), let cr = Self.rect(it["r"]) {
                 let sh = Self.num(it["sh"]), st = Self.num(it["st"])
                 sv = all.first { s in
                     let f = s.convert(s.bounds, to: wv)
                     return abs(f.minX - sc.minX) < 3 && abs(f.minY - sc.minY) < 3 && abs(f.width - sc.width) < 3 && abs(f.height - sc.height) < 3
                         && abs(s.contentSize.height - sh) < 8 && abs(s.contentOffset.y - st) < 60
                 }
-                if sv != nil { r = cr } else if sh > sc.height + 1 { ok = false }   // 找不到在捲動的那一塊：交給網頁自己畫
+                if sv != nil { r = cr }
             }
-            guard ok else { continue }
             seen.insert(id)
-            // 單顆按鈕：系統原生的液態玻璃按鈕（文字按鈕＝膠囊，圖示按鈕＝圓形；儲存類用醒目款）
-            if (it["kind"] as? String) == "btn" {
+            let target: CGFloat = it["a"] != nil ? Self.num(it["a"]) : (((it["hide"] as? Int) ?? 0) == 1 ? 0 : 1)
+            let isBtn = (it["kind"] as? String) == "btn"
+            var e: Entry
+            var fresh = false
+            if let old = entries[id], (isBtn ? old.c is UIButton : old.c is UISegmentedControl) {
+                e = old; if fx == nil { e.sv = sv; e.r = r }
+            } else {
+                entries[id]?.c.removeFromSuperview()
+                fresh = true
+                let c: UIView
+                if isBtn {
+                    let b = UIButton(type: .system)
+                    b.addAction(UIAction { [weak self] _ in self?.onTap?(id, 0) }, for: .touchUpInside)
+                    c = b
+                } else {
+                    let sc = UISegmentedControl()
+                    sc.addAction(UIAction { [weak self, weak sc] _ in
+                        guard let self, let sc else { return }
+                        self.entries[id]?.tapAt = Date()
+                        self.onTap?(id, sc.selectedSegmentIndex)
+                    }, for: .valueChanged)
+                    c = sc
+                }
+                layer.addSubview(c)
+                e = Entry(c: c, sv: fx == nil ? sv : nil, r: r, labels: [], attrKey: "", tapAt: .distantPast)
+            }
+            e.grp = (it["g"] as? String) ?? "v"
+            if isBtn, let b = e.c as? UIButton {
+                // 單顆按鈕：系統原生的液態玻璃按鈕（文字按鈕＝膠囊，圖示按鈕＝圓形；儲存類用醒目款）
                 let sym = (it["sym"] as? String) ?? "", prom = ((it["prom"] as? Int) ?? 0) == 1
                 let red = ((it["red"] as? Int) ?? 0) == 1, dis = ((it["dis"] as? Int) ?? 0) == 1
                 let fs = max(12, min(18, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 15))
-                var e: Entry
-                if let old = entries[id], old.c is UIButton { e = old; e.sv = sv; e.r = r } else {
-                    if let o = entries[id]?.c { drop(o) }
-                    let b = UIButton(type: .system)
-                    b.addAction(UIAction { [weak self] _ in self?.onTap?(id, 0) }, for: .touchUpInside)
-                    b.alpha = 0
-                    layer.addSubview(b)
-                    e = Entry(c: b, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
-                }
-                e.hid = ((it["hide"] as? Int) ?? 0) == 1
                 let key = "\(labs)|\(sym)|\(prom)|\(red)|\(fs)|\(dark)"
-                if e.attrKey != key, let b = e.c as? UIButton {
+                if e.attrKey != key {
                     var cfg: UIButton.Configuration = prom ? .filled() : .gray()
                     #if compiler(>=6.2)
                     if #available(iOS 26.0, *) { cfg = prom ? .prominentGlass() : .glass() }
@@ -658,56 +678,66 @@ final class SegHost {
                     b.overrideUserInterfaceStyle = dark ? .dark : .light
                     e.attrKey = key; e.labels = labs
                 }
-                if let b = e.c as? UIButton, b.isEnabled == dis { b.isEnabled = !dis }
-                entries[id] = e
-                if let sv { follow(sv) }
-                place(e); placed.append(id)
-                fade(e, show: !e.hid)
-                continue
+                if b.isEnabled == dis { b.isEnabled = !dis }
+            } else if let seg = e.c as? UISegmentedControl {
+                let busy = now.timeIntervalSince(e.tapAt) < 0.8      // 剛點過：讓系統動畫跑完，不要去動它
+                if e.labels != labs && !busy {
+                    seg.removeAllSegments()
+                    for (i, l) in labs.enumerated() { seg.insertSegment(withTitle: l, at: i, animated: false) }
+                    e.labels = labs
+                }
+                let sel = (it["sel"] as? Int) ?? -1
+                if !busy && seg.selectedSegmentIndex != sel {
+                    let c = seg, sv2 = sel < 0 ? UISegmentedControl.noSegment : sel
+                    if fresh { c.selectedSegmentIndex = sv2 }
+                    else { UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0) { c.selectedSegmentIndex = sv2; c.layoutIfNeeded() } }
+                }
+                let fs = max(11, min(17, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 14))
+                let key = "\(fs)|\(tint.description)|\(dark)"
+                if e.attrKey != key && !busy {
+                    seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
+                    seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
+                    e.c.overrideUserInterfaceStyle = dark ? .dark : .light
+                    // 靜置時選中的底跟導航列一樣是實心深色膠囊，不要毛玻璃；按下、滑動時系統照樣換成液態玻璃
+                    seg.selectedSegmentTintColor = dark ? UIColor(red: 0.075, green: 0.078, blue: 0.086, alpha: 1) : UIColor.white
+                    e.attrKey = key
+                }
             }
-            var e: Entry
-            if let old = entries[id], old.c is UISegmentedControl { e = old; e.sv = sv; e.r = r } else {
-                if let o = entries[id]?.c { drop(o) }
-                let c = UISegmentedControl()
-                c.alpha = 0
-                c.addAction(UIAction { [weak self, weak c] _ in
-                    guard let self, let c else { return }
-                    self.entries[id]?.tapAt = Date()
-                    self.onTap?(id, c.selectedSegmentIndex)
-                }, for: .valueChanged)
-                layer.addSubview(c)
-                e = Entry(c: c, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
-            }
-            guard let seg = e.c as? UISegmentedControl else { continue }
-            e.hid = ((it["hide"] as? Int) ?? 0) == 1
-            let busy = now.timeIntervalSince(e.tapAt) < 0.8      // 剛點過：讓系統動畫跑完，不要去動它
-            if e.labels != labs && !busy {
-                seg.removeAllSegments()
-                for (i, l) in labs.enumerated() { seg.insertSegment(withTitle: l, at: i, animated: false) }
-                e.labels = labs
-            }
-            let sel = (it["sel"] as? Int) ?? -1
-            if !busy && seg.selectedSegmentIndex != sel {
-                let c = seg, v = sel < 0 ? UISegmentedControl.noSegment : sel
-                UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0) { c.selectedSegmentIndex = v; c.layoutIfNeeded() }
-            }
-            let fs = max(11, min(17, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 14))
-            let key = "\(fs)|\(tint.description)|\(dark)"
-            if e.attrKey != key && !busy {
-                seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .medium), .foregroundColor: UIColor.label], for: .normal)
-                seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: fs, weight: .semibold), .foregroundColor: tint], for: .selected)
-                e.c.overrideUserInterfaceStyle = dark ? .dark : .light
-                // 靜置時選中的底跟導航列一樣是實心深色膠囊，不要毛玻璃；按下、滑動時系統照樣換成液態玻璃
-                seg.selectedSegmentTintColor = dark ? UIColor(red: 0.075, green: 0.078, blue: 0.086, alpha: 1) : UIColor.white
-                e.attrKey = key
+            let oldA = e.a
+            e.a = target
+            e.c.isUserInteractionEnabled = target > 0.5
+            if let fx {
+                // 換頁／面板：從網頁那邊同一個起點、同一條曲線一起滑進來
+                let f = Self.nums(fx["f"]), t = Self.nums(fx["t"])
+                let dur = Double(Self.num(fx["d"])), delay = Double(Self.num(fx["w"]))
+                e.fxUntil = now.addingTimeInterval(dur + delay + 0.05)
+                shifted.remove(id)
+                setFrame(e.c, v); e.c.isHidden = false
+                e.c.transform = f.count >= 2 ? CGAffineTransform(translationX: f[0], y: f[1]) : .identity
+                if f.count >= 3 { e.c.alpha = f[2] } else if fresh { e.c.alpha = target }
+                let to = t.count >= 2 ? CGAffineTransform(translationX: t[0], y: t[1]) : .identity
+                animate([e.c], t: to, a: [target], dur: dur, delay: delay)
+            } else {
+                if now >= e.fxUntil && !shifted.contains(id) && e.c.transform != .identity { e.c.transform = .identity }
+                if fresh { e.c.alpha = target }
+                else if oldA != target || e.c.alpha != target { animate([e.c], t: e.c.transform, a: [target], dur: 0.25, delay: 0) }
+                place(e)
             }
             entries[id] = e
-            if let sv { follow(sv) }
-            place(e)
-            fade(e, show: !e.hid)
+            if let s = e.sv { follow(s) }
             placed.append(id)
         }
-        for (id, e) in entries where !seen.contains(id) { drop(e.c); entries[id] = nil; shifted.remove(id) }
+        // 不見了的：一般情況直接拿掉（不留殘影）；關頁面、關面板時跟著畫面滑走再拿掉
+        let og = out?["g"] as? String, ot = Self.nums(out?["t"]), od = Double(Self.num(out?["d"]))
+        let oa: CGFloat? = out?["a"] != nil ? Self.num(out?["a"]) : nil
+        var leaving: [UIView] = []
+        for (id, e) in entries where !seen.contains(id) {
+            if let og, ot.count >= 2, e.grp == og, e.c.alpha > 0.01 { leaving.append(e.c) } else { e.c.removeFromSuperview() }
+            entries[id] = nil; shifted.remove(id)
+        }
+        if !leaving.isEmpty {
+            animate(leaving, t: CGAffineTransform(translationX: ot[0], y: ot[1]), a: oa.map { [$0] }, dur: od, delay: 0, remove: true)
+        }
         let live = Set(entries.values.compactMap { $0.sv.map(ObjectIdentifier.init) })
         for k in watch.keys where !live.contains(k) { watch[k]?.invalidate(); watch[k] = nil }
         return placed
