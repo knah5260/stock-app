@@ -1051,14 +1051,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.35.0"></script>
-<script src="localapi.js?v=2.35.0"></script>
-<script src="importer.js?v=2.35.0"></script>
+<script src="engine.js?v=2.35.1"></script>
+<script src="localapi.js?v=2.35.1"></script>
+<script src="importer.js?v=2.35.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.35.0';
+const APP_VERSION = '2.35.1';
 const CHANGELOG = [
+  ['2.35.1', '2026-12-08 00:16', ['修正：更新後 App 要等 10 分鐘才會換成新版；現在關掉再打開就會載入最新版']],
   ['2.35.0', '2026-12-08 00:05', ['iPhone App：換頁、返回、底部面板、側邊欄、記一筆的每一步，全部改用和 iOS 一樣的動畫：新頁整頁從右邊滑進來、底下那頁往左退並變暗；面板從下面滑上來不再彈跳；速度和曲線一致', 'iPhone App：原生玻璃按鈕和畫面用同一條曲線一起滑動，換頁、開關面板時不再變形、殘留，也不會先出現網頁版再換掉（需要更新 App）', 'iPhone App：切換分頁時上一頁的按鈕立刻消失，不再疊在新的一頁上；分頁列收起／出現改成滑動', 'iPhone App：底部面板裡的分段按鈕和按鈕也改成系統原生的液態玻璃；往下撥面板時按鈕跟著手指走（需要更新 App）']],
   ['2.34.0', '2026-12-07 23:45', ['iPhone App：交易頁改成「新增交易」按鈕，點進去先選種類（買進、賣出、現金股利、股票股利、分割、減資、增資、現償、追繳），再選股票、用大數字鍵盤一格一格輸入，確認後儲存；右上角的「完整表單」拿掉', 'iPhone App：交易頁顯示「近 10 筆交易紀錄」（含股利等所有種類），右邊「完整交易紀錄」進到全部紀錄', 'iPhone App：從螢幕左邊緣往右滑可以返回上一頁，畫面跟著手指走；在總覽這樣滑會拉出側邊欄', '修正：記一筆時按數字鍵或切換買賣、現股融資融券，畫面會閃一下', '修正：跳出確認面板時，原生玻璃按鈕會變形、閃一下（需要更新 App）；「刪除這筆紀錄」按鈕被壓扁']],
   ['2.33.0', '2026-12-07 22:55', ['iPhone App：新的「記一筆」交易畫面——交易頁先選股（搜尋、最近記過、最近交易紀錄可點開修改），接著用大數字鍵盤輸入股數；成交價預設帶現價，點了才改（可選現價／昨收／最高／最低、改日期）；現股／融資／融券切換、當沖開關；確認明細後儲存，完成頁顯示金額和持股變化。試算、提醒、儲存都和原本表單同一套；股利、分割等請用「完整表單」', 'iPhone App：看盤個股頁新增「記一筆買進／賣出」，從下方滑上來，股票已帶好、市價跟著跳，直接記', 'iPhone App：其餘直角按鈕（總覽的眼睛／重新整理、個股頁的提醒／自選／縮放、各種儲存、設定、編輯看盤的箭頭等）改用系統原生的液態玻璃按鈕（需要更新 App）']],
@@ -4737,7 +4738,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.35.0"></script>
-<script src="record.js?v=2.35.0"></script>
+<script src="market.js?v=2.35.1"></script>
+<script src="record.js?v=2.35.1"></script>
 </body>
 </html>
