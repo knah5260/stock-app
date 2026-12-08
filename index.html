@@ -1051,15 +1051,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.37.0"></script>
-<script src="engine.js?v=2.37.0"></script>
-<script src="localapi.js?v=2.37.0"></script>
-<script src="importer.js?v=2.37.0"></script>
+<script src="lg.js?v=2.37.1"></script>
+<script src="engine.js?v=2.37.1"></script>
+<script src="localapi.js?v=2.37.1"></script>
+<script src="importer.js?v=2.37.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.37.0';
+const APP_VERSION = '2.37.1';
 const CHANGELOG = [
+  ['2.37.1', '2026-12-08 22:50', ['報酬日曆、總覽、持股、交易紀錄的期間篩選（本週／本月／近30天…）和年度報表的年份也改成液態玻璃鏡片，拖曳切換更順', '玻璃按鈕改成膠囊形圓角（跟 iOS 一樣）', '修正：「下一步」按鈕下緣兩角、個股頁鈴鐺和星星按鈕中間出現的黑影']],
   ['2.37.0', '2026-12-08 22:10', ['按鈕改用液態玻璃（Liquid Glass UI，開源）：網頁版和 iPhone App 都一樣，分段按鈕選中的那格會變成一片滑過去的玻璃鏡片，按住可以直接拖著選；直角按鈕按下去會像玻璃一樣鼓起來', 'iPhone App：分段按鈕、直角按鈕改由網頁自己畫（跟著畫面一起動），快速滑動、快速切換時不再出現按鈕位移殘留、先閃一下直角再變圓角', '修正：在最上面往下拉更新時，按鈕會跟畫面錯開']],
   ['2.36.1', '2026-12-08 18:00', ['修正：點左上角頭像打開側邊欄時，下面的分段按鈕會蓋在側邊欄上約一秒半才消失', '修正：從個股頁進出「籌碼」頁沒有換頁動畫，畫面直接跳過去', '修正：每次回到交易頁，近 10 筆交易紀錄的金額都會重新滾動一次']],
   ['2.36.0', '2026-12-08 17:20', ['修正：打開說明小視窗（ⓘ）後切換分頁、換頁或開側邊欄，小視窗會留在畫面上', 'iPhone App：換頁、返回、底部面板、側邊欄、記一筆每一步的原生玻璃按鈕改成「跟著所在的那一頁一起動」：被上面那頁蓋住就真的被蓋住，不再浮在上面、閃一下或留下殘影（需要更新 App）', '修正：切換分頁時，下一頁的按鈕會先出現在上一頁上面', '修正：記一筆換步時，上一步會從左右邊緣露出來；面板裡換步時面板高度不再突然變矮', '修正：往下撥面板時按鈕移動的距離是畫面的兩倍', '修正：個股頁剛打開時，分段按鈕的位置會先偏上再跳回來', '修正：從側邊欄點進功能頁時，總覽的按鈕會短暫蓋在側邊欄上', '新增自我檢查：在 Mac 的 iPhone 模擬器自動跑過所有換頁與面板並錄影，逐一比對每顆原生按鈕的位置']],
@@ -1640,11 +1641,12 @@ setInterval(zqTint, 60000);
 // 直角按鈕：玻璃用按鈕自己的底色（tinted），按下去會鼓起來；分段按鈕：選中那格是一片會滑過去的玻璃鏡片
 (function () {
   if (!(window.LG && LG.ok)) return;
-  const SEG = '.seg, .kinds, .inst-tabs';
+  const SEG = '.seg, .kinds, .inst-tabs, .chips, .wq-lists';
   const GSEL = 'button.iconbtn, button.small, button.primary, button.ghost, button.danger, button.addbtn, button[data-nglass], .wq-ed button';
   const GSKIP = '.seg, .kinds, .chips, .inst-tabs, .wq-lists, .tabbar, #tabbar, #demo-bar, .gmirror, .rq-kp, .zq-under';
   const st = document.createElement('style');
-  st.textContent = '[data-lg-seg]>button{position:relative;isolation:isolate}' +
+  st.textContent = 'button[data-glass-host]{border-radius:999px!important}' +   // 玻璃按鈕一律膠囊形（跟 iOS 一樣）
+    '[data-lg-seg]>button{position:relative;isolation:isolate}' +
     '[data-lg-seg]>button.on{background:transparent!important;box-shadow:none!important;border-color:transparent!important}' +
     '[data-lg-seg]>button>.lg-hl{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:var(--lg-on)}' +
     '[data-lg-seg][data-glass-moving]>button>.lg-hl{opacity:0}[data-lg-seg]>.gthumb,[data-lg-seg]>.glide-lens{display:none!important}' +
@@ -1666,7 +1668,10 @@ setInterval(zqTint, 60000);
     const c = getComputedStyle(on).backgroundColor; return vis(c) ? c : 'rgba(127,127,127,.25)';
   }
   function seg(box) {
-    if (box.scrollWidth > box.clientWidth + 1) return;      // 會左右捲動的不套（鏡片跟不上捲動）
+    if (box.scrollWidth > box.clientWidth + 1) {            // 會左右捲動的不套（鏡片跟不上捲動），維持原本的做法
+      if (box.hasAttribute('data-lg-seg')) { LG.detach(box); box.removeAttribute('data-lg-seg'); box.removeAttribute('data-glass-host'); box.querySelectorAll(':scope > button > .lg-hl').forEach(h => h.remove()); }
+      return;
+    }
     if (!box.hasAttribute('data-lg-seg')) {
       const c = onColor(box); if (c) box.style.setProperty('--lg-on', c);
       box.setAttribute('data-lg-seg', ''); box.setAttribute('data-glass-host', ''); if (!box.getAttribute('role')) box.setAttribute('role', 'radiogroup');
@@ -4981,7 +4986,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.37.0"></script>
-<script src="record.js?v=2.37.0"></script>
+<script src="market.js?v=2.37.1"></script>
+<script src="record.js?v=2.37.1"></script>
 </body>
 </html>
