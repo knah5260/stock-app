@@ -1057,15 +1057,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.38.2"></script>
-<script src="engine.js?v=2.38.2"></script>
-<script src="localapi.js?v=2.38.2"></script>
-<script src="importer.js?v=2.38.2"></script>
+<script src="lg.js?v=2.38.3"></script>
+<script src="engine.js?v=2.38.3"></script>
+<script src="localapi.js?v=2.38.3"></script>
+<script src="importer.js?v=2.38.3"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.38.2';
+const APP_VERSION = '2.38.3';
 const CHANGELOG = [
+  ['2.38.3', '2026-12-09 00:10', ['修正：報酬日曆等頁面的搜尋清單，在跳出鍵盤或畫面捲動時會跟搜尋框脫節或直接收掉；現在清單會黏著搜尋框一起移動']],
   ['2.38.2', '2026-12-08 23:59', ['修正：點搜尋框沒有彈出清單（還沒搜尋過時）；現在一點就會從框裡長出「最近搜尋」和「你的持股」', '輸入股票代號或名稱時清單不收回，即時列出可能的股票：持股、報酬日曆、交易紀錄點一下就篩選；記一筆點一下直接選好股票；編輯看盤點一下直接加入']],
   ['2.38.1', '2026-12-08 23:45', ['所有搜尋框改成膠囊形液態玻璃（持股、報酬日曆、交易紀錄、記一筆選股票、編輯看盤）', '點進搜尋框會從框裡長出「最近搜尋」清單，點一下直接帶入；可一鍵清除', '修正：持股頁的搜尋框有時會被擠扁']],
   ['2.38.0', '2026-12-08 23:20', ['加到主畫面的網頁版改成跟 iPhone App 同一套畫面：液態玻璃分頁列、記一筆新流程、從左邊緣滑動返回、總覽往右滑叫出側邊欄（看盤功能除外）', '看盤「編輯看盤」加股票的搜尋：輸入時清單像液體一樣從搜尋框長出來，關掉時收回去', '分頁列的選取改成液態玻璃鏡片，膠囊圓角']],
@@ -4360,8 +4361,14 @@ function showPick(input, html, onPick, rc) {
     if (g) el._lg = g;
   }
   el._rc = !!rc;
-  if (g) el.style.width = b.width + 'px';
-  el.style.left = (g ? b.left : Math.max(8, Math.min(b.left, innerWidth - 328))) + 'px'; el.style.top = (b.bottom + (g ? 10 : 6)) + 'px';
+  // 位置跟著搜尋框（iPhone 跳出鍵盤、畫面捲動時框會移動；清單要黏著它，不能關掉或留在原地）
+  el._place = () => {
+    const r = (g ? anchor : input).getBoundingClientRect();
+    if (g) el.style.width = r.width + 'px';
+    el.style.left = (g ? r.left : Math.max(8, Math.min(r.left, innerWidth - 328))) + 'px'; el.style.top = (r.bottom + (g ? 10 : 6)) + 'px';
+    return r;
+  };
+  el._place();
   const list = el.querySelector('.pick-l');
   list.innerHTML = html;
   list.querySelectorAll('[data-glass-item]').forEach((x, k) => x.style.setProperty('--glass-i', k));   // 依序淡入，最後一個也要完整出現
@@ -4440,7 +4447,13 @@ function attachRecent(input) {
   return (input._rcShow = show);
 }
 document.addEventListener('focusin', e => { const i = e.target; if (i && i.matches && i.matches('label.search input')) attachRecent(i)(); });
-document.addEventListener('scroll', e => { if (pickEl && !pickEl.contains(e.target)) closePick(); }, true);
+let pickRaf = 0;
+const pickFollow = () => { if (pickRaf || !pickEl) return; pickRaf = requestAnimationFrame(() => { pickRaf = 0; if (!pickEl || !pickEl._place) return;
+  const r = pickEl._place(); const vh = window.visualViewport ? visualViewport.height + visualViewport.offsetTop : innerHeight;
+  if (r.bottom < 0 || r.top > vh || !pickEl._in.isConnected) closePick(); }); };
+document.addEventListener('scroll', e => { if (pickEl && !pickEl.contains(e.target)) pickFollow(); }, true);
+addEventListener('resize', pickFollow);
+if (window.visualViewport) { visualViewport.addEventListener('resize', pickFollow); visualViewport.addEventListener('scroll', pickFollow); }
 
 // ---------- 隱私模式 ----------
 function setPriv(on) {
@@ -5075,7 +5088,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.38.2"></script>
-<script src="record.js?v=2.38.2"></script>
+<script src="market.js?v=2.38.3"></script>
+<script src="record.js?v=2.38.3"></script>
 </body>
 </html>
