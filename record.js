@@ -121,7 +121,7 @@
     '<button class="primary qr-new" data-q="new">新增交易</button>' +
     '<div id="qr-recent"></div>' +
     '<div class="row"><span class="lbl" style="font-weight:700">近 10 筆交易紀錄</span><button class="link" data-q="records" style="height:32px">完整交易紀錄 ›</button></div>' +
-    '<div id="qr-list" class="col" style="gap:8px"><div class="skel"></div></div>' +
+    '<div id="qr-list" class="col" data-noroll style="gap:8px"><div class="skel"></div></div>' +
     '<span class="note" style="text-align:center">點一筆可以修改或刪除</span>';
   view.insertBefore(pick, view.firstChild);
 
@@ -161,9 +161,10 @@
     } catch (e) { recs = []; }
     const seen = {}; recent = [];
     recs.forEach(x => { if (!seen[x.name] && recent.length < 4 && /買進|賣出/.test(x.item)) { seen[x.name] = 1; recent.push(x.name); } });
-    $('#qr-recent').innerHTML = recent.length ? '<div class="col" style="gap:8px"><span class="lbl" style="font-weight:700">最近記過</span><div class="qr-chips">' +
+    const recHtml = recent.length ? '<div class="col" style="gap:8px"><span class="lbl" style="font-weight:700">最近記過</span><div class="qr-chips">' +
       recent.map(n => '<button data-nm="' + esc(n) + '">' + esc(shortName(n)) + ' ' + esc(codeOf(n)) + '</button>').join('') + '</div></div>' : '';
-    $('#qr-list').innerHTML = recs.length ? recs.slice(0, 10).map((x, i) => {
+    const qr = $('#qr-recent'); if (qr.dataset.h !== recHtml) { qr.innerHTML = recHtml; qr.dataset.h = recHtml; }
+    const listHtml = recs.length ? recs.slice(0, 10).map((x, i) => {
       const cls = /買進/.test(x.item) ? 'buy' : /賣出/.test(x.item) ? 'sell' : 'oth';
       const sub = md(x.d) + (x.units && x.item !== '保證金追繳' ? ' · ' + fmt(x.units) + ' 股' : '') + (x.price ? ' @ ' + n2(x.price) : '');
       return '<button class="item qr-it" data-ri="' + i + '" aria-label="修改 ' + esc(shortName(x.name)) + ' ' + esc(x.item) + '">' +
@@ -171,6 +172,8 @@
         '<span class="lbl">' + sub + '</span></span>' +
         '<b style="font-variant-numeric:tabular-nums">' + fmt(Math.abs(x.net || x.amt || 0)) + '</b></button>';
     }).join('') : '<div class="empty">這一年還沒有交易紀錄</div>';
+    // 內容沒變就不要重畫（重畫會讓數字和原生按鈕再跑一次）
+    const ql = $('#qr-list'); if (ql.dataset.h !== listHtml) { ql.innerHTML = listHtml; ql.dataset.h = listHtml; }
   }
 
   // ---------- 新增交易頁 ----------

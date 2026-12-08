@@ -697,13 +697,13 @@
   function openChip() {
     const c = QS.code; if (!c || noStock(c)) return;
     $('#ch-name').textContent = info(c)[1]; $('#ch-code').textContent = c + '・三大法人';
-    $$('.page').forEach(x => x.classList.toggle('on', x.id === 'pg-chip')); pageCur = 'chip'; $('#pg-chip').scrollTop = 0;
+    openPage('chip');   // 跟其他頁一樣從右邊推進來
     clearTimeout(qTimer);
     if (CH.code !== c || !CH.data) loadChip(c); else renderChip();
   }
   function bindQuotePage() {
     $('#qt-chipbtn').onclick = openChip;
-    $('#pg-chip [data-back]').onclick = () => { $$('.page').forEach(x => x.classList.toggle('on', x.id === 'pg-quote')); pageCur = 'quote'; pollQuote(true); };
+    $('#pg-chip [data-back]').onclick = () => { popPage('quote'); pollQuote(true); };
     $('#qt-star').onclick = async () => {
       if (!WL) await wlLoad();
       const c = QS.code, i = WL.watch.indexOf(c);

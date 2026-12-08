@@ -63,7 +63,8 @@
     await scroll($('#v-overview'), '總覽');
     await info($('#v-overview'), '總覽');
     say('側邊欄 滑出'); await zqSwipeSim(300, true); await wait(1300);
-    say('側邊欄 關'); closeDrawer(); await wait(1100);
+    say('側邊欄 開（點頭像）'); await click('#ov-avatar', 1200);
+    say('側邊欄 點遮罩關'); await click('#dr-bg', 1100);
     // ---------- 持股 ----------
     await tab('holdings', '持股');
     await segs($('#v-holdings'), '持股');
@@ -76,7 +77,7 @@
     say('個股 推入'); await click('#wq-list [id^=wqr-]', 2200);
     await segs($('#pg-quote'), '個股');
     say('個股 星號'); await click('#qt-star', 700); await click('#qt-star', 900);
-    if (vis($('#qt-chipbtn'))) { say('籌碼頁 推入'); await click('#qt-chipbtn', 2000); await segs($('#pg-chip'), '籌碼'); await scroll($('#pg-chip'), '籌碼'); say('籌碼頁 滑動返回'); await back(true); }
+    if (vis($('#qt-chipbtn'))) { say('籌碼頁 推入'); await click('#qt-chipbtn', 2000); await segs($('#pg-chip'), '籌碼'); await scroll($('#pg-chip'), '籌碼'); say('籌碼頁 返回鍵'); await back(false); say('籌碼頁 再進'); await click('#qt-chipbtn', 1800); say('籌碼頁 滑動返回'); await back(true); }
     await scroll($('#pg-quote'), '個股');
     const r = q('#qt-body [data-rec]'); if (r) { r.scrollIntoView({block: 'center'}); await wait(900); }
     say('記一筆面板 開'); await click('#qt-body [data-rec="buy"]', 1500);
@@ -129,7 +130,7 @@
     await tab('overview', '總覽');
     let k = 0;
     for (const pg of ['corp', 'dca', 'dtcalc', 'goal', 'year', 'import', 'theme', 'settings', 'appset']) {
-      say('側邊欄 開'); openDrawer(); await wait(1000);
+      say('側邊欄 開（點頭像）'); await click('#ov-avatar', 1000);
       say(pg + ' 推入'); await click('#drawer .di[data-pg="' + pg + '"]', 1700);
       const root = $('#pg-' + pg);
       if (root && pg !== 'theme') await segs(root, pg);

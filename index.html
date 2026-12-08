@@ -1051,14 +1051,15 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="engine.js?v=2.36.0"></script>
-<script src="localapi.js?v=2.36.0"></script>
-<script src="importer.js?v=2.36.0"></script>
+<script src="engine.js?v=2.36.1"></script>
+<script src="localapi.js?v=2.36.1"></script>
+<script src="importer.js?v=2.36.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.36.0';
+const APP_VERSION = '2.36.1';
 const CHANGELOG = [
+  ['2.36.1', '2026-12-08 18:00', ['修正：點左上角頭像打開側邊欄時，下面的分段按鈕會蓋在側邊欄上約一秒半才消失', '修正：從個股頁進出「籌碼」頁沒有換頁動畫，畫面直接跳過去', '修正：每次回到交易頁，近 10 筆交易紀錄的金額都會重新滾動一次']],
   ['2.36.0', '2026-12-08 17:20', ['修正：打開說明小視窗（ⓘ）後切換分頁、換頁或開側邊欄，小視窗會留在畫面上', 'iPhone App：換頁、返回、底部面板、側邊欄、記一筆每一步的原生玻璃按鈕改成「跟著所在的那一頁一起動」：被上面那頁蓋住就真的被蓋住，不再浮在上面、閃一下或留下殘影（需要更新 App）', '修正：切換分頁時，下一頁的按鈕會先出現在上一頁上面', '修正：記一筆換步時，上一步會從左右邊緣露出來；面板裡換步時面板高度不再突然變矮', '修正：往下撥面板時按鈕移動的距離是畫面的兩倍', '修正：個股頁剛打開時，分段按鈕的位置會先偏上再跳回來', '修正：從側邊欄點進功能頁時，總覽的按鈕會短暫蓋在側邊欄上', '新增自我檢查：在 Mac 的 iPhone 模擬器自動跑過所有換頁與面板並錄影，逐一比對每顆原生按鈕的位置']],
   ['2.35.1', '2026-12-08 00:16', ['修正：更新後 App 要等 10 分鐘才會換成新版；現在關掉再打開就會載入最新版']],
   ['2.35.0', '2026-12-08 00:05', ['iPhone App：換頁、返回、底部面板、側邊欄、記一筆的每一步，全部改用和 iOS 一樣的動畫：新頁整頁從右邊滑進來、底下那頁往左退並變暗；面板從下面滑上來不再彈跳；速度和曲線一致', 'iPhone App：原生玻璃按鈕和畫面用同一條曲線一起滑動，換頁、開關面板時不再變形、殘留，也不會先出現網頁版再換掉（需要更新 App）', 'iPhone App：切換分頁時上一頁的按鈕立刻消失，不再疊在新的一頁上；分頁列收起／出現改成滑動', 'iPhone App：底部面板裡的分段按鈕和按鈕也改成系統原生的液態玻璃；往下撥面板時按鈕跟著手指走（需要更新 App）']],
@@ -1739,8 +1740,11 @@ setInterval(zqTint, 60000);
   const keyOf = (items, dark) => JSON.stringify(items.map(i => [i.id, i.labels, i.sel, i.sym, i.dis, i.red, i.sc ? i.r : i.v, i.sc ? [i.sc[2], i.sc[3], i.st] : 0, i.a, i.g])) + dark;
   function post(items, extra) {
     const dark = isDark();
+    let msg;
+    try { msg = JSON.parse(JSON.stringify(Object.assign({type: 'segs', items, dark}, extra || {}))); }   // 只送純資料（傳不過去的東西會讓整則訊息被丟掉）
+    catch (e) { msg = {type: 'segs', items: JSON.parse(JSON.stringify(items)), dark}; }
     lastKey = keyOf(items, dark); lastSent = Date.now();
-    nativePost(Object.assign({type: 'segs', items, dark}, extra || {}));
+    nativePost(msg);
     items.forEach(i => sent.add(i.id));
     // 新版 App 一定會畫：網頁那份馬上透明，不等回報（避免兩份同時出現一下）
     if (V4) items.forEach(i => { const el = byId.get(i.id); if (el && !el.classList.contains('zq-nseg')) el.classList.add('zq-nseg'); });
@@ -3291,7 +3295,7 @@ const autoCA = () => { try { return localStorage.getItem('zqAutoCA') !== '0'; } 
 function openDrawer(fromX) {
   if (typeof closePop === 'function') closePop();
   $('#drawer').classList.add('show'); $('#drawer').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#dr-x').classList.add('open'), 120);
-  if (window.zqFX) { const W = innerWidth, H = innerHeight, w = $('#drawer .dp').offsetWidth, x = fromX || 0;
+  if (window.zqFX) { const W = innerWidth, H = innerHeight, w = $('#drawer .dp').offsetWidth, x = typeof fromX === 'number' && isFinite(fromX) ? fromX : 0;
     zqFX.now({anims: [{g: 'v', c0: [x, 0, W - x, H], c1: [w, 0, W - w, H], d: .42}]}); zqBar(); }
 }
 function closeDrawer() {
@@ -3301,7 +3305,7 @@ function closeDrawer() {
     zqFX.now({anims: [{g: 'v', c0: [w, 0, W - w, H], c1: [0, 0, W, H], d: .42}]}); zqBar(); }
 }
 $('#dr-x').onclick = closeDrawer;
-$('#ov-avatar').onclick = openDrawer;
+$('#ov-avatar').onclick = () => openDrawer();   // 不要把點擊事件當成參數傳進去
 $('#dr-bg').onclick = closeDrawer;
 $$('#drawer .di[data-pg]').forEach(b => b.onclick = () => { closeDrawer(); openPage(b.dataset.pg); });
 $('#dr-foot').textContent = '版本 ' + APP_VERSION; $('#st-ver').textContent = '版本 ' + APP_VERSION;
@@ -3511,6 +3515,19 @@ function openPage(p) {
     a.onfinish = a.oncancel = () => { pg.classList.remove('zq-push'); prev.classList.remove('zq-keep'); };
   }
   if (window.zqBar) zqBar();
+}
+// 從上一層頁面回到下一層頁面（例如籌碼頁 → 個股頁）：跟 iOS 返回一樣，這頁往右滑走、下面那頁從左邊回來
+function popPage(p) {
+  if (typeof closePop === 'function') closePop();
+  const cur = pageCur && $('#pg-' + pageCur), to = $('#pg-' + p);
+  const sw = () => { $$('.page').forEach(x => x.classList.toggle('on', x.id === 'pg-' + p)); pageCur = p; };
+  if (!window.zqFX || zqRM() || window.zqNoAnim || !cur || !to) { sw(); if (window.zqBar) zqBar(); return; }
+  const W = innerWidth, H = innerHeight, D = 400;
+  cur.classList.add('zq-closing', 'zq-push'); cur.style.zIndex = '26'; sw();
+  zqFX.now({anims: [{g: 'p', t0: [-.3 * W, 0], t1: [0, 0], c0: [0, 0, 0, H], c1: [0, 0, W, H], d: D / 1000}], out: {g: 'p', t: [W, 0], d: D / 1000, ref: 'p', above: 1}});
+  const a = cur.animate([{transform: 'none'}, {transform: 'translateX(' + W + 'px)'}], {duration: D, easing: ZQE, fill: 'forwards'});
+  to.animate([{transform: 'translateX(' + (-.3 * W) + 'px)', filter: 'brightness(.78)'}, {transform: 'none', filter: 'brightness(1)'}], {duration: D, easing: ZQE});
+  a.onfinish = () => { cur.classList.remove('zq-closing', 'zq-push'); cur.style.zIndex = ''; a.cancel(); };
 }
 function closePage(q) {
   if (typeof closePop === 'function') closePop();
@@ -4834,7 +4851,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.36.0"></script>
-<script src="record.js?v=2.36.0"></script>
+<script src="market.js?v=2.36.1"></script>
+<script src="record.js?v=2.36.1"></script>
 </body>
 </html>
