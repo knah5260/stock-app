@@ -53,7 +53,7 @@ body.zq-card-open .toast{z-index:400!important}
 #zc .bar .pri{background:#f2f2f5;color:#111;border-color:transparent}`;
   document.head.appendChild(st);
   const LOGO = (s, w) => '<svg viewBox="0 0 40 40" width="' + s + '" height="' + s + '" aria-hidden="true"><path d="M20 35c0-11 1-20 9-28M20 35c0-9-2-16-10-22M20 35V9" fill="none" stroke="#14161a" stroke-width="' + w + '" stroke-linecap="round"/></svg>';
-  const root = document.createElement('div'); root.id = 'zc'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '曬單卡');
+  const root = document.createElement('div'); root.id = 'zc'; root.setAttribute('data-glass-skip', ''); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '曬單卡');
   const layers = '<div class="mt"></div><div class="ho"></div><div class="sh"></div><div class="rim"></div>';
   root.innerHTML = '<div class="zc-top">曬單卡<small>拖動卡片轉角度，用力甩可以翻面</small></div>' +
     '<div class="zc-st"><div class="cc" id="zc-c"><div class="shd"></div>' +
@@ -158,7 +158,8 @@ body.zq-card-open .toast{z-index:400!important}
     if (window.zqBar) zqBar();
     paint(); setTimeout(enter, 120);
   }
-  function close() { root.classList.remove('on'); document.body.classList.remove('zq-card-open'); if (window.zqBar) zqBar(); }
+  // 關掉以後請頁面上的液態玻璃重畫一次背景（不然會留著卡片的殘影）
+  function close() { root.classList.remove('on'); document.body.classList.remove('zq-card-open'); if (window.zqBar) zqBar(); requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }
   root.querySelector('#zc-x').onclick = close;
 
   // ---- 卡面：把正面／背面畫成一張透明底的圖（存圖、錄影片都用這個）----
