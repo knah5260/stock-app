@@ -660,7 +660,6 @@ window.ZQ_THEMES = [
       <div class="col" style="gap:2px;min-width:0"><h1 id="ov-title">我的台股總覽</h1><span class="sub" id="ov-sub">載入中…</span><button class="pill" id="ov-ca"></button><button class="pill" id="ov-mt"></button><button class="pill" id="ov-due"></button><button class="pill" id="ov-st"></button></div>
     </div>
     <span class="row" style="gap:8px;align-self:flex-start"><label class="gtog" title="引導模式"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6CA8FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".9" fill="#6CA8FF" stroke="none"/></svg><span class="sw sm"><input type="checkbox" id="gm-sw" role="switch" aria-label="引導模式"><span></span></span></label><button class="iconbtn" id="btn-priv" aria-label="隱藏金額"></button>
-    <button class="iconbtn" id="btn-brag" aria-label="曬單卡"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
     <button class="iconbtn" id="btn-refresh" aria-label="重新抓收盤價並更新">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
     </button></span>
@@ -708,7 +707,7 @@ window.ZQ_THEMES = [
 
 <!-- 持股與績效 -->
 <section class="view" id="v-holdings" aria-label="持股與績效">
-  <h1>持股與績效</h1>
+  <div class="row" style="align-items:center"><h1>持股與績效</h1><button class="iconbtn" id="btn-brag" aria-label="曬單卡" style="margin-left:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
   <div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="ho-seg">
     <button class="on" data-k="open">未實現</button><button data-k="closed">已實現</button><button data-k="total">投資總績效</button>
   </div>
@@ -1060,15 +1059,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.39.0"></script>
-<script src="engine.js?v=2.39.0"></script>
-<script src="localapi.js?v=2.39.0"></script>
-<script src="importer.js?v=2.39.0"></script>
+<script src="lg.js?v=2.39.1"></script>
+<script src="engine.js?v=2.39.1"></script>
+<script src="localapi.js?v=2.39.1"></script>
+<script src="importer.js?v=2.39.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.39.0';
+const APP_VERSION = '2.39.1';
 const CHANGELOG = [
+  ['2.39.1', '2026-12-09 01:50', ['曬單卡改放在「持股與績效」：右上角的分享鈕依目前分頁曬（未實現＝庫存報酬、已實現＝區間已實現、投資總績效＝區間總損益）；總覽的分享鈕拿掉了', '已實現、投資總績效下面的每一筆點一下就能曬那一筆／那一批', '曬單卡可以「存成影片」：錄一段約 7 秒的影片（翻滾出場＋左右擺動、反光跟著角度變），直接分享或存到相簿；「存圖片」也還在']],
   ['2.39.0', '2026-12-09 01:20', ['新增「曬單卡」：金屬質感的績效卡，翻滾出場，手指拖動可以轉角度看反光，用力甩可以翻面；可以存成圖片分享', '總覽右上角的分享鈕＝曬目前選的期間（報酬率、損益、今日、表現最好的持股）；交易紀錄點進一筆賣出＝「曬這一單」（當沖、融資會標示）', '卡片正面有你的大頭貼和名字（淡淡的名字浮水印），背面是韭菜紀錄和網址；開「隱藏金額」時金額會遮起來', '設定 → 帳號與資料：可以換大頭貼（預設用 Google 帳號的頭貼）']],
   ['2.38.4', '2026-12-09 00:30', ['修正：iPhone App 點搜尋框跳出鍵盤時，彈出的清單會跟搜尋框黏在一起、疊到框上']],
   ['2.38.3', '2026-12-09 00:10', ['修正：報酬日曆等頁面的搜尋清單，在跳出鍵盤或畫面捲動時會跟搜尋框脫節或直接收掉；現在清單會黏著搜尋框一起移動']],
@@ -2423,6 +2423,7 @@ const noHit = (q, what) => '<div class="empty">找不到符合「' + esc(q) + '�
 
 // ---------- 持股與績效 ----------
 let hoTab = 'open';
+let hoList = [];   // 已實現／投資總績效目前列出的那些（點一筆＝曬單卡）
 const hoRange = rangeBox($('#ho-rangebox'), ['本月', '近3月', '今年', '全部'], '本月', () => loadHoldings());
 $$('#ho-seg button').forEach(b => b.onclick = () => {
   $$('#ho-seg button').forEach(x => x.classList.toggle('on', x === b)); hoTab = b.dataset.k;
@@ -2470,15 +2471,17 @@ async function loadHoldings() {
       body.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { try { localStorage.setItem('zqDivMode', b.dataset.dv); } catch (e) {} loadHoldings(); });
     } else if (hoTab === 'closed') {
       const r = (await call('appRealized', hoRange.from, hoRange.to)).filter(x => qMatch(x.name, qs.ho));
+      hoList = r;
       const s = r.reduce((a, x) => a + (x.pl || 0), 0), w = r.filter(x => x.pl > 0).length;
       body.innerHTML = '<div class="card grid2"><div class="col"><span class="lbl">區間已實現</span><span style="font-size:22px;font-weight:700" class="' + cls(s) + '">' + sgn(s) +
         '</span></div><div class="col"><span class="lbl">賣出筆數</span><span style="font-size:22px;font-weight:700">' + r.length + ' 筆</span><span class="lbl">賺 ' + w + ' ・ 賠 ' + r.filter(x => x.pl < 0).length + '</span></div>' + dtSum(r) + '</div>' + winCard(r) +
-        (r.length ? r.map(x => '<div class="item row" data-sk="' + esc((String(x.name).match(/（(.+)）$/) || [])[1] || '') + '" data-nm="' + esc(shortName(x.name)) + '"><div class="col" style="gap:2px;min-width:0"><span style="font-size:15px;font-weight:600">' + esc(shortName(x.name)) +
+        (r.length ? r.map((x, i) => '<div class="item row" data-bi="' + i + '" role="button" aria-label="曬這一筆 ' + esc(shortName(x.name)) + '"><div class="col" style="gap:2px;min-width:0"><span style="font-size:15px;font-weight:600">' + esc(shortName(x.name)) +
           '</span><span class="lbl">' + md(x.d) + ' · 批號 ' + esc(x.batch) + ' · ' + esc(x.item) + ' ' + fmt(x.units) + ' 股 @' + x.price + (x.dt ? ' · <b class="dttag">當沖</b>' : '') + '</span></div><div class="col" style="align-items:flex-end;gap:2px"><span style="font-size:16px;font-weight:700" class="' + cls(x.pl) + '">' + sgn(x.pl) +
           '</span><span style="font-size:12px" class="' + cls(x.pl) + '">' + pct(x.r, 1) + '</span></div></div>').join('') : (qs.ho ? noHit(qs.ho, '已實現紀錄') : '<div class="empty">這個區間沒有已實現損益</div>'));
     } else {
       let [b, recs] = await Promise.all([call('appPerformance', hoRange.from, hoRange.to), call('appRecords', hoRange.from, hoRange.to)]);
       b = b.filter(x => qMatch(x.name, qs.ho)); recs = recs.filter(x => qMatch(x.name, qs.ho));
+      hoList = b;
       const sum = k => b.reduce((a, x) => a + (x[k] || 0), 0);
       const tp = sum('pl');
       const BUYS = ['買進', '融資買進', '融券買進'], SELLS = ['賣出', '融資賣出', '融券賣出'];
@@ -2493,7 +2496,7 @@ async function loadHoldings() {
         '<div class="grid3" style="border-top:1px solid var(--line);padding-top:10px">' +
         [['已實現', sum('real')], ['未實現', sum('unreal')], ['現金股利', sum('div')]].map(([l, v]) => '<div class="col" style="gap:2px"><span class="lbl">' + l + '</span><span style="font-weight:700" class="' + cls(v) + '">' + sgn(v) + '</span></div>').join('') +
         '</div></div>' + volCard + '<span class="lbl" style="padding-left:4px">區間內持有過的批次（依損益排序）</span>' +
-        (b.length ? b.map(x => '<div class="item row"><div class="col" style="gap:3px;min-width:0"><span style="font-size:15px;font-weight:600">' + esc(shortName(x.name)) + ' <span class="lbl" style="font-weight:400">批號 ' + esc(x.batch) + '</span></span><span class="lbl">' +
+        (b.length ? b.map((x, i) => '<div class="item row" data-bi="' + i + '" role="button" aria-label="曬這一批 ' + esc(shortName(x.name)) + '"><div class="col" style="gap:3px;min-width:0"><span style="font-size:15px;font-weight:600">' + esc(shortName(x.name)) + ' <span class="lbl" style="font-weight:400">批號 ' + esc(x.batch) + '</span></span><span class="lbl">' +
           md(x.start) + ' – ' + (x.hold ? '持有中' : md(x.end)) + ' · 投入 ' + fmt(x.inv) + '</span></div><div class="col" style="align-items:flex-end;gap:2px"><span style="font-size:16px;font-weight:700" class="' + cls(x.pl) + '">' + sgn(x.pl) +
           '</span><span style="font-size:12px" class="' + cls(x.pl) + '">' + pct(x.r, 1) + '</span></div></div>').join('') : (qs.ho ? noHit(qs.ho, '持有紀錄') : '<div class="empty">這個區間沒有持有紀錄</div>'));
     }
@@ -2598,6 +2601,8 @@ $('#yr-pdf').onclick = () => {
 
 // ---------- 個股走勢＋買賣點 ----------
 $('#ho-body').addEventListener('click', e => {
+  const bi = e.target.closest('[data-bi]');
+  if (bi && window.zqCard) { const x = hoList[+bi.dataset.bi]; if (x) { if (hoTab === 'closed') zqCard.sell(x); else zqCard.batch(x); } return; }
   const c = e.target.closest('[data-sk]'); if (!c || !c.dataset.sk) return;
   if (window.openQuote) openQuote(c.dataset.sk); else openStock(c.dataset.sk, c.dataset.nm, +c.dataset.avg || 0);
 });
@@ -3462,8 +3467,8 @@ function closeDrawer() {
     zqFX.now({anims: [{g: 'v', c0: [w, 0, W - w, H], c1: [0, 0, W, H], d: .42}]}); zqBar(); }
 }
 $('#dr-x').onclick = closeDrawer;
-$('#ov-avatar').onclick = () => openDrawer();
-$('#btn-brag').onclick = () => { if (window.zqCard) zqCard.range(); };   // 不要把點擊事件當成參數傳進去
+$('#ov-avatar').onclick = () => openDrawer();   // 不要把點擊事件當成參數傳進去
+$('#btn-brag').onclick = () => { if (window.zqCard) zqCard.holdings(); };
 $('#dr-bg').onclick = closeDrawer;
 $$('#drawer .di[data-pg]').forEach(b => b.onclick = () => { closeDrawer(); openPage(b.dataset.pg); });
 $('#dr-foot').textContent = '版本 ' + APP_VERSION; $('#st-ver').textContent = '版本 ' + APP_VERSION;
@@ -5123,8 +5128,8 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.39.0"></script>
-<script src="record.js?v=2.39.0"></script>
-<script src="card.js?v=2.39.0"></script>
+<script src="market.js?v=2.39.1"></script>
+<script src="record.js?v=2.39.1"></script>
+<script src="card.js?v=2.39.1"></script>
 </body>
 </html>

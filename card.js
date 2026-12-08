@@ -46,7 +46,7 @@
 #zc .bkl span{font:500 9.5px/1.3 ui-monospace,Menlo,monospace;color:#2f3238}
 #zc .shd{position:absolute;left:8%;right:8%;bottom:-38px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);transform:translateZ(-60px) rotateX(80deg);filter:blur(6px)}
 #zc .bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);display:flex;justify-content:center;gap:12px}
-#zc .bar button{height:48px;padding:0 24px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#f2f2f5;font-size:15px;font-weight:700;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#zc .bar button{height:48px;padding:0 18px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#f2f2f5;font-size:15px;font-weight:700;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #zc .bar button:active{transform:scale(.96)}
 #zc .bar .pri{background:#f2f2f5;color:#111;border-color:transparent}`;
   document.head.appendChild(st);
@@ -57,7 +57,7 @@
     '<div class="zc-st"><div class="cc" id="zc-c"><div class="shd"></div>' +
     '<div class="fc"><div class="fi">' + layers + '<div class="wm" id="zc-wf"></div><div class="ct" id="zc-f"></div><div class="gl"></div><div class="ed"></div></div></div>' +
     '<div class="fc bk"><div class="fi">' + layers + '<div class="wm u" id="zc-wb"></div><div class="bkl">' + LOGO(26, 3) + '<div><b style="font-size:14px;letter-spacing:.12em;display:block">韭菜紀錄</b><span>' + URL_TXT + '</span></div></div><div class="gl"></div><div class="ed"></div></div></div>' +
-    '</div></div><div class="bar"><button id="zc-x">關閉</button><button class="pri" id="zc-s">存成圖片分享</button></div>';
+    '</div></div><div class="bar"><button id="zc-x">關閉</button><button id="zc-s">存圖片</button><button class="pri" id="zc-v">存成影片</button></div>';
   document.body.appendChild(root);
   const card = root.querySelector('#zc-c');
 
@@ -82,17 +82,14 @@
     const av = '<span class="av">' + (w.pic ? '<img src="' + e(w.pic) + '" alt="" referrerpolicy="no-referrer">' : e(w.name.slice(0, 1))) + '</span>';
     const head = (k, v) => '<div class="br"><div><div class="k">' + k + '</div><div class="v">' + e(v) + '</div></div><div class="who">' + av + '<div><b>' + e(w.name) + '</b></div></div></div>';
     const foot = '<div class="ft"><b style="font-size:13px">韭菜紀錄</b><div class="k" style="font-weight:400">' + today() + ' 產生</div></div>';
-    let h;
-    if (D.type === 'range') {
-      h = head('期間', D.period) + '<div style="margin-top:26px" class="k">區間報酬率</div><div class="big ' + cl(D.r) + '">' + sg(D.r) + '</div>' +
-        '<div class="v ' + cl(D.pl) + '" style="font-size:17px">' + sn(D.pl) + ' 元</div>' +
-        (D.today != null ? '<div class="row" style="margin-top:16px"><div><div class="k">今日</div><div class="v ' + cl(D.today) + '">' + sg(D.today) + '</div></div></div>' : '') +
-        (D.best ? '<div class="cut"></div><div class="k">表現最好</div><div class="row" style="align-items:baseline"><div style="font-size:17px;font-weight:700">' + e(D.best[0]) + '</div><div class="v ' + cl(D.best[1]) + '" style="flex:none">' + sg(D.best[1]) + '</div></div>' : '') + foot;
-    } else {
-      h = head('成交日', D.date) + '<div style="margin-top:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:19px;font-weight:900">' + e(D.name) + '</span>' + (D.tag ? '<span class="tg">' + e(D.tag) + '</span>' : '') + '</div>' +
-        '<div class="big ' + cl(D.r) + '" style="margin-top:6px">' + sg(D.r) + '</div><div class="v ' + cl(D.pl) + '" style="font-size:17px">' + sn(D.pl) + ' 元</div>' +
-        '<div class="cut"></div><div class="row"><div><div class="k">成本均價</div><div class="v">' + num(D.buy) + '</div></div><div><div class="k">賣出</div><div class="v">' + num(D.sell) + '</div></div><div><div class="k">股數</div><div class="v">' + num(D.qty) + '</div></div></div>' + foot;
-    }
+    const cut = '<div class="cut"></div>';
+    let h = head(D.k0, D.v0);
+    h += D.name ? '<div style="margin-top:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:19px;font-weight:900">' + e(D.name) + '</span>' + (D.tag ? '<span class="tg">' + e(D.tag) + '</span>' : '') + '</div><div style="height:6px"></div>'
+      : '<div style="margin-top:26px" class="k">' + e(D.rl) + '</div>';
+    h += '<div class="big ' + cl(D.r) + '">' + sg(D.r) + '</div><div class="v ' + cl(D.pl) + '" style="font-size:17px">' + sn(D.pl) + ' 元</div>';
+    if (D.cells) h += cut + '<div class="row">' + D.cells.map(([a, b, c2]) => '<div><div class="k">' + e(a) + '</div><div class="v" style="' + (c2 ? 'color:' + c2 : '') + '">' + e(b) + '</div></div>').join('') + '</div>';
+    if (D.best) h += cut + '<div class="k">' + e(D.bestL || '表現最好') + '</div><div class="row" style="align-items:baseline"><div style="font-size:17px;font-weight:700">' + e(D.best[0]) + '</div><div class="v ' + cl(D.best[1]) + '" style="flex:none">' + sg(D.best[1]) + '</div></div>';
+    h += foot;
     root.querySelector('#zc-f').innerHTML = h;
     root.querySelector('#zc-wf').innerHTML = Array(60).fill('<span>' + e(w.name) + '</span>').join('');
     root.querySelector('#zc-wb').innerHTML = Array(40).fill('<span>韭菜紀錄 ' + URL_TXT + '</span>').join('');
@@ -159,100 +156,218 @@
   function close() { root.classList.remove('on'); document.body.classList.remove('zq-card-open'); if (window.zqBar) zqBar(); }
   root.querySelector('#zc-x').onclick = close;
 
-  // ---- 存成圖片：照卡片正面畫一張 1080×1440 的圖 ----
+  // ---- 卡面：把正面／背面畫成一張透明底的圖（存圖、錄影片都用這個）----
   function loadImg(src) {
     return new Promise(res => { if (!src) return res(null); const im = new Image(); if (!/^data:/.test(src)) im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 4000); });
   }
-  async function image() {
-    const W = 1080, H = 1440, cw = 780, ch = cw * 440 / 300, x0 = (W - cw) / 2, y0 = (H - ch) / 2 - 20, k = cw / 300;
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    const bg = g.createRadialGradient(W / 2, H * .38, 0, W / 2, H * .38, H * .8); bg.addColorStop(0, '#202128'); bg.addColorStop(.62, '#050508'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    const F = '-apple-system,"PingFang TC","Noto Sans TC",sans-serif', M = 'ui-monospace,"SF Mono",Menlo,monospace';
-    const shape = () => { g.beginPath(); g.roundRect(x0, y0, cw, ch, 18 * k); g.closePath(); };
-    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 60; g.shadowOffsetY = 30; shape(); g.fillStyle = '#888'; g.fill(); g.restore();
-    g.save(); shape(); g.clip();
-    g.globalCompositeOperation = 'source-over';
-    const mg = g.createLinearGradient(x0, y0, x0 + cw, y0 + ch); [['#74777c', 0], ['#9b9ea2', .2], ['#7d8085', .38], ['#a6a9ad', .55], ['#72757a', .74], ['#909398', 1]].forEach(([col, o]) => mg.addColorStop(o, col));
-    g.fillStyle = mg; g.fillRect(x0, y0, cw, ch);
-    g.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < ch; y += 3 * k / 1.5) g.fillRect(x0, y0 + y, cw, 1);
-    const hl = g.createLinearGradient(x0, y0, x0 + cw, y0 + ch); hl.addColorStop(.3, 'rgba(255,255,255,0)'); hl.addColorStop(.48, 'rgba(255,255,255,.22)'); hl.addColorStop(.68, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(x0, y0, cw, ch);
-    // 浮水印
-    const w = who();
-    g.save(); g.translate(x0 + cw / 2, y0 + ch / 2); g.rotate(-28 * Math.PI / 180); g.fillStyle = 'rgba(20,22,26,.055)'; g.font = '900 ' + (18 * k) + 'px ' + F;
-    const tw = g.measureText(w.name).width + 26 * k; for (let yy = -ch; yy < ch; yy += 34 * k) for (let xx = -cw * 1.2 + ((yy / (34 * k)) % 2) * tw / 2; xx < cw * 1.2; xx += tw) g.fillText(w.name, xx, yy);
+  const F = '-apple-system,"PingFang TC","Noto Sans TC",sans-serif', MO = 'ui-monospace,"SF Mono",Menlo,monospace';
+  async function face(side) {
+    const k = 3, cw = 300 * k, ch = 440 * k, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), w = who();
+    g.save(); g.beginPath(); g.roundRect(0, 0, cw, ch, 18 * k); g.clip();
+    const mg = g.createLinearGradient(0, 0, cw, ch); [['#74777c', 0], ['#9b9ea2', .2], ['#7d8085', .38], ['#a6a9ad', .55], ['#72757a', .74], ['#909398', 1]].forEach(([col, o]) => mg.addColorStop(o, col));
+    g.fillStyle = mg; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < ch; y += 2 * k) g.fillRect(0, y, cw, 1);
+    // 浮水印：正面＝名字，背面＝韭菜紀錄＋網址
+    const wm = side === 'front' ? w.name : '韭菜紀錄 ' + URL_TXT, fs = side === 'front' ? 18 : 13;
+    g.save(); g.translate(cw / 2, ch / 2); g.rotate(-28 * Math.PI / 180); g.fillStyle = side === 'front' ? 'rgba(20,22,26,.07)' : 'rgba(20,22,26,.09)'; g.font = '900 ' + fs * k + 'px ' + F;
+    const tw = g.measureText(wm).width + 24 * k; let n = 0;
+    for (let yy = -ch; yy < ch; yy += (fs + 16) * k, n++) for (let xx = -cw * 1.3 + (n % 2) * tw / 2; xx < cw * 1.3; xx += tw) g.fillText(wm, xx, yy);
     g.restore();
-    // 外框
-    g.strokeStyle = 'rgba(40,42,46,.55)'; g.lineWidth = 1.2 * k; g.beginPath(); g.roundRect(x0 + 9 * k, y0 + 9 * k, cw - 18 * k, ch - 18 * k, 12 * k); g.stroke();
+    g.strokeStyle = 'rgba(40,42,46,.55)'; g.lineWidth = 1.2 * k; g.beginPath(); g.roundRect(9 * k, 9 * k, cw - 18 * k, ch - 18 * k, 12 * k); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5 * k; g.beginPath(); g.roundRect(.75 * k, .75 * k, cw - 1.5 * k, ch - 1.5 * k, 18 * k); g.stroke();
     g.restore();
-    // 票券缺口
-    g.save(); g.globalCompositeOperation = 'destination-out'; [y0, y0 + ch].forEach(yy => { g.beginPath(); g.arc(x0 + cw / 2, yy, 13 * k, 0, Math.PI * 2); g.fill(); }); g.restore();
-    g.save(); g.globalCompositeOperation = 'destination-over'; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.restore();
-    // 文字
-    const L = x0 + 22 * k, R = x0 + cw - 22 * k, T = y0 + 30 * k, up = '#d9505e', dn = '#2f9a72', ink = '#14161a', mute = '#2c2f34';
-    const col = v => v > 0 ? up : v < 0 ? dn : ink;
     const txt = (s, x, y, font, color, align) => { g.font = font; g.fillStyle = color; g.textAlign = align || 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); };
-    const lbl = (s, x, y, align) => txt(s, x, y, '700 ' + 11 * k + 'px ' + F, mute, align);
-    // 右上：大頭貼＋名字
-    const r = 17 * k, cx = R - r, cy = T + r - 2 * k, im = await loadImg(w.pic);
-    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.closePath(); g.fillStyle = '#2b3038'; g.fill(); g.clip();
-    if (im) { try { g.drawImage(im, cx - r, cy - r, r * 2, r * 2); } catch (er) {} } else { txt(w.name.slice(0, 1), cx, cy + 5.5 * k, '700 ' + 15 * k + 'px ' + F, '#fff', 'center'); }
-    g.restore(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * k; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
-    txt(w.name.length > 8 ? w.name.slice(0, 8) + '…' : w.name, cx - r - 8 * k, cy + 5 * k, '700 ' + 14 * k + 'px ' + F, ink, 'right');
-    let y = T + 10 * k;
-    if (D.type === 'range') {
-      lbl('期間', L, y); txt(D.period, L, y + 17 * k, '500 ' + 13 * k + 'px ' + M, ink);
-      y = T + 70 * k; lbl('區間報酬率', L, y); txt(sg(D.r), L, y + 52 * k, '900 ' + 52 * k + 'px ' + F, col(D.r));
-      txt(sn(D.pl) + ' 元', L, y + 78 * k, '500 ' + 17 * k + 'px ' + M, col(D.pl));
-      if (D.today != null) { lbl('今日', L, y + 112 * k); txt(sg(D.today), L, y + 130 * k, '500 ' + 15 * k + 'px ' + M, col(D.today)); }
-      if (D.best) { const yb = y + 160 * k; g.strokeStyle = 'rgba(20,22,26,.25)'; g.setLineDash([5 * k, 4 * k]); g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + cw, yb); g.stroke(); g.setLineDash([]);
-        lbl('表現最好', L, yb + 26 * k); txt(D.best[0], L, yb + 48 * k, '700 ' + 17 * k + 'px ' + F, ink); txt(sg(D.best[1]), R, yb + 48 * k, '500 ' + 15 * k + 'px ' + M, col(D.best[1]), 'right'); }
+    const ink = '#14161a', mute = '#2c2f34', up = '#d9505e', dn = '#2f9a72', col = v => v > 0 ? up : v < 0 ? dn : ink;
+    if (side === 'back') {
+      const bx = cw - 24 * k, by = ch - 28 * k;
+      txt('韭菜紀錄', bx, by - 14 * k, '700 ' + 14 * k + 'px ' + F, ink, 'right');
+      txt(URL_TXT, bx, by, '500 ' + 9.5 * k + 'px ' + MO, '#2f3238', 'right');
+      g.font = '700 ' + 14 * k + 'px ' + F; const lw = Math.max(g.measureText('韭菜紀錄').width, (g.font = '500 ' + 9.5 * k + 'px ' + MO, g.measureText(URL_TXT).width));
+      g.save(); g.translate(bx - lw - 34 * k, by - 22 * k); g.scale(26 * k / 40, 26 * k / 40); g.strokeStyle = ink; g.lineWidth = 3; g.lineCap = 'round';
+      g.stroke(new Path2D('M20 35c0-11 1-20 9-28M20 35c0-9-2-16-10-22M20 35V9')); g.restore();
     } else {
-      lbl('成交日', L, y); txt(D.date, L, y + 17 * k, '500 ' + 13 * k + 'px ' + M, ink);
-      y = T + 80 * k; txt(D.name, L, y, '900 ' + 19 * k + 'px ' + F, ink);
-      if (D.tag) { g.font = '900 ' + 19 * k + 'px ' + F; const nw = g.measureText(D.name).width; g.font = '700 ' + 11 * k + 'px ' + F; const tw2 = g.measureText(D.tag).width + 18 * k;
-        g.fillStyle = 'rgba(20,22,26,.1)'; g.beginPath(); g.roundRect(L + nw + 8 * k, y - 15 * k, tw2, 20 * k, 10 * k); g.fill(); txt(D.tag, L + nw + 8 * k + tw2 / 2, y - 1 * k, '700 ' + 11 * k + 'px ' + F, mute, 'center'); }
-      txt(sg(D.r), L, y + 58 * k, '900 ' + 52 * k + 'px ' + F, col(D.r)); txt(sn(D.pl) + ' 元', L, y + 84 * k, '500 ' + 17 * k + 'px ' + M, col(D.pl));
-      const yb = y + 104 * k; g.strokeStyle = 'rgba(20,22,26,.25)'; g.setLineDash([5 * k, 4 * k]); g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0 + cw, yb); g.stroke(); g.setLineDash([]);
-      [['成本均價', num(D.buy)], ['賣出', num(D.sell)], ['股數', num(D.qty)]].forEach(([a, b], i) => { const xx = L + i * (cw - 44 * k) / 3; lbl(a, xx, yb + 26 * k); txt(b, xx, yb + 45 * k, '500 ' + 15 * k + 'px ' + M, ink); });
+      const L = 22 * k, R = cw - 22 * k, T = 30 * k, lbl = (s, x, y, a) => txt(s, x, y, '700 ' + 11 * k + 'px ' + F, mute, a);
+      const r = 17 * k, cx = R - r, cy = T + r - 2 * k, im = await loadImg(w.pic);
+      g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = '#2b3038'; g.fill(); g.clip();
+      if (im) { try { g.drawImage(im, cx - r, cy - r, r * 2, r * 2); } catch (er) {} } else txt(w.name.slice(0, 1), cx, cy + 5.5 * k, '700 ' + 15 * k + 'px ' + F, '#fff', 'center');
+      g.restore(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * k; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+      txt(w.name.length > 8 ? w.name.slice(0, 8) + '…' : w.name, cx - r - 8 * k, cy + 5 * k, '700 ' + 14 * k + 'px ' + F, ink, 'right');
+      const dash = yb => { g.strokeStyle = 'rgba(20,22,26,.25)'; g.setLineDash([5 * k, 4 * k]); g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(0, yb); g.lineTo(cw, yb); g.stroke(); g.setLineDash([]); };
+      const cells = (yb, list) => list.forEach(([a, b, c2], i) => { const xx = L + i * (cw - 44 * k) / 3; lbl(a, xx, yb + 26 * k); txt(b, xx, yb + 45 * k, '500 ' + 15 * k + 'px ' + MO, c2 || ink); });
+      lbl(D.k0, L, T + 10 * k); txt(D.v0, L, T + 27 * k, '500 ' + 13 * k + 'px ' + MO, ink);
+      let y = T + 70 * k;
+      if (D.name) { txt(D.name, L, y + 10 * k, '900 ' + 19 * k + 'px ' + F, ink);
+        if (D.tag) { g.font = '900 ' + 19 * k + 'px ' + F; const nw = g.measureText(D.name).width; g.font = '700 ' + 11 * k + 'px ' + F; const t2 = g.measureText(D.tag).width + 18 * k;
+          g.fillStyle = 'rgba(20,22,26,.1)'; g.beginPath(); g.roundRect(L + nw + 8 * k, y - 5 * k, t2, 20 * k, 10 * k); g.fill(); txt(D.tag, L + nw + 8 * k + t2 / 2, y + 9 * k, '700 ' + 11 * k + 'px ' + F, mute, 'center'); }
+        y += 22 * k; }
+      else lbl(D.rl, L, y);
+      txt(sg(D.r), L, y + 52 * k, '900 ' + 52 * k + 'px ' + F, col(D.r)); txt(sn(D.pl) + ' 元', L, y + 78 * k, '500 ' + 17 * k + 'px ' + MO, col(D.pl));
+      if (D.cells) { dash(y + 98 * k); cells(y + 98 * k, D.cells); }
+      if (D.best) { const yb = y + (D.cells ? 160 : 100) * k; dash(yb); lbl(D.bestL || '表現最好', L, yb + 26 * k); txt(D.best[0], L, yb + 48 * k, '700 ' + 17 * k + 'px ' + F, ink); txt(sg(D.best[1]), R, yb + 48 * k, '500 ' + 15 * k + 'px ' + MO, col(D.best[1]), 'right'); }
+      txt('韭菜紀錄', L, ch - 44 * k, '700 ' + 13 * k + 'px ' + F, ink); txt(today() + ' 產生', L, ch - 28 * k, '400 ' + 11 * k + 'px ' + F, mute);
     }
-    txt('韭菜紀錄', L, y0 + ch - 44 * k, '700 ' + 13 * k + 'px ' + F, ink); txt(today() + ' 產生', L, y0 + ch - 28 * k, '400 ' + 11 * k + 'px ' + F, mute);
-    txt(URL_TXT, W / 2, H - 70, '500 26px ' + M, 'rgba(255,255,255,.45)', 'center');
+    // 票券缺口
+    g.globalCompositeOperation = 'destination-out'; [0, ch].forEach(yy => { g.beginPath(); g.arc(cw / 2, yy, 13 * k, 0, Math.PI * 2); g.fill(); });
+    return c;
+  }
+  const bgFill = (g, W, H) => { const bg = g.createRadialGradient(W / 2, H * .38, 0, W / 2, H * .38, H * .8); bg.addColorStop(0, '#202128'); bg.addColorStop(.62, '#050508'); g.fillStyle = bg; g.fillRect(0, 0, W, H); };
+  async function image() {
+    const W = 1080, H = 1440, f = await face('front'), cw = 780, ch = cw * 440 / 300, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); bgFill(g, W, H);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 60; g.shadowOffsetY = 30; g.drawImage(f, (W - cw) / 2, (H - ch) / 2 - 20, cw, ch); g.restore();
+    g.font = '500 26px ' + MO; g.fillStyle = 'rgba(255,255,255,.45)'; g.textAlign = 'center'; g.fillText(URL_TXT, W / 2, H - 70);
     return new Promise(res => c.toBlob(b => res(b), 'image/png'));
   }
+
+  // ---- 錄影片：用 WebGL 把卡片畫成 3D（翻滾出場＋左右擺動、跟著角度的反光），邊畫邊錄 ----
+  const VS = 'attribute vec2 p;uniform mat4 M;uniform vec2 sz;varying vec2 uv;void main(){uv=vec2(p.x+.5,.5-p.y);gl_Position=M*vec4(p*sz,0.,1.);}';
+  const FS = 'precision mediump float;varying vec2 uv;uniform sampler2D tf,tb;uniform float hp,tilt,gx,gy;' +
+    'vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}' +
+    'void main(){vec2 q=gl_FrontFacing?uv:vec2(1.-uv.x,uv.y);vec4 c=gl_FrontFacing?texture2D(tf,q):texture2D(tb,q);if(c.a<.02)discard;' +
+    'float s=q.x*.5+q.y*.87;float band=exp(-pow((s-hp)*5.,2.));vec2 g=fract(q*vec2(300.,440.)/7.)-.5;float dots=smoothstep(.24,.16,length(g));' +
+    'vec3 col=c.rgb+hue(s*2.5+hp)*dots*(.04+.18*tilt)+vec3(band*(.05+.22*tilt));float d=distance(q,vec2(gx,gy));col*=.8+.24*exp(-d*d*3.);' +
+    'gl_FragColor=vec4(col,c.a);}';
+  function mat(ry, rx, ty, s, asp) {
+    const f = 1 / Math.tan(22 * Math.PI / 180), n = .1, fr = 20, dz = -3.2;
+    const P = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + n) / (n - fr), -1, 0, 0, 2 * fr * n / (n - fr), 0];
+    const a = ry * Math.PI / 180, b = rx * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    // 先繞 Y 再繞 X，縮放、往下移
+    const R = [ca * s, sb * sa * s, -cb * sa * s, 0, 0, cb * s, sb * s, 0, sa * s, -sb * ca * s, cb * ca * s, 0, 0, ty, dz, 1];
+    const o = new Array(16).fill(0);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += P[k * 4 + i] * R[j * 4 + k];
+    return o;
+  }
+  async function video(onProg) {
+    const W = 720, H = 960;
+    const [ft, bt] = await Promise.all([face('front'), face('back')]);
+    const gc = document.createElement('canvas'); gc.width = W; gc.height = H;
+    const gl = gc.getContext('webgl', {premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: true, alpha: true});
+    if (!gl) throw new Error('這台裝置不能錄影片');
+    const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, -.5, .5, -.5, -.5, .5, .5, .5]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const tex = (cv, u) => { gl.activeTexture(gl.TEXTURE0 + u); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
+    tex(ft, 0); tex(bt, 1);
+    const U = n => gl.getUniformLocation(pr, n);
+    gl.uniform1i(U('tf'), 0); gl.uniform1i(U('tb'), 1); gl.uniform2f(U('sz'), 1.2, 1.2 * 440 / 300);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.viewport(0, 0, W, H);
+    const out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d');
+    const stream = out.captureStream ? out.captureStream(30) : null;
+    if (!stream || !window.MediaRecorder) throw new Error('這台裝置不能錄影片');
+    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    const type = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(stream, type ? {mimeType: type, videoBitsPerSecond: 8e6} : {videoBitsPerSecond: 8e6});
+    const chunks = []; rec.ondataavailable = e2 => { if (e2.data && e2.data.size) chunks.push(e2.data); };
+    const done = new Promise(res => { rec.onstop = res; });
+    // 動作：彈簧翻滾出場，停穩後左右、上下輕輕擺
+    const Q = {ry: {x: -470, v: 0, t: 0}, rx: {x: 18, v: 0, t: 0}, ty: {x: -.22, v: 0, t: 0}, s: {x: .72, v: 0, t: 1}};
+    const TOTAL = 6.8, SWAY = 2.3;
+    let t = 0, lastT = 0;
+    const frame = () => {
+      let ry = Q.ry.x, rx = Q.rx.x;
+      if (t > SWAY) { const u = Math.min(1, (t - SWAY) / .8), e3 = u * u * (3 - 2 * u), tt = t - SWAY; ry += e3 * 24 * Math.sin(tt * 2 * Math.PI / 3.4); rx += e3 * 8 * Math.sin(tt * 2 * Math.PI / 2.7 + .6); }
+      let rr = ((ry % 360) + 540) % 360 - 180; if (Math.abs(rr) > 90) rr = rr > 0 ? rr - 180 : rr + 180;
+      const tilt = Math.min(1, Math.hypot(rr, rx) / 40);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniformMatrix4fv(U('M'), false, new Float32Array(mat(ry, rx, Q.ty.x, Q.s.x, W / H)));
+      gl.uniform1f(U('hp'), .5 + rr / 120 - rx / 200); gl.uniform1f(U('tilt'), tilt); gl.uniform1f(U('gx'), .5 - rr / 70); gl.uniform1f(U('gy'), .4 + rx / 70);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      bgFill(og, W, H);
+      og.save(); og.globalAlpha = .55; og.filter = 'blur(14px)'; og.fillStyle = '#000'; og.beginPath(); og.ellipse(W / 2, H * .9, W * .36 * Math.abs(Math.cos(ry * Math.PI / 180)) + 20, 14, 0, 0, Math.PI * 2); og.fill(); og.restore();
+      og.drawImage(gc, 0, 0);
+      og.font = '500 20px ' + MO; og.fillStyle = 'rgba(255,255,255,.45)'; og.textAlign = 'center'; og.fillText(URL_TXT, W / 2, H - 34);
+    };
+    const step = dt => { for (let i = 0; i < 4; i++) { const h = dt / 4; spring(Q.ry, 38, 7.5, h); spring(Q.rx, 140, 15, h); spring(Q.ty, 90, 13, h); spring(Q.s, 110, 13, h); } };
+    frame(); rec.start(250);
+    await new Promise(res => {
+      const loop = now => {
+        if (!lastT) lastT = now; const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; t += dt;
+        step(dt); frame(); if (onProg) onProg(t / TOTAL);
+        if (t < TOTAL) requestAnimationFrame(loop); else res();
+      };
+      requestAnimationFrame(loop);
+    });
+    rec.stop(); await done;
+    const mime = (chunks[0] && chunks[0].type) || type || 'video/mp4';
+    return new Blob(chunks, {type: mime.split(';')[0]});
+  }
+  async function shareFile(file) {
+    if (typeof NATIVE !== 'undefined' && NATIVE && typeof nativeShare === 'function') return nativeShare(file);
+    if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: '韭菜紀錄'}); } catch (er) { if (er.name !== 'AbortError') throw er; } return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  }
+  const busy = (btn, on, label) => { btn.disabled = on; root.querySelectorAll('.bar button').forEach(b => { if (b !== btn) b.disabled = on; }); if (label) btn.textContent = label; };
   root.querySelector('#zc-s').onclick = async () => {
-    const btn = root.querySelector('#zc-s'); btn.disabled = true; btn.textContent = '產生中…';
+    const btn = root.querySelector('#zc-s'); busy(btn, true, '產生中…');
+    try { const b = await image(); if (!b) throw new Error('畫不出來'); await shareFile(new File([b], '韭菜紀錄曬單.png', {type: 'image/png'})); }
+    catch (er) { if (typeof toast === 'function') toast('存圖失敗：' + (er.message || er)); }
+    finally { busy(btn, false, '存圖片'); }
+  };
+  root.querySelector('#zc-v').onclick = async () => {
+    const btn = root.querySelector('#zc-v'); busy(btn, true, '錄製中 0%');
     try {
-      const b = await image(); if (!b) throw new Error('畫不出來');
-      const file = new File([b], '韭菜紀錄曬單.png', {type: 'image/png'});
-      if (typeof NATIVE !== 'undefined' && NATIVE && typeof nativeShare === 'function') await nativeShare(file);
-      else if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: '韭菜紀錄'}); } catch (er) { if (er.name !== 'AbortError') throw er; } }
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-    } catch (er) { if (typeof toast === 'function') toast('存圖失敗：' + (er.message || er)); }
-    finally { btn.disabled = false; btn.textContent = '存成圖片分享'; }
+      const b = await video(p => { btn.textContent = '錄製中 ' + Math.min(99, Math.round(p * 100)) + '%'; });
+      const ext = /webm/.test(b.type) ? 'webm' : 'mp4';
+      btn.textContent = '準備分享…';
+      await shareFile(new File([b], '韭菜紀錄曬單.' + ext, {type: b.type || 'video/mp4'}));
+    } catch (er) { if (typeof toast === 'function') toast('錄影片失敗：' + (er.message || er)); }
+    finally { busy(btn, false, '存成影片'); }
   };
 
-  // ---- 入口 ----
+  // ---- 入口（持股與績效）----
+  const UPC = '#d9505e', DNC = '#2f9a72', colOf = v => v > 0 ? UPC : v < 0 ? DNC : '';
+  const codeOf2 = n => (String(n).match(/（(.+)）$/) || [])[1] || '';
+  const nm2 = n => shortName(n) + ' ' + codeOf2(n);
+  const md2 = s => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '';
+  const period = () => { const rr = (typeof hoRange !== 'undefined' && hoRange) || {}; const lb = (document.querySelector('#ho-rangebox button.on') || {}).textContent || ''; return md2(rr.from) + ' – ' + md2(rr.to) + (lb ? ' · ' + lb : ''); };
+  const fmtN = v => P() ? '••••' : Math.round(v || 0).toLocaleString('en-US');
+  const tagOf = x => x.dt ? '當沖' : /融資/.test(x.item || '') ? '融資' : /融券/.test(x.item || '') ? '融券' : '';
   window.zqCard = {
-    async range() {
-      const d = typeof ovData !== 'undefined' ? ovData : null; if (!d || d.empty) { if (typeof toast === 'function') toast('還沒有績效資料'); return; }
-      const rr = (typeof ovRange !== 'undefined' && ovRange) || {};
-      let best = null;
-      try { const h = await call('appHoldings'); h.forEach(x => { if (x.cost > 0) { const r = x.pl / x.cost; if (!best || r > best[1]) best = [shortName(x.name) + ' ' + ((x.name.match(/（(.+)）$/) || [])[1] || ''), r]; } }); } catch (er) {}
-      const label = (document.querySelector('#ov-rangebox button.on') || {}).textContent || '';
-      const fm = s => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '';
-      // 報酬率用「投入報酬」（區間損益 ÷ 期初市值＋淨投入），跟損益金額同一個方向
-      const base = (d.mv || 0) - (d.rangePl || 0), r = base > 0 && d.mv > 0 ? d.rangePl / base : d.rangeR;
-      open({type: 'range', period: fm(rr.from) + ' – ' + fm(rr.to) + (label ? ' · ' + label : ''), r, pl: d.rangePl, today: d.todayR, best});
+    // 目前分頁的總結：未實現＝庫存；已實現＝區間已實現；投資總績效＝區間總損益
+    async holdings() {
+      const tab = typeof hoTab !== 'undefined' ? hoTab : 'open';
+      try {
+        if (tab === 'open') {
+          const h = await call('appHoldings'); if (!h.length) throw new Error('目前沒有持股');
+          const pl = h.reduce((s, x) => s + (x.pl || 0), 0), cost = h.reduce((s, x) => s + (x.cost || 0), 0), mv = h.reduce((s, x) => s + (x.mv || 0), 0);
+          let best = null; h.forEach(x => { if (x.cost > 0) { const r = x.pl / x.cost; if (!best || r > best[1]) best = [nm2(x.name), r]; } });
+          open({k0: '日期', v0: today(), rl: '庫存報酬', r: cost > 0 ? pl / cost : null, pl, cells: [['持股市值', fmtN(mv)], ['檔數', h.length + ' 檔']], best});
+        } else if (tab === 'closed') {
+          const r = await call('appRealized', hoRange.from, hoRange.to); if (!r.length) throw new Error('這個區間沒有已實現損益');
+          const s = r.reduce((a, x) => a + (x.pl || 0), 0), cost = r.reduce((a, x) => a + (x.cost || 0), 0), w = r.filter(x => x.pl > 0).length;
+          let best = null; r.forEach(x => { if (x.r != null && (!best || x.r > best[1])) best = [nm2(x.name), x.r]; });
+          open({k0: '期間', v0: period(), rl: '已實現報酬', r: cost > 0 ? s / cost : null, pl: s, cells: [['賣出', r.length + ' 筆'], ['勝率', Math.round(w / r.length * 100) + '%']], best, bestL: '最賺的一筆'});
+        } else {
+          const b = await call('appPerformance', hoRange.from, hoRange.to); if (!b.length) throw new Error('這個區間沒有持有紀錄');
+          const sum = k => b.reduce((a, x) => a + (x[k] || 0), 0), tp = sum('pl'), inv = sum('inv');
+          let best = null; b.forEach(x => { if (x.r != null && (!best || x.r > best[1])) best = [nm2(x.name), x.r]; });
+          open({k0: '期間', v0: period(), rl: '區間總報酬', r: inv > 0 ? tp / inv : null, pl: tp, cells: [['已實現', sn(sum('real')), colOf(sum('real'))], ['未實現', sn(sum('unreal')), colOf(sum('unreal'))], ['股利', sn(sum('div')), colOf(sum('div'))]], best});
+        }
+      } catch (er) { if (typeof toast === 'function') toast(er.message || '還沒有資料'); }
     },
+    // 一筆賣出（appRealized 的一筆）
+    sell(x) {
+      open({k0: '成交日', v0: x.d.replace(/-/g, '/'), name: nm2(x.name), tag: tagOf(x), r: x.r, pl: x.pl,
+        cells: [['成本均價', x.units ? num(Math.round(x.cost / x.units * 100) / 100) : '—'], ['賣出', num(x.price)], ['股數', num(x.units)]]});
+    },
+    // 一個批次（投資總績效的一筆）
+    batch(x) {
+      open({k0: '持有期間', v0: md2(x.start) + ' – ' + (x.hold ? '持有中' : md2(x.end)), name: nm2(x.name), tag: x.hold ? '持有中' : '', r: x.r, pl: x.pl,
+        cells: [['投入', fmtN(x.inv)], ['已實現', sn(x.real), colOf(x.real)], ['股利', sn(x.div), colOf(x.div)]]});
+    },
+    // 交易紀錄裡的一筆賣出
     async trade(x) {
       let r = null;
       try { const list = await call('appRealized', x.d, x.d); r = list.find(y => y.row === x.row && y.name === x.name) || list.find(y => y.name === x.name && +y.units === +x.units) || null; } catch (er) {}
       if (!r) { if (typeof toast === 'function') toast('這筆還算不出損益'); return; }
-      const code = (r.name.match(/（(.+)）$/) || [])[1] || '';
-      open({type: 'trade', date: r.d.replace(/-/g, '/'), name: shortName(r.name) + ' ' + code, tag: r.dt ? '當沖' : /融資/.test(r.item) ? '融資' : /融券/.test(r.item) ? '融券' : '',
-        r: r.r, pl: r.pl, buy: r.units ? Math.round(r.cost / r.units * 100) / 100 : 0, sell: r.price, qty: r.units});
+      this.sell(r);
     },
     close,
     image: () => image(),
+    video: () => video(),
   };
 })();
