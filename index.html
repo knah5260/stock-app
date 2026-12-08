@@ -548,6 +548,9 @@ html.tour #demo-bar{display:none!important}html.tour body.demo .view{padding-top
 .pick-l{display:flex;flex-direction:column;max-height:min(360px,50vh);overflow-y:auto;border-radius:10px}
 .pick.lgpick{background:transparent;border-color:transparent;box-shadow:none;max-width:none;border-radius:22px;padding:6px}
 .pick.lgpick button{border-radius:16px}
+.pick-h{display:flex;align-items:center;justify-content:space-between;padding:4px 10px 2px;font-size:12px;color:var(--mut)}
+.pick .pick-h .pick-x{height:28px;padding:0 8px;font-size:12px;color:var(--acc);flex:none}
+.search{border-radius:999px!important;flex-shrink:0}
 .pick button{display:flex;align-items:center;gap:10px;height:44px;border:0;background:transparent;color:var(--tx);font-size:15px;padding:0 10px;border-radius:10px;text-align:left}
 .pick button:active{background:#262B34}
 .pick b{min-width:58px;font-variant-numeric:tabular-nums}
@@ -1054,15 +1057,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.38.0"></script>
-<script src="engine.js?v=2.38.0"></script>
-<script src="localapi.js?v=2.38.0"></script>
-<script src="importer.js?v=2.38.0"></script>
+<script src="lg.js?v=2.38.1"></script>
+<script src="engine.js?v=2.38.1"></script>
+<script src="localapi.js?v=2.38.1"></script>
+<script src="importer.js?v=2.38.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.38.0';
+const APP_VERSION = '2.38.1';
 const CHANGELOG = [
+  ['2.38.1', '2026-12-08 23:45', ['所有搜尋框改成膠囊形液態玻璃（持股、報酬日曆、交易紀錄、記一筆選股票、編輯看盤）', '點進搜尋框會從框裡長出「最近搜尋」清單，點一下直接帶入；可一鍵清除', '修正：持股頁的搜尋框有時會被擠扁']],
   ['2.38.0', '2026-12-08 23:20', ['加到主畫面的網頁版改成跟 iPhone App 同一套畫面：液態玻璃分頁列、記一筆新流程、從左邊緣滑動返回、總覽往右滑叫出側邊欄（看盤功能除外）', '看盤「編輯看盤」加股票的搜尋：輸入時清單像液體一樣從搜尋框長出來，關掉時收回去', '分頁列的選取改成液態玻璃鏡片，膠囊圓角']],
   ['2.37.1', '2026-12-08 22:50', ['報酬日曆、總覽、持股、交易紀錄的期間篩選（本週／本月／近30天…）和年度報表的年份也改成液態玻璃鏡片，拖曳切換更順', '玻璃按鈕改成膠囊形圓角（跟 iOS 一樣）', '修正：「下一步」按鈕下緣兩角、個股頁鈴鐺和星星按鈕中間出現的黑影']],
   ['2.37.0', '2026-12-08 22:10', ['按鈕改用液態玻璃（Liquid Glass UI，開源）：網頁版和 iPhone App 都一樣，分段按鈕選中的那格會變成一片滑過去的玻璃鏡片，按住可以直接拖著選；直角按鈕按下去會像玻璃一樣鼓起來', 'iPhone App：分段按鈕、直角按鈕改由網頁自己畫（跟著畫面一起動），快速滑動、快速切換時不再出現按鈕位移殘留、先閃一下直角再變圓角', '修正：在最上面往下拉更新時，按鈕會跟畫面錯開']],
@@ -1701,6 +1705,7 @@ setInterval(zqTint, 60000);
     if (root.nodeType !== 1) return;
     if (root.matches(SEG)) seg(root); else root.querySelectorAll && root.querySelectorAll(SEG).forEach(seg);
     if (root.matches(GSEL)) btn(root); root.querySelectorAll && root.querySelectorAll(GSEL).forEach(btn);
+    if (root.matches('label.search')) searchGlass(root); root.querySelectorAll && root.querySelectorAll('label.search').forEach(searchGlass);   // 搜尋框：膠囊形液態玻璃
   }
   const q = new Set(); let raf = 0;
   const flush = () => { raf = 0; q.forEach(scan); q.clear(); LG.prune(); };
@@ -4339,42 +4344,70 @@ function symSearch(q) {
 let pickEl = null;
 // 收起股票清單：液態玻璃版會先把清單收回欄位裡（跟長出來同一段動畫倒著播）再拿掉
 function closePick() { if (!pickEl) return; const el = pickEl; pickEl = null; if (el._lg) el._lg.close(); else el.remove(); }
+// 搜尋框的液態玻璃外框（清單從框裡長出來）：每個框一個，第一次用到才建
+function searchGlass(anchor) { if (!anchor || !(window.LG && LG.ok)) return null; if (!anchor._lgp || !anchor._lgp.alive()) anchor._lgp = LG.popup(anchor); return anchor._lgp; }
+// 在搜尋框下面打開（或更新）清單；同一個框再呼叫只換內容，不重播動畫
+function showPick(input, html, onPick, rc) {
+  const anchor = input.closest('label.search'), g = searchGlass(anchor);
+  const b = (g ? anchor : input).getBoundingClientRect();
+  let el = pickEl && pickEl._in === input ? pickEl : null;
+  if (!el) {
+    closePick();
+    el = pickEl = document.createElement('div'); el.className = 'pick' + (g ? ' lgpick' : ''); el._in = input;
+    el.innerHTML = '<div class="pick-l" role="listbox" data-glass-list></div>';
+    document.getElementById('app').appendChild(el);
+    if (g) el._lg = g;
+  }
+  el._rc = !!rc;
+  if (g) el.style.width = b.width + 'px';
+  el.style.left = (g ? b.left : Math.max(8, Math.min(b.left, innerWidth - 328))) + 'px'; el.style.top = (b.bottom + (g ? 10 : 6)) + 'px';
+  const list = el.querySelector('.pick-l');
+  list.innerHTML = html;
+  list.querySelectorAll('button').forEach(btn => { btn.addEventListener('mousedown', e => e.preventDefault()); btn.onclick = () => onPick(btn); });
+  if (g && !el.hasAttribute('data-open')) g.open(el);
+}
 function attachPicker(input) {
   if (input.dataset.pk) return; input.dataset.pk = 1;
   input.removeAttribute('list');
-  // 搜尋框（膠囊外框）：清單從框裡長出來，中間一段頸會拉長變細再斷開（Liquid Glass UI 的 Select）
-  const anchor = input.closest('label.search');
-  let lgp = null;
-  const glass = () => { if (!anchor || !(window.LG && LG.ok)) return null; if (!lgp || !anchor.isConnected) lgp = LG.popup(anchor); return lgp; };
-  const close = closePick;
-  const rows = r => r.map((x, i) => '<button data-i="' + i + '" data-glass-item style="--glass-i:' + i + '"><b>' + esc(x[0]) + '</b><span class="n">' + esc(x[1]) + '</span><span class="m">' + esc(x[2]) + (x[3] ? ' · ' + x[3] : '') + '</span></button>').join('');
   const open = () => {
     const r = symSearch(input.value.replace(/（.*$/, ''));
-    if (!r.length || /（.+）$/.test(input.value)) { close(); return; }
-    const g = glass();
-    const b = (g ? anchor : input).getBoundingClientRect();
-    let el = pickEl && pickEl._in === input ? pickEl : null;
-    if (!el) {
-      close();
-      el = pickEl = document.createElement('div'); el.className = 'pick' + (g ? ' lgpick' : ''); el._in = input;
-      el.innerHTML = '<div class="pick-l" role="listbox" data-glass-list></div>';
-      document.getElementById('app').appendChild(el);
-      if (g) { el.style.width = b.width + 'px'; el._lg = g; }
-    }
-    el.style.left = (g ? b.left : Math.max(8, Math.min(b.left, innerWidth - 328))) + 'px'; el.style.top = (b.bottom + (g ? 10 : 6)) + 'px';
-    const list = el.querySelector('.pick-l');
-    list.innerHTML = rows(r);
-    list.querySelectorAll('button').forEach(btn => btn.addEventListener('mousedown', e => e.preventDefault()));
-    list.querySelectorAll('button').forEach(btn => btn.onclick = () => {
-      const x = r[+btn.dataset.i]; input.value = x[1] + '（' + x[0] + '）'; close();
+    if (!r.length || /（.+）$/.test(input.value)) { if (pickEl && pickEl._in === input && !pickEl._rc) closePick(); return; }
+    showPick(input, r.map((x, i) => '<button data-i="' + i + '" data-glass-item style="--glass-i:' + i + '"><b>' + esc(x[0]) + '</b><span class="n">' + esc(x[1]) + '</span><span class="m">' + esc(x[2]) + (x[3] ? ' · ' + x[3] : '') + '</span></button>').join(''), btn => {
+      const x = r[+btn.dataset.i]; input.value = x[1] + '（' + x[0] + '）'; closePick();
       input.dispatchEvent(new Event('change', {bubbles: true})); input.dispatchEvent(new Event('input', {bubbles: true}));
     });
-    if (g && !el.hasAttribute('data-open')) g.open(el);
   };
-  input.addEventListener('input', () => { if (!SYM) loadSymbols().then(open).catch(() => {}); else open(); });
+  input.addEventListener('input', () => { if (!input.value.trim()) return; if (!SYM) loadSymbols().then(open).catch(() => {}); else open(); });
   input.addEventListener('focus', () => { loadSymbols().catch(() => {}); });
-  input.addEventListener('blur', () => setTimeout(() => { if (pickEl && pickEl._in === input) close(); }, 150));
+  input.addEventListener('blur', () => setTimeout(() => { if (pickEl && pickEl._in === input) closePick(); }, 150));
 }
+// 最近搜尋：點進搜尋框（還沒打字）就從框裡長出最近搜過的，點一下直接帶入
+const RQK = 'zqRecentQ:';
+function recentGet(id) { try { return JSON.parse(localStorage.getItem(RQK + id) || '[]'); } catch (e) { return []; } }
+function recentAdd(id, v) { v = String(v || '').trim(); if (!v) return; const a = recentGet(id).filter(x => x !== v); a.unshift(v); try { localStorage.setItem(RQK + id, JSON.stringify(a.slice(0, 8))); } catch (e) {} }
+const CLOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0;opacity:.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function attachRecent(input) {
+  if (input._rcShow) return input._rcShow;
+  const id = input.id || 'q', byPick = () => !!input.dataset.pk;
+  const show = () => {
+    if (input.value.trim() || document.activeElement !== input) return;
+    const a = recentGet(id);
+    if (!a.length) { if (pickEl && pickEl._in === input) closePick(); return; }
+    showPick(input, '<div class="pick-h"><span>最近搜尋</span><button type="button" class="pick-x" data-clr data-glass-item style="--glass-i:0">清除</button></div>' +
+      a.map((x, i) => '<button data-v="' + esc(x) + '" data-glass-item style="--glass-i:' + (i + 1) + '">' + CLOCK + '<span class="n">' + esc(x) + '</span></button>').join(''), btn => {
+      if (btn.hasAttribute('data-clr')) { try { localStorage.removeItem(RQK + id); } catch (e) {} closePick(); return; }
+      const v = btn.dataset.v; input.value = v; closePick(); recentAdd(id, v);
+      input.dispatchEvent(new Event('input', {bubbles: true})); input.dispatchEvent(new Event('change', {bubbles: true}));
+      if (!byPick()) input.blur();
+    }, true);
+  };
+  input.addEventListener('input', () => { if (!input.value.trim()) show(); else if (pickEl && pickEl._in === input && pickEl._rc) closePick(); });
+  input.addEventListener('change', () => recentAdd(id, input.value));
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !byPick()) recentAdd(id, input.value); });
+  input.addEventListener('blur', () => { if (!byPick()) recentAdd(id, input.value); setTimeout(() => { if (pickEl && pickEl._in === input && document.activeElement !== input) closePick(); }, 150); });
+  return (input._rcShow = show);
+}
+document.addEventListener('focusin', e => { const i = e.target; if (i && i.matches && i.matches('label.search input')) attachRecent(i)(); });
 document.addEventListener('scroll', e => { if (pickEl && !pickEl.contains(e.target)) closePick(); }, true);
 
 // ---------- 隱私模式 ----------
@@ -5010,7 +5043,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.38.0"></script>
-<script src="record.js?v=2.38.0"></script>
+<script src="market.js?v=2.38.1"></script>
+<script src="record.js?v=2.38.1"></script>
 </body>
 </html>
