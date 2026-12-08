@@ -1057,15 +1057,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.38.1"></script>
-<script src="engine.js?v=2.38.1"></script>
-<script src="localapi.js?v=2.38.1"></script>
-<script src="importer.js?v=2.38.1"></script>
+<script src="lg.js?v=2.38.2"></script>
+<script src="engine.js?v=2.38.2"></script>
+<script src="localapi.js?v=2.38.2"></script>
+<script src="importer.js?v=2.38.2"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.38.1';
+const APP_VERSION = '2.38.2';
 const CHANGELOG = [
+  ['2.38.2', '2026-12-08 23:59', ['修正：點搜尋框沒有彈出清單（還沒搜尋過時）；現在一點就會從框裡長出「最近搜尋」和「你的持股」', '輸入股票代號或名稱時清單不收回，即時列出可能的股票：持股、報酬日曆、交易紀錄點一下就篩選；記一筆點一下直接選好股票；編輯看盤點一下直接加入']],
   ['2.38.1', '2026-12-08 23:45', ['所有搜尋框改成膠囊形液態玻璃（持股、報酬日曆、交易紀錄、記一筆選股票、編輯看盤）', '點進搜尋框會從框裡長出「最近搜尋」清單，點一下直接帶入；可一鍵清除', '修正：持股頁的搜尋框有時會被擠扁']],
   ['2.38.0', '2026-12-08 23:20', ['加到主畫面的網頁版改成跟 iPhone App 同一套畫面：液態玻璃分頁列、記一筆新流程、從左邊緣滑動返回、總覽往右滑叫出側邊欄（看盤功能除外）', '看盤「編輯看盤」加股票的搜尋：輸入時清單像液體一樣從搜尋框長出來，關掉時收回去', '分頁列的選取改成液態玻璃鏡片，膠囊圓角']],
   ['2.37.1', '2026-12-08 22:50', ['報酬日曆、總覽、持股、交易紀錄的期間篩選（本週／本月／近30天…）和年度報表的年份也改成液態玻璃鏡片，拖曳切換更順', '玻璃按鈕改成膠囊形圓角（跟 iOS 一樣）', '修正：「下一步」按鈕下緣兩角、個股頁鈴鐺和星星按鈕中間出現的黑影']],
@@ -4363,11 +4364,13 @@ function showPick(input, html, onPick, rc) {
   el.style.left = (g ? b.left : Math.max(8, Math.min(b.left, innerWidth - 328))) + 'px'; el.style.top = (b.bottom + (g ? 10 : 6)) + 'px';
   const list = el.querySelector('.pick-l');
   list.innerHTML = html;
+  list.querySelectorAll('[data-glass-item]').forEach((x, k) => x.style.setProperty('--glass-i', k));   // 依序淡入，最後一個也要完整出現
   list.querySelectorAll('button').forEach(btn => { btn.addEventListener('mousedown', e => e.preventDefault()); btn.onclick = () => onPick(btn); });
   if (g && !el.hasAttribute('data-open')) g.open(el);
 }
 function attachPicker(input) {
   if (input.dataset.pk) return; input.dataset.pk = 1;
+  if (input.closest('label.search')) { attachRecent(input); return; }   // 搜尋框：用上面那套（最近搜尋＋即時結果）
   input.removeAttribute('list');
   const open = () => {
     const r = symSearch(input.value.replace(/（.*$/, ''));
@@ -4381,30 +4384,59 @@ function attachPicker(input) {
   input.addEventListener('focus', () => { loadSymbols().catch(() => {}); });
   input.addEventListener('blur', () => setTimeout(() => { if (pickEl && pickEl._in === input) closePick(); }, 150));
 }
-// 最近搜尋：點進搜尋框（還沒打字）就從框裡長出最近搜過的，點一下直接帶入
+// 搜尋框的彈出清單（從框裡長出來）：
+//   還沒打字：最近搜尋＋你的持股；開始打字：不收回，改列出打的字可能是哪幾檔，點一下帶入
+//   帶入方式：持股／日曆／交易紀錄＝用名稱篩選；記一筆選股票＝直接選那檔；編輯看盤＝加入那檔
 const RQK = 'zqRecentQ:';
 function recentGet(id) { try { return JSON.parse(localStorage.getItem(RQK + id) || '[]'); } catch (e) { return []; } }
 function recentAdd(id, v) { v = String(v || '').trim(); if (!v) return; const a = recentGet(id).filter(x => x !== v); a.unshift(v); try { localStorage.setItem(RQK + id, JSON.stringify(a.slice(0, 8))); } catch (e) {} }
 const CLOCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0;opacity:.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function attachRecent(input) {
   if (input._rcShow) return input._rcShow;
-  const id = input.id || 'q', byPick = () => !!input.dataset.pk;
-  const show = () => {
-    if (input.value.trim() || document.activeElement !== input) return;
-    const a = recentGet(id);
-    if (!a.length) { if (pickEl && pickEl._in === input) closePick(); return; }
-    showPick(input, '<div class="pick-h"><span>最近搜尋</span><button type="button" class="pick-x" data-clr data-glass-item style="--glass-i:0">清除</button></div>' +
-      a.map((x, i) => '<button data-v="' + esc(x) + '" data-glass-item style="--glass-i:' + (i + 1) + '">' + CLOCK + '<span class="n">' + esc(x) + '</span></button>').join(''), btn => {
-      if (btn.hasAttribute('data-clr')) { try { localStorage.removeItem(RQK + id); } catch (e) {} closePick(); return; }
-      const v = btn.dataset.v; input.value = v; closePick(); recentAdd(id, v);
-      input.dispatchEvent(new Event('input', {bubbles: true})); input.dispatchEvent(new Event('change', {bubbles: true}));
-      if (!byPick()) input.blur();
-    }, true);
+  const id = input.id || 'q';
+  const mode = id === 'rq-q' ? 'enter' : id === 'we-add' ? 'pick' : 'filter';
+  let busy = false;
+  const stockRow = (c, n, sub, i, icon) => '<button data-c="' + esc(c) + '" data-n="' + esc(n) + '" data-glass-item style="--glass-i:' + i + '">' + (icon || '<b>' + esc(c) + '</b>') + '<span class="n">' + esc(icon ? n + ' ' + c : n) + '</span>' + (sub ? '<span class="m">' + esc(sub) + '</span>' : '') + '</button>';
+  const choose = (c, n, t) => {
+    closePick();
+    if (t != null) { input.value = t; recentAdd(id, t); input.dispatchEvent(new Event('input', {bubbles: true})); input.blur(); return; }
+    recentAdd(id, n + '（' + c + '）');
+    busy = true;
+    if (mode === 'enter') { input.value = c; input.dispatchEvent(new Event('input', {bubbles: true})); input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})); }
+    else if (mode === 'pick') { input.value = n + '（' + c + '）'; input.dispatchEvent(new Event('change', {bubbles: true})); input.dispatchEvent(new Event('input', {bubbles: true})); }
+    else { input.value = n; input.dispatchEvent(new Event('input', {bubbles: true})); input.blur(); }
+    busy = false;
   };
-  input.addEventListener('input', () => { if (!input.value.trim()) show(); else if (pickEl && pickEl._in === input && pickEl._rc) closePick(); });
-  input.addEventListener('change', () => recentAdd(id, input.value));
-  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !byPick()) recentAdd(id, input.value); });
-  input.addEventListener('blur', () => { if (!byPick()) recentAdd(id, input.value); setTimeout(() => { if (pickEl && pickEl._in === input && document.activeElement !== input) closePick(); }, 150); });
+  const onPick = btn => {
+    if (btn.hasAttribute('data-clr')) { try { localStorage.removeItem(RQK + id); } catch (e) {} show(); return; }
+    if (btn.dataset.c) choose(btn.dataset.c, btn.dataset.n); else choose(null, null, btn.dataset.t);
+  };
+  const show = () => {
+    if (busy || document.activeElement !== input) return;
+    const q = input.value.trim();
+    let h = '', i = 0;
+    if (!q) {
+      const a = recentGet(id);
+      if (a.length) {
+        h += '<div class="pick-h"><span>最近搜尋</span><button type="button" class="pick-x" data-clr data-glass-item style="--glass-i:0">清除</button></div>';
+        a.forEach(x => { const m = x.match(/^(.*)（(.+)）$/); h += m ? stockRow(m[2], m[1], '', ++i, CLOCK) : '<button data-t="' + esc(x) + '" data-glass-item style="--glass-i:' + (++i) + '">' + CLOCK + '<span class="n">' + esc(x) + '</span></button>'; });
+      }
+      const seen = new Set(a);
+      const held = (meta && meta.stocks || []).filter(s => s.held > 0 && s.code && !seen.has(s.name)).slice(0, 8);
+      if (held.length) { h += '<div class="pick-h"><span>你的持股</span></div>'; held.forEach(s => { h += stockRow(s.code, shortName(s.name), '持有 ' + s.held.toLocaleString('en-US') + ' 股', ++i); }); }
+    } else {
+      if (!SYM) { loadSymbols().then(show).catch(() => {}); }
+      const r = symSearch(q.replace(/（.*$/, '')).slice(0, 8);
+      if (r.length) r.forEach(x => { h += stockRow(x[0], x[1], x[2] + (x[3] ? ' · ' + x[3] : ''), i++); });
+      else h = '<div class="pick-h"><span>' + (SYM ? '找不到「' + esc(q) + '」' : '搜尋中…') + '</span></div>';
+    }
+    if (!h) { if (pickEl && pickEl._in === input) closePick(); return; }
+    showPick(input, h, onPick, true);
+  };
+  input.addEventListener('focus', () => { loadSymbols().catch(() => {}); });
+  input.addEventListener('input', show);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && mode === 'filter') recentAdd(id, input.value); });
+  input.addEventListener('blur', () => { if (mode === 'filter' && !busy) recentAdd(id, input.value); setTimeout(() => { if (pickEl && pickEl._in === input && document.activeElement !== input) closePick(); }, 150); });
   return (input._rcShow = show);
 }
 document.addEventListener('focusin', e => { const i = e.target; if (i && i.matches && i.matches('label.search input')) attachRecent(i)(); });
@@ -5043,7 +5075,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.38.1"></script>
-<script src="record.js?v=2.38.1"></script>
+<script src="market.js?v=2.38.2"></script>
+<script src="record.js?v=2.38.2"></script>
 </body>
 </html>
