@@ -386,7 +386,7 @@ body.guide .hi{display:inline-flex}
 .tabbar .lens.fx,.tabbar .lens.fx.moving{background:radial-gradient(130% 100% at 50% 15%,rgba(255,255,255,.26),rgba(255,255,255,.05) 62%)!important;
   -webkit-backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;backdrop-filter:blur(.5px) saturate(200%) brightness(1.3)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 5px 0 8px rgba(255,90,140,.42),inset -5px 0 8px rgba(80,170,255,.48),inset 0 -6px 12px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.45)!important}
-body.ntab #tabbar{visibility:hidden!important;pointer-events:none!important}
+body.ntab:not(.pwa) #tabbar{visibility:hidden!important;pointer-events:none!important}
 /* App 版：分段按鈕／篩選鈕做成跟原生分頁列同一套液態玻璃（網頁版不變）
    靜止：深色膠囊＋選中字是強調色；按住／切換：整排微微放大，選中底變成比列還高的透明玻璃，玻璃裡的字變強調色並放大 */
 .gthumb{display:none}
@@ -545,6 +545,9 @@ html.tour #demo-bar{display:none!important}html.tour body.demo .view{padding-top
   .page > *{max-width:980px}
 }
 .pick{position:fixed;z-index:60;width:320px;max-width:calc(100% - 16px);background:#1B1F26;border:1px solid #333A45;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.6);padding:4px;display:flex;flex-direction:column}
+.pick-l{display:flex;flex-direction:column;max-height:min(360px,50vh);overflow-y:auto;border-radius:10px}
+.pick.lgpick{background:transparent;border-color:transparent;box-shadow:none;max-width:none;border-radius:22px;padding:6px}
+.pick.lgpick button{border-radius:16px}
 .pick button{display:flex;align-items:center;gap:10px;height:44px;border:0;background:transparent;color:var(--tx);font-size:15px;padding:0 10px;border-radius:10px;text-align:left}
 .pick button:active{background:#262B34}
 .pick b{min-width:58px;font-variant-numeric:tabular-nums}
@@ -1051,15 +1054,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.37.1"></script>
-<script src="engine.js?v=2.37.1"></script>
-<script src="localapi.js?v=2.37.1"></script>
-<script src="importer.js?v=2.37.1"></script>
+<script src="lg.js?v=2.38.0"></script>
+<script src="engine.js?v=2.38.0"></script>
+<script src="localapi.js?v=2.38.0"></script>
+<script src="importer.js?v=2.38.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.37.1';
+const APP_VERSION = '2.38.0';
 const CHANGELOG = [
+  ['2.38.0', '2026-12-08 23:20', ['加到主畫面的網頁版改成跟 iPhone App 同一套畫面：液態玻璃分頁列、記一筆新流程、從左邊緣滑動返回、總覽往右滑叫出側邊欄（看盤功能除外）', '看盤「編輯看盤」加股票的搜尋：輸入時清單像液體一樣從搜尋框長出來，關掉時收回去', '分頁列的選取改成液態玻璃鏡片，膠囊圓角']],
   ['2.37.1', '2026-12-08 22:50', ['報酬日曆、總覽、持股、交易紀錄的期間篩選（本週／本月／近30天…）和年度報表的年份也改成液態玻璃鏡片，拖曳切換更順', '玻璃按鈕改成膠囊形圓角（跟 iOS 一樣）', '修正：「下一步」按鈕下緣兩角、個股頁鈴鐺和星星按鈕中間出現的黑影']],
   ['2.37.0', '2026-12-08 22:10', ['按鈕改用液態玻璃（Liquid Glass UI，開源）：網頁版和 iPhone App 都一樣，分段按鈕選中的那格會變成一片滑過去的玻璃鏡片，按住可以直接拖著選；直角按鈕按下去會像玻璃一樣鼓起來', 'iPhone App：分段按鈕、直角按鈕改由網頁自己畫（跟著畫面一起動），快速滑動、快速切換時不再出現按鈕位移殘留、先閃一下直角再變圓角', '修正：在最上面往下拉更新時，按鈕會跟畫面錯開']],
   ['2.36.1', '2026-12-08 18:00', ['修正：點左上角頭像打開側邊欄時，下面的分段按鈕會蓋在側邊欄上約一秒半才消失', '修正：從個股頁進出「籌碼」頁沒有換頁動畫，畫面直接跳過去', '修正：每次回到交易頁，近 10 筆交易紀錄的金額都會重新滾動一次']],
@@ -1326,6 +1330,11 @@ const divMode = () => { try { return localStorage.getItem('zqDivMode') === '1'; 
 // 問題回報用：記住最近的錯誤和提示訊息
 const DIAG_LOG = [];
 const NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.jiucai);
+// 加到主畫面的網頁版：跟 iPhone App 同一套畫面（看盤除外）；瀏覽器能畫液態玻璃才用
+const APPUI = NATIVE || ((navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || /[?&]appui=1/.test(location.search)) && !!(window.LG && LG.ok));
+window.ZQ_APPUI = APPUI;
+if (!window.zqSegHold) window.zqSegShift = window.zqSegHold = window.zqSegPause = () => {};
+if (APPUI && !NATIVE) document.body.classList.add('ntab', 'pwa');
 const diagLog = (k, m) => { DIAG_LOG.push([new Date().toISOString(), k, String(m).slice(0, 500)]); if (DIAG_LOG.length > 80) DIAG_LOG.shift(); };
 window.zqLog = diagLog;
 if (RED) diagLog('redirect', JSON.stringify(RED));
@@ -1641,7 +1650,7 @@ setInterval(zqTint, 60000);
 // 直角按鈕：玻璃用按鈕自己的底色（tinted），按下去會鼓起來；分段按鈕：選中那格是一片會滑過去的玻璃鏡片
 (function () {
   if (!(window.LG && LG.ok)) return;
-  const SEG = '.seg, .kinds, .inst-tabs, .chips, .wq-lists';
+  const SEG = '.seg, .kinds, .inst-tabs, .chips, .wq-lists' + (document.body.classList.contains('pwa') ? ', #tabbar' : '');
   const GSEL = 'button.iconbtn, button.small, button.primary, button.ghost, button.danger, button.addbtn, button[data-nglass], .wq-ed button';
   const GSKIP = '.seg, .kinds, .chips, .inst-tabs, .wq-lists, .tabbar, #tabbar, #demo-bar, .gmirror, .rq-kp, .zq-under';
   const st = document.createElement('style');
@@ -1650,7 +1659,7 @@ setInterval(zqTint, 60000);
     '[data-lg-seg]>button.on{background:transparent!important;box-shadow:none!important;border-color:transparent!important}' +
     '[data-lg-seg]>button>.lg-hl{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:var(--lg-on)}' +
     '[data-lg-seg][data-glass-moving]>button>.lg-hl{opacity:0}[data-lg-seg]>.gthumb,[data-lg-seg]>.glide-lens{display:none!important}' +
-    '.kinds[data-lg-seg] button.on::before{display:none}';
+    '.kinds[data-lg-seg] button.on::before{display:none}#tabbar[data-lg-seg]>#lens{display:none!important}#tabbar[data-lg-seg]>button{border-radius:999px}';
   document.head.appendChild(st);
   const vis = c => c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c);
   function okBtn(b) {
@@ -1944,7 +1953,7 @@ setInterval(zqTint, 60000);
 })();
 // ---------- iPhone App：從螢幕左邊緣往右滑＝返回（跟 iOS 一樣跟著手指走）；在總覽滑出側邊欄 ----------
 (function () {
-  if (!(window.ZQ_NATIVE_TABBAR && NATIVE)) return;
+  if (!(window.ZQ_NATIVE_TABBAR && NATIVE) && !APPUI) return;
   const EDGE = 28;
   let g = null;
   function target() {
@@ -4328,30 +4337,45 @@ function symSearch(q) {
   return out.slice(0, 8).map(o => o[2]);
 }
 let pickEl = null;
+// 收起股票清單：液態玻璃版會先把清單收回欄位裡（跟長出來同一段動畫倒著播）再拿掉
+function closePick() { if (!pickEl) return; const el = pickEl; pickEl = null; if (el._lg) el._lg.close(); else el.remove(); }
 function attachPicker(input) {
   if (input.dataset.pk) return; input.dataset.pk = 1;
   input.removeAttribute('list');
-  const close = () => { if (pickEl) { pickEl.remove(); pickEl = null; } };
+  // 搜尋框（膠囊外框）：清單從框裡長出來，中間一段頸會拉長變細再斷開（Liquid Glass UI 的 Select）
+  const anchor = input.closest('label.search');
+  let lgp = null;
+  const glass = () => { if (!anchor || !(window.LG && LG.ok)) return null; if (!lgp || !anchor.isConnected) lgp = LG.popup(anchor); return lgp; };
+  const close = closePick;
+  const rows = r => r.map((x, i) => '<button data-i="' + i + '" data-glass-item style="--glass-i:' + i + '"><b>' + esc(x[0]) + '</b><span class="n">' + esc(x[1]) + '</span><span class="m">' + esc(x[2]) + (x[3] ? ' · ' + x[3] : '') + '</span></button>').join('');
   const open = () => {
     const r = symSearch(input.value.replace(/（.*$/, ''));
-    close();
-    if (!r.length || /（.+）$/.test(input.value)) return;
-    const b = input.getBoundingClientRect();
-    pickEl = document.createElement('div'); pickEl.className = 'pick';
-    pickEl.style.left = Math.max(8, Math.min(b.left, innerWidth - 328)) + 'px'; pickEl.style.top = (b.bottom + 6) + 'px';
-    pickEl.innerHTML = r.map((x, i) => '<button data-i="' + i + '"><b>' + esc(x[0]) + '</b><span class="n">' + esc(x[1]) + '</span><span class="m">' + esc(x[2]) + (x[3] ? ' · ' + x[3] : '') + '</span></button>').join('');
-    pickEl.querySelectorAll('button').forEach(btn => btn.addEventListener('mousedown', e => e.preventDefault()));
-    pickEl.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+    if (!r.length || /（.+）$/.test(input.value)) { close(); return; }
+    const g = glass();
+    const b = (g ? anchor : input).getBoundingClientRect();
+    let el = pickEl && pickEl._in === input ? pickEl : null;
+    if (!el) {
+      close();
+      el = pickEl = document.createElement('div'); el.className = 'pick' + (g ? ' lgpick' : ''); el._in = input;
+      el.innerHTML = '<div class="pick-l" role="listbox" data-glass-list></div>';
+      document.getElementById('app').appendChild(el);
+      if (g) { el.style.width = b.width + 'px'; el._lg = g; }
+    }
+    el.style.left = (g ? b.left : Math.max(8, Math.min(b.left, innerWidth - 328))) + 'px'; el.style.top = (b.bottom + (g ? 10 : 6)) + 'px';
+    const list = el.querySelector('.pick-l');
+    list.innerHTML = rows(r);
+    list.querySelectorAll('button').forEach(btn => btn.addEventListener('mousedown', e => e.preventDefault()));
+    list.querySelectorAll('button').forEach(btn => btn.onclick = () => {
       const x = r[+btn.dataset.i]; input.value = x[1] + '（' + x[0] + '）'; close();
       input.dispatchEvent(new Event('change', {bubbles: true})); input.dispatchEvent(new Event('input', {bubbles: true}));
     });
-    document.getElementById('app').appendChild(pickEl);
+    if (g && !el.hasAttribute('data-open')) g.open(el);
   };
   input.addEventListener('input', () => { if (!SYM) loadSymbols().then(open).catch(() => {}); else open(); });
   input.addEventListener('focus', () => { loadSymbols().catch(() => {}); });
-  input.addEventListener('blur', () => setTimeout(close, 150));
+  input.addEventListener('blur', () => setTimeout(() => { if (pickEl && pickEl._in === input) close(); }, 150));
 }
-document.addEventListener('scroll', () => { if (pickEl) { pickEl.remove(); pickEl = null; } }, true);
+document.addEventListener('scroll', e => { if (pickEl && !pickEl.contains(e.target)) closePick(); }, true);
 
 // ---------- 隱私模式 ----------
 function setPriv(on) {
@@ -4986,7 +5010,7 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.37.1"></script>
-<script src="record.js?v=2.37.1"></script>
+<script src="market.js?v=2.38.0"></script>
+<script src="record.js?v=2.38.0"></script>
 </body>
 </html>

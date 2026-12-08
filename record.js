@@ -4,7 +4,7 @@
 // 看盤個股頁：「記一筆買進／賣出」從下方滑上來，股票已帶好，看著即時股價直接記
 // 儲存、手續費試算、提醒都沿用原本「新增紀錄」表單的同一套，結果一模一樣
 (function () {
-  if (!(window.ZQ_NATIVE_TABBAR && typeof NATIVE !== 'undefined' && NATIVE)) return;
+  if (!((window.ZQ_NATIVE_TABBAR && typeof NATIVE !== 'undefined' && NATIVE) || window.ZQ_APPUI)) return;
 
   const css = document.createElement('style');
   css.textContent = `
