@@ -1059,15 +1059,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.39.3"></script>
-<script src="engine.js?v=2.39.3"></script>
-<script src="localapi.js?v=2.39.3"></script>
-<script src="importer.js?v=2.39.3"></script>
+<script src="lg.js?v=2.39.4"></script>
+<script src="engine.js?v=2.39.4"></script>
+<script src="localapi.js?v=2.39.4"></script>
+<script src="importer.js?v=2.39.4"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.39.3';
+const APP_VERSION = '2.39.4';
 const CHANGELOG = [
+  ['2.39.4', '2026-12-09 02:20', ['總交易量曬單卡：金額不換行（太長會自動縮小），「元」改成小字放在數字右下']],
   ['2.39.3', '2026-12-09 02:10', ['投資總績效的「區間總交易量」也能曬：點那張卡就會出現總交易量曬單卡（買進、賣出、手續費＋稅、交易筆數），一樣可以存圖片或影片']],
   ['2.39.2', '2026-12-09 02:00', ['曬單卡的紅綠字改成深一點的紅、綠，在金屬底上看得清楚', '修正：網頁版「存成影片」錄完沒有下一步；現在錄完按鈕會變成「分享影片」，再點一下就能存到相簿或傳出去（存圖片也一樣）']],
   ['2.39.1', '2026-12-09 01:50', ['曬單卡改放在「持股與績效」：右上角的分享鈕依目前分頁曬（未實現＝庫存報酬、已實現＝區間已實現、投資總績效＝區間總損益）；總覽的分享鈕拿掉了', '已實現、投資總績效下面的每一筆點一下就能曬那一筆／那一批', '曬單卡可以「存成影片」：錄一段約 7 秒的影片（翻滾出場＋左右擺動、反光跟著角度變），直接分享或存到相簿；「存圖片」也還在']],
@@ -5132,8 +5133,8 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.39.3"></script>
-<script src="record.js?v=2.39.3"></script>
-<script src="card.js?v=2.39.3"></script>
+<script src="market.js?v=2.39.4"></script>
+<script src="record.js?v=2.39.4"></script>
+<script src="card.js?v=2.39.4"></script>
 </body>
 </html>

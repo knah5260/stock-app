@@ -88,7 +88,9 @@ body.zq-card-open .toast{z-index:400!important}
     let h = head(D.k0, D.v0);
     h += D.name ? '<div style="margin-top:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:19px;font-weight:900">' + e(D.name) + '</span>' + (D.tag ? '<span class="tg">' + e(D.tag) + '</span>' : '') + '</div><div style="height:6px"></div>'
       : '<div style="margin-top:26px" class="k">' + e(D.rl) + '</div>';
-    h += D.big != null ? '<div class="big" style="font-size:clamp(34px,11vw,44px);margin-top:8px;color:#14161a">' + e(D.big) + '</div><div class="v" style="font-size:17px">' + e(D.sub || '') + '</div>'
+    // 大數字（總交易量）：不換行，太長就縮小；單位小字放在數字右下
+    const bfs = D.big != null ? Math.min(46, Math.floor(240 / (String(D.big).length * .62 + (D.unit ? .9 : 0)))) : 0;
+    h += D.big != null ? '<div class="big" style="font-size:' + bfs + 'px;margin-top:8px;color:#14161a;white-space:nowrap">' + e(D.big) + (D.unit ? '<span style="font-size:.38em;font-weight:700;margin-left:4px">' + e(D.unit) + '</span>' : '') + '</div><div class="v" style="font-size:17px">' + e(D.sub || '') + '</div>'
       : '<div class="big ' + cl(D.r) + '">' + sg(D.r) + '</div><div class="v ' + cl(D.pl) + '" style="font-size:17px">' + sn(D.pl) + ' 元</div>';
     if (D.cells) h += cut + '<div class="row">' + D.cells.map(([a, b, c2]) => '<div><div class="k">' + e(a) + '</div><div class="v" style="' + (c2 ? 'color:' + c2 : '') + '">' + e(b) + '</div></div>').join('') + '</div>';
     if (D.best) h += cut + '<div class="k">' + e(D.bestL || '表現最好') + '</div><div class="row" style="align-items:baseline"><div style="font-size:17px;font-weight:700">' + e(D.best[0]) + '</div><div class="v ' + cl(D.best[1]) + '" style="flex:none">' + sg(D.best[1]) + '</div></div>';
@@ -205,7 +207,15 @@ body.zq-card-open .toast{z-index:400!important}
           g.fillStyle = 'rgba(20,22,26,.1)'; g.beginPath(); g.roundRect(L + nw + 8 * k, y - 5 * k, t2, 20 * k, 10 * k); g.fill(); txt(D.tag, L + nw + 8 * k + t2 / 2, y + 9 * k, '700 ' + 11 * k + 'px ' + F, mute, 'center'); }
         y += 22 * k; }
       else lbl(D.rl, L, y);
-      if (D.big != null) { txt(D.big, L, y + 50 * k, '900 ' + 42 * k + 'px ' + F, ink); txt(D.sub || '', L, y + 78 * k, '500 ' + 17 * k + 'px ' + MO, ink); }
+      if (D.big != null) {
+        let fsz = 46; g.font = '900 ' + fsz * k + 'px ' + F;
+        const uw = () => D.unit ? (g.font = '700 ' + fsz * .38 * k + 'px ' + F, g.measureText(D.unit).width + 4 * k) : 0;
+        const bw = () => (g.font = '900 ' + fsz * k + 'px ' + F, g.measureText(D.big).width);
+        while (fsz > 20 && bw() + uw() > cw - 44 * k) fsz -= 1;
+        const w1 = bw(); txt(D.big, L, y + 50 * k, '900 ' + fsz * k + 'px ' + F, ink);
+        if (D.unit) txt(D.unit, L + w1 + 4 * k, y + 50 * k, '700 ' + fsz * .38 * k + 'px ' + F, ink);
+        txt(D.sub || '', L, y + 78 * k, '500 ' + 17 * k + 'px ' + MO, ink);
+      }
       else { txt(sg(D.r), L, y + 52 * k, '900 ' + 52 * k + 'px ' + F, col(D.r)); txt(sn(D.pl) + ' 元', L, y + 78 * k, '500 ' + 17 * k + 'px ' + MO, col(D.pl)); }
       if (D.cells) { dash(y + 98 * k); cells(y + 98 * k, D.cells); }
       if (D.best) { const yb = y + (D.cells ? 160 : 100) * k; dash(yb); lbl(D.bestL || '表現最好', L, yb + 26 * k); txt(D.best[0], L, yb + 48 * k, '700 ' + 17 * k + 'px ' + F, ink); txt(sg(D.best[1]), R, yb + 48 * k, '500 ' + 15 * k + 'px ' + MO, col(D.best[1]), 'right'); }
@@ -384,7 +394,7 @@ body.zq-card-open .toast{z-index:400!important}
     },
     // 區間總交易量（投資總績效上面那張）
     volume(v) {
-      open({k0: '期間', v0: period(), rl: '區間總交易量', big: fmtN(v.total) + ' 元', sub: v.n + ' 筆交易',
+      open({k0: '期間', v0: period(), rl: '區間總交易量', big: fmtN(v.total), unit: '元', sub: v.n + ' 筆交易',
         cells: [['買進', fmtN(v.buy)], ['賣出', fmtN(v.sell)], ['手續費＋稅', fmtN(v.cost)]]});
     },
     // 交易紀錄裡的一筆賣出
