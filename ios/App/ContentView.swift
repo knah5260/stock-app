@@ -807,7 +807,8 @@ final class SegHost {
             let x = PassThroughView(); x.backgroundColor = .clear; x.frame = layer.bounds
             let ref = group((out["ref"] as? String) ?? og ?? "p")
             if ((out["above"] as? Int) ?? 0) == 1 { layer.insertSubview(x, aboveSubview: ref) } else { layer.insertSubview(x, belowSubview: ref) }
-            if let og, let src = groups[og] { x.transform = src.layer.presentation()?.affineTransform() ?? src.transform }
+            // 從原本那一層目前的位置接著滑走（那一層這次自己也要動的話，就從原位開始）
+            if let og, let src = groups[og], !animated.contains(og) { x.transform = src.layer.presentation()?.affineTransform() ?? src.transform }
             for v in leaving { x.addSubview(v) }
             var spec = out; spec["t0"] = nil
             let T0 = x.transform, T1 = Self.tr(Self.nums(out["t"])) ?? T0
