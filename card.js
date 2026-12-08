@@ -200,7 +200,10 @@ body.zq-card-open .toast{z-index:400!important}
       g.restore(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * k; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
       txt(w.name.length > 8 ? w.name.slice(0, 8) + '…' : w.name, cx - r - 8 * k, cy + 5 * k, '700 ' + 14 * k + 'px ' + F, ink, 'right');
       const dash = yb => { g.strokeStyle = 'rgba(20,22,26,.25)'; g.setLineDash([5 * k, 4 * k]); g.lineWidth = 1.5 * k; g.beginPath(); g.moveTo(0, yb); g.lineTo(cw, yb); g.stroke(); g.setLineDash([]); };
-      const cells = (yb, list) => list.forEach(([a, b, c2], i) => { const xx = L + i * (cw - 44 * k) / 3; lbl(a, xx, yb + 26 * k); txt(b, xx, yb + 45 * k, '500 ' + 15 * k + 'px ' + MO, c2 || ink); });
+      // 三格：每格寬度固定，數字太長就縮小字，格子之間留空隙（不會黏成一串）
+      const cells = (yb, list) => { const cwid = (cw - 44 * k) / list.length; list.forEach(([a, b, c2], i) => { const xx = L + i * cwid; lbl(a, xx, yb + 26 * k);
+        let fz = 15; g.font = '500 ' + fz * k + 'px ' + MO; while (fz > 9 && g.measureText(b).width > cwid - 10 * k) { fz -= .5; g.font = '500 ' + fz * k + 'px ' + MO; }
+        txt(b, xx, yb + 45 * k, '500 ' + fz * k + 'px ' + MO, c2 || ink); }); };
       lbl(D.k0, L, T + 10 * k); txt(D.v0, L, T + 27 * k, '500 ' + 13 * k + 'px ' + MO, ink);
       let y = T + 70 * k;
       if (D.name) { txt(D.name, L, y + 10 * k, '900 ' + 19 * k + 'px ' + F, ink);
