@@ -313,24 +313,27 @@
     const tmp = document.createElement('div');
     tmp.innerHTML = '<div class="rq' + (R.mode === 'sheet' ? ' rq-sheet' : '') + '" data-noroll data-step="' + R.step + '">' + build() + '</div>';
     const nu = tmp.firstChild;
-    if (cur && cur.dataset.step === R.step && !dir) { morph(cur, nu); return; }
+    if (cur && cur.dataset.step === R.step && !dir) { nu.style.cssText = cur.style.cssText; nu.className = cur.className; morph(cur, nu); return; }   // 正在滑進來的這一步：保留它的位置設定
     // 換一步：跟 iOS 推頁一樣——下一步整頁從右邊滑進來、這一步往左退；返回反過來。原生按鈕用同一條曲線一起動
     if (dir && cur && window.zqFX && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const W = el.clientWidth || innerWidth, D = dir > 0 ? 460 : 400, E = 'cubic-bezier(.32,.72,0,1)';
+      const W = el.clientWidth || innerWidth, VH = innerHeight, D = dir > 0 ? 460 : 400, E = 'cubic-bezier(.32,.72,0,1)';
+      const pad = parseFloat(getComputedStyle(el).paddingLeft) || 0, bg = R.mode === 'sheet' ? '#15181D' : 'var(--bg)';
       const er = el.getBoundingClientRect(), cr = cur.getBoundingClientRect();
       el.querySelectorAll(':scope > .zq-leaving').forEach(x => x.remove());
+      // 舊的這一步：固定在原位，連左右留白一起蓋（新舊兩步各自是一整頁，不會從邊邊互相露出來）
       cur.classList.add('zq-leaving');
-      cur.style.cssText += ';position:absolute;margin:0;left:' + (cr.left - er.left) + 'px;top:' + (cr.top - er.top) + 'px;width:' + cr.width + 'px;min-height:' + cr.height + 'px;background:var(--bg);z-index:' + (dir > 0 ? 0 : 2);
+      cur.style.cssText += ';position:absolute;margin:0;left:' + (cr.left - er.left - pad) + 'px;top:' + (cr.top - er.top + el.scrollTop) + 'px;width:' + (cr.width + 2 * pad) + 'px;min-height:' + cr.height + 'px;padding:0 ' + pad + 'px;background:' + bg + ';z-index:' + (dir > 0 ? 0 : 2);
       if (R.mode === 'page') el.scrollTop = 0;
-      nu.style.cssText = 'position:relative;background:' + (R.mode === 'sheet' ? '#15181D' : 'var(--bg)') + ';z-index:' + (dir > 0 ? 2 : 0);
-      if (R.mode === 'sheet') cur.style.background = '#15181D';
+      nu.style.cssText = 'position:relative;align-self:stretch;width:calc(100% + ' + 2 * pad + 'px);margin:0 ' + (-pad) + 'px;padding:0 ' + pad + 'px;background:' + bg + ';min-height:' + Math.max(cr.height, 1) + 'px;z-index:' + (dir > 0 ? 2 : 0);
       el.appendChild(nu);
-      const g = R.mode === 'sheet' ? 's' : 'p';
-      zqFX.now((x, gg) => nu.contains(x) ? {f: [dir > 0 ? W : -.3 * W, 0, dir > 0 ? 1 : 0], d: D / 1000} : null,
-        {g, t: [dir > 0 ? -.3 * W : W, 0], a: dir > 0 ? 0 : 1, d: D / 1000}, D + 30);
+      const G = R.mode === 'sheet' ? 's' : 'p';
+      // 原生按鈕：新的這一步那層跟著滑進來；舊的那些跟著舊的這一步滑走，並且被新的一步蓋住
+      if (dir > 0) zqFX.now({anims: [{g: G, t0: [W, 0], t1: [0, 0], d: D / 1000}], out: {g: G, t: [-.3 * W, 0], c0: [0, 0, W, VH], c1: [0, 0, 0, VH], d: D / 1000, ref: G, above: 0}});
+      else zqFX.now({anims: [{g: G, t0: [-.3 * W, 0], t1: [0, 0], c0: [0, 0, 0, VH], c1: [0, 0, W, VH], d: D / 1000}], out: {g: G, t: [W, 0], d: D / 1000, ref: G, above: 1}});
       nu.animate([{transform: 'translateX(' + (dir > 0 ? W : -.3 * W) + 'px)'}, {transform: 'none'}], {duration: D, easing: E});
-      const a = cur.animate([{transform: 'none', opacity: 1}, {transform: 'translateX(' + (dir > 0 ? -.3 * W : W) + 'px)', opacity: dir > 0 ? .5 : 1}], {duration: D, easing: E, fill: 'forwards'});
-      a.onfinish = () => { cur.remove(); nu.style.cssText = ''; };
+      const a = cur.animate([{transform: 'none', filter: 'brightness(1)'}, {transform: 'translateX(' + (dir > 0 ? -.3 * W : W) + 'px)', filter: dir > 0 ? 'brightness(.75)' : 'brightness(1)'}], {duration: D, easing: E, fill: 'forwards'});
+      // 面板裡：高度維持（不會在換步時突然變矮）
+      a.onfinish = () => { cur.remove(); nu.style.cssText = R.mode === 'sheet' ? 'min-height:' + Math.max(cr.height, nu.offsetHeight) + 'px' : ''; };
       return;
     }
     if (window.zqSegPause) zqSegPause(320);
