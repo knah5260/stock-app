@@ -126,7 +126,7 @@ struct WebAppView: UIViewRepresentable {
         let ucc = WKUserContentController()
         ucc.add(context.coordinator, name: "jiucai")
         // 告訴網頁：這個 App 會畫原生分頁列，網頁的分頁列可以藏起來
-        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1; window.ZQ_NATIVE_GLASSBTN = 1; window.ZQ_NATIVE_V = 3;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        ucc.addUserScript(WKUserScript(source: "window.ZQ_NATIVE_TABBAR = 1; window.ZQ_NATIVE_GLASSBTN = 1; window.ZQ_NATIVE_V = 4;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.isOpaque = false
@@ -143,7 +143,10 @@ struct WebAppView: UIViewRepresentable {
         model.web = context.coordinator
         // 錄演示影片：用 -zqTour 啟動時，開示範資料並自動走一遍各頁
         var start = Portfolio.webApp
-        if ProcessInfo.processInfo.arguments.contains("-zqTour"), var c = URLComponents(url: start, resolvingAgainstBaseURL: false) {
+        // 自我檢查用（只在模擬器、用 -zqWeb 網址啟動時）：載入 Mac 上還沒上架的版本
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-zqWeb"), i + 1 < args.count, let u = URL(string: args[i + 1]) { start = u }
+        else if ProcessInfo.processInfo.arguments.contains("-zqTour"), var c = URLComponents(url: start, resolvingAgainstBaseURL: false) {
             c.queryItems = [URLQueryItem(name: "demo", value: "1"), URLQueryItem(name: "tour", value: "1")]
             start = c.url ?? start
         }
@@ -224,17 +227,20 @@ struct WebAppView: UIViewRepresentable {
                 // 網頁的分段按鈕改用系統原生 UISegmentedControl（液態玻璃）
                 let items = (m["items"] as? [[String: Any]]) ?? []
                 let dark = (m["dark"] as? Bool) ?? true
-                let out = m["out"] as? [String: Any]
+                let out = m["out"] as? [String: Any], anims = m["anims"] as? [[String: Any]]
                 MainActor.assumeIsolated {
-                    let ids = segs.apply(items, out: out, tint: ContentView.trendTint(model.summary), dark: dark)
+                    let ids = segs.apply(items, anims: anims, out: out, tint: ContentView.trendTint(model.summary), dark: dark)
                     let list = "[" + ids.map { Self.js($0) }.joined(separator: ",") + "]"
                     webView?.evaluateJavaScript("window.zqSegAck && zqSegAck(" + list + ")", completionHandler: nil)
                 }
-            case "segShift":
-                // 由左往右滑返回：原生按鈕跟著畫面一起移
-                let dx = CGFloat((m["dx"] as? NSNumber)?.doubleValue ?? 0), dy = CGFloat((m["dy"] as? NSNumber)?.doubleValue ?? 0)
-                let anim = ((m["anim"] as? NSNumber)?.intValue ?? 0) == 1, grp = m["g"] as? String
-                MainActor.assumeIsolated { segs.shift(dx: dx, dy: dy, grp: grp, animated: anim) }
+            case "segAnim":
+                // 手指拖動返回、撥面板：整層原生按鈕跟著手指
+                let anims = (m["anims"] as? [[String: Any]]) ?? []
+                MainActor.assumeIsolated { segs.groupAnims(anims) }
+            case "segDbg":
+                MainActor.assumeIsolated {
+                    webView?.evaluateJavaScript("window.zqSegDbg && zqSegDbg(" + segs.debugInfo() + ")", completionHandler: nil)
+                }
             default: break
             }
         }
@@ -369,7 +375,7 @@ struct WebAppView: UIViewRepresentable {
             guard let url = action.request.url else { return .cancel }
             let scheme = url.scheme ?? ""
             if scheme == "about" || scheme == "blob" || scheme == "data" { return .allow }
-            if url.host == Portfolio.webApp.host || action.targetFrame?.isMainFrame == false { return .allow }
+            if url.host == Portfolio.webApp.host || url.host == "localhost" || action.targetFrame?.isMainFrame == false { return .allow }
             if scheme == "jiucai" { model.receive(url); return .cancel }
             await UIApplication.shared.open(url)
             return .cancel
@@ -526,11 +532,15 @@ private final class PassThroughView: UIView {
 final class SegHost {
     weak var web: WKWebView?
     var onTap: (@MainActor (String, Int) -> Void)?
-    // grp：v＝一般畫面、p＝全螢幕頁面、s＝底部面板、d＝側邊欄；a＝目標透明度（0＝被蓋住、0.45＝在面板後面變暗）
-    private struct Entry { let c: UIView; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date; var grp: String = "v"; var a: CGFloat = 1; var fxUntil: Date = .distantPast }
+    // 每個原生按鈕放在它所屬的那一層：v＝一般畫面、q＝底下那一頁、u＝返回時露出的上一步、p＝全螢幕頁面、d＝側邊欄、s＝底部面板。
+    // 換頁、開關面板時整層一起移動、並且只在「沒被蓋住的那一塊」顯示（跟 iOS 一樣被上面那頁蓋住，而不是浮在上面或閃掉）
+    private struct Entry { let c: UIView; weak var sv: UIScrollView?; var r: CGRect; var labels: [String]; var attrKey: String; var tapAt: Date; var grp: String = "v"; var a: CGFloat = 1; var hideTok: Int = 0 }
     private var entries: [String: Entry] = [:]
     private var watch: [ObjectIdentifier: NSKeyValueObservation] = [:]
-    private var shifted = Set<String>()
+    private var groups: [String: PassThroughView] = [:]
+    private var tok = 0
+    private var running: [ObjectIdentifier: UIViewPropertyAnimator] = [:]
+    private static let order = ["v", "q", "u", "p", "d", "s"]
     private lazy var layer: PassThroughView = {
         let v = PassThroughView()
         v.backgroundColor = .clear
@@ -545,15 +555,64 @@ final class SegHost {
     }
     private static func num(_ v: Any?) -> CGFloat { CGFloat((v as? NSNumber)?.doubleValue ?? 0) }
     private static func nums(_ v: Any?) -> [CGFloat] { ((v as? [Any]) ?? []).map { CGFloat(($0 as? NSNumber)?.doubleValue ?? 0) } }
+    private static func tr(_ a: [CGFloat]) -> CGAffineTransform? { a.count >= 2 ? CGAffineTransform(translationX: a[0], y: a[1]) : nil }
 
+    private func group(_ g: String) -> PassThroughView {
+        if let v = groups[g] { return v }
+        let v = PassThroughView()
+        v.backgroundColor = .clear
+        v.frame = layer.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        groups[g] = v
+        // 照固定順序疊：後面的蓋在前面上
+        let idx = Self.order.firstIndex(of: g) ?? 0
+        var above: UIView? = nil
+        for k in Self.order[..<idx].reversed() { if let o = groups[k], o.superview === layer { above = o; break } }
+        if let above { layer.insertSubview(v, aboveSubview: above) } else { layer.insertSubview(v, at: 0) }
+        return v
+    }
+    private func reset(_ c: UIView) { stopRunning(c); c.layer.removeAllAnimations(); c.mask?.layer.removeAllAnimations(); c.transform = .identity; c.mask = nil }
+    private func maskView(_ c: UIView) -> UIView {
+        if let m = c.mask { return m }
+        let m = UIView(); m.backgroundColor = .black; m.frame = c.bounds; c.mask = m; return m
+    }
     // 跟網頁同一條曲線（iOS 推頁、面板用的那種：一開始快、慢慢停）
-    private func animate(_ vs: [UIView], t: CGAffineTransform, a: [CGFloat]?, dur: Double, delay: Double, remove: Bool = false) {
-        if vs.isEmpty { return }
+    @discardableResult
+    private func run(_ dur: Double, _ delay: Double, views: [UIView], ts: [CGAffineTransform], masks: [(UIView, CGRect)], alphas: [(UIView, CGFloat)], done: [UIView] = []) -> UIViewPropertyAnimator {
         let p = UIViewPropertyAnimator(duration: max(0.01, dur), controlPoint1: CGPoint(x: 0.32, y: 0.72), controlPoint2: CGPoint(x: 0, y: 1)) {
-            for (i, v) in vs.enumerated() { v.transform = t; if let a { v.alpha = a[min(i, a.count - 1)] } }
+            for (i, v) in views.enumerated() { v.transform = ts[i] }
+            for (m, f) in masks { m.frame = f }
+            for (v, a) in alphas { v.alpha = a }
         }
-        if remove { p.addCompletion { _ in for v in vs { v.removeFromSuperview() } } }
+        if !done.isEmpty { p.addCompletion { _ in for v in done { v.removeFromSuperview() } } }
         p.startAnimation(afterDelay: max(0, delay))
+        return p
+    }
+    // 同一層上一個動作還沒跑完：停在當下的位置，從那裡接著動（不會兩個動作搶同一層）
+    private func isRunning(_ c: UIView) -> Bool { running[ObjectIdentifier(c)]?.state == .active }
+    private func stopRunning(_ c: UIView) {
+        if let p = running.removeValue(forKey: ObjectIdentifier(c)), p.state == .active { p.stopAnimation(true) }
+    }
+    // 一層的動作：t0→t1 位移、c0→c1 可見範圍（螢幕座標）；d＝0 就直接設定（手指拖動時）
+    private func animate(_ c: UIView, _ spec: [String: Any]) {
+        stopRunning(c)
+        let T0 = Self.tr(Self.nums(spec["t0"])) ?? c.transform
+        let T1 = Self.tr(Self.nums(spec["t1"])) ?? T0
+        let c0 = Self.rect(spec["c0"]), c1 = Self.rect(spec["c1"])
+        let d = Double(Self.num(spec["d"])), w = Double(Self.num(spec["w"]))
+        c.transform = T0
+        var masks: [(UIView, CGRect)] = []
+        if c0 != nil || c1 != nil {
+            let m = maskView(c)
+            if let c0 { m.frame = c0.offsetBy(dx: -T0.tx, dy: -T0.ty) }
+            let s1 = c1 ?? m.frame.offsetBy(dx: T0.tx, dy: T0.ty)
+            masks.append((m, s1.offsetBy(dx: -T1.tx, dy: -T1.ty)))
+        }
+        if d <= 0 { c.transform = T1; for (m, f) in masks { m.frame = f } }
+        else { running[ObjectIdentifier(c)] = run(d, w, views: [c], ts: [T1], masks: masks, alphas: []) }
+    }
+    func groupAnims(_ anims: [[String: Any]]) {
+        for a in anims { if let g = a["g"] as? String { animate(group(g), a) } }
     }
 
     private func scrollViews(in v: UIView, into out: inout [UIScrollView]) {
@@ -562,16 +621,15 @@ final class SegHost {
             scrollViews(in: s, into: &out)
         }
     }
-
     private func setFrame(_ v: UIView, _ f: CGRect) {
         let b = CGRect(origin: .zero, size: f.size), c = CGPoint(x: f.midX, y: f.midY)
         if v.bounds != b { v.bounds = b }
         if v.center != c { v.center = c }
     }
     private func place(_ e: Entry) {
-        if Date() < e.fxUntil { return }          // 正在跟著畫面滑：別去動它
         if let sv = e.sv {
             guard sv.window != nil else { e.c.isHidden = true; return }
+            // 捲動區的位置（不含網頁正在做的位移動畫）：用它在網頁裡的位置，加上原生捲動量
             let o = sv.convert(e.r.origin, to: layer)
             let f = CGRect(origin: o, size: e.r.size)
             setFrame(e.c, f)
@@ -579,7 +637,6 @@ final class SegHost {
             e.c.isHidden = !vis.intersects(f)
         } else { setFrame(e.c, e.r); e.c.isHidden = false }
     }
-
     private func follow(_ sv: UIScrollView) {
         let k = ObjectIdentifier(sv)
         if watch[k] != nil { return }
@@ -591,47 +648,51 @@ final class SegHost {
         }
     }
 
-    // 由左往右滑返回、往下撥面板：按鈕跟著手指移
-    func shift(dx: CGFloat, dy: CGFloat, grp: String?, animated: Bool) {
-        var views: [UIView] = []
-        if dx == 0 && dy == 0 {
-            for id in shifted { if let e = entries[id] { views.append(e.c) } }
-            shifted.removeAll()
-        } else {
-            for (id, e) in entries where e.a > 0.01 && (grp == nil || e.grp == grp) { views.append(e.c); shifted.insert(id) }
+    // 自我檢查用：每個原生按鈕現在畫在哪（網頁座標）
+    func debugInfo() -> String {
+        var parts: [String] = []
+        for (id, e) in entries {
+            let f = e.c.convert(e.c.bounds, to: layer)
+            let a = e.c.layer.presentation()?.opacity ?? Float(e.c.alpha)
+            parts.append("\"\(id)\":[\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width)),\(Int(f.height)),\(String(format: "%.2f", a)),\(e.c.isHidden ? 1 : 0),\(e.sv != nil ? 1 : 0),\"\(e.grp)\"]")
         }
-        let t = (dx == 0 && dy == 0) ? CGAffineTransform.identity : CGAffineTransform(translationX: dx, y: dy)
-        if animated { animate(views, t: t, a: nil, dur: 0.34, delay: 0) } else { for v in views { v.transform = t } }
+        return "{" + parts.joined(separator: ",") + "}"
     }
 
-    func apply(_ items: [[String: Any]], out: [String: Any]?, tint: UIColor, dark: Bool) -> [String] {
+    func apply(_ items: [[String: Any]], anims: [[String: Any]]?, out: [String: Any]?, tint: UIColor, dark: Bool) -> [String] {
         guard let wv = web else { return [] }
         if layer.superview !== wv { layer.frame = wv.bounds; wv.addSubview(layer) } else { wv.bringSubviewToFront(layer) }
         var all: [UIScrollView] = []
         scrollViews(in: wv.scrollView, into: &all)
         var seen = Set<String>(), placed: [String] = []
         let now = Date()
+        let animated = Set((anims ?? []).compactMap { $0["g"] as? String })
+        let maxD = (anims ?? []).map { Double(Self.num($0["d"]) + Self.num($0["w"])) }.max() ?? 0
+        // 這次沒有要動、也沒有正在動的層：回到原位、不裁切（正在動的讓它跑完）
+        for (g, c) in groups where !animated.contains(g) && !isRunning(c) { reset(c) }
         for it in items {
             guard let id = it["id"] as? String, let labs = it["labels"] as? [String], !labs.isEmpty,
                   let v = Self.rect(it["v"]) else { continue }
-            let fx = it["fx"] as? [String: Any]
             var sv: UIScrollView? = nil, r = v
-            if fx == nil, let sc = Self.rect(it["sc"]), let cr = Self.rect(it["r"]) {
+            if let sc = Self.rect(it["sc"]), let cr = Self.rect(it["r"]) {
                 let sh = Self.num(it["sh"]), st = Self.num(it["st"])
-                sv = all.first { s in
+                // 找網頁那塊捲動區對應的原生捲動視圖：位置、大小、內容高度、捲動量都要對得上
+                let cands = all.filter { s in
+                    guard s.window != nil, !s.isHidden else { return false }
                     let f = s.convert(s.bounds, to: wv)
-                    return abs(f.minX - sc.minX) < 3 && abs(f.minY - sc.minY) < 3 && abs(f.width - sc.width) < 3 && abs(f.height - sc.height) < 3
-                        && abs(s.contentSize.height - sh) < 8 && abs(s.contentOffset.y - st) < 60
+                    return abs(f.minX - sc.minX) < 2 && abs(f.minY - sc.minY) < 2 && abs(f.width - sc.width) < 2 && abs(f.height - sc.height) < 2
+                        && abs(s.contentSize.height - sh) < 6 && abs(s.contentOffset.y - st) < 4
                 }
-                if sv != nil { r = cr }
+                if cands.count == 1 { sv = cands[0]; r = cr }
             }
             seen.insert(id)
             let target: CGFloat = it["a"] != nil ? Self.num(it["a"]) : (((it["hide"] as? Int) ?? 0) == 1 ? 0 : 1)
             let isBtn = (it["kind"] as? String) == "btn"
+            let grp = (it["g"] as? String) ?? "v"
             var e: Entry
             var fresh = false
             if let old = entries[id], (isBtn ? old.c is UIButton : old.c is UISegmentedControl) {
-                e = old; if fx == nil { e.sv = sv; e.r = r }
+                e = old; e.sv = sv; e.r = r
             } else {
                 entries[id]?.c.removeFromSuperview()
                 fresh = true
@@ -649,10 +710,12 @@ final class SegHost {
                     }, for: .valueChanged)
                     c = sc
                 }
-                layer.addSubview(c)
-                e = Entry(c: c, sv: fx == nil ? sv : nil, r: r, labels: [], attrKey: "", tapAt: .distantPast)
+                c.alpha = 0
+                e = Entry(c: c, sv: sv, r: r, labels: [], attrKey: "", tapAt: .distantPast)
             }
-            e.grp = (it["g"] as? String) ?? "v"
+            let gv = group(grp)
+            if e.c.superview !== gv { gv.addSubview(e.c) }
+            e.grp = grp
             if isBtn, let b = e.c as? UIButton {
                 // 單顆按鈕：系統原生的液態玻璃按鈕（文字按鈕＝膠囊，圖示按鈕＝圓形；儲存類用醒目款）
                 let sym = (it["sym"] as? String) ?? "", prom = ((it["prom"] as? Int) ?? 0) == 1
@@ -689,7 +752,7 @@ final class SegHost {
                 let sel = (it["sel"] as? Int) ?? -1
                 if !busy && seg.selectedSegmentIndex != sel {
                     let c = seg, sv2 = sel < 0 ? UISegmentedControl.noSegment : sel
-                    if fresh { c.selectedSegmentIndex = sv2 }
+                    if fresh || e.c.alpha == 0 { c.selectedSegmentIndex = sv2 }
                     else { UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0) { c.selectedSegmentIndex = sv2; c.layoutIfNeeded() } }
                 }
                 let fs = max(11, min(17, Self.num(it["fs"]) > 0 ? Self.num(it["fs"]) : 14))
@@ -703,40 +766,60 @@ final class SegHost {
                     e.attrKey = key
                 }
             }
-            let oldA = e.a
+            place(e)
+            // 透明度：被蓋住（0）→ 有動畫就等動畫結束（反正被裁掉了），沒有就馬上；從 0 出現 → 馬上；變暗／變亮 → 跟著動畫
             e.a = target
             e.c.isUserInteractionEnabled = target > 0.5
-            if let fx {
-                // 換頁／面板：從網頁那邊同一個起點、同一條曲線一起滑進來
-                let f = Self.nums(fx["f"]), t = Self.nums(fx["t"])
-                let dur = Double(Self.num(fx["d"])), delay = Double(Self.num(fx["w"]))
-                e.fxUntil = now.addingTimeInterval(dur + delay + 0.05)
-                shifted.remove(id)
-                setFrame(e.c, v); e.c.isHidden = false
-                e.c.transform = f.count >= 2 ? CGAffineTransform(translationX: f[0], y: f[1]) : .identity
-                if f.count >= 3 { e.c.alpha = f[2] } else if fresh { e.c.alpha = target }
-                let to = t.count >= 2 ? CGAffineTransform(translationX: t[0], y: t[1]) : .identity
-                animate([e.c], t: to, a: [target], dur: dur, delay: delay)
-            } else {
-                if now >= e.fxUntil && !shifted.contains(id) && e.c.transform != .identity { e.c.transform = .identity }
-                if fresh { e.c.alpha = target }
-                else if oldA != target || e.c.alpha != target { animate([e.c], t: e.c.transform, a: [target], dur: 0.25, delay: 0) }
-                place(e)
+            let cur = e.c.alpha
+            if target == 0 {
+                if cur > 0, let p = running[ObjectIdentifier(gv)], p.state == .active, !animated.contains(grp) {
+                    // 這一層正在滑動（被蓋住的過程中）：等它動完再藏（反正被裁掉了）
+                    tok += 1; e.hideTok = tok
+                    let t = tok, c = e.c
+                    p.addCompletion { [weak self] _ in
+                        MainActor.assumeIsolated { if let x = self?.entries[id], x.hideTok == t, x.a == 0 { c.alpha = 0 } }
+                    }
+                } else if cur > 0 && !animated.isEmpty && animated.contains(grp) {
+                    tok += 1; e.hideTok = tok
+                    let t = tok, c = e.c
+                    DispatchQueue.main.asyncAfter(deadline: .now() + maxD) { [weak self] in
+                        MainActor.assumeIsolated { if let x = self?.entries[id], x.hideTok == t, x.a == 0 { c.alpha = 0 } }
+                    }
+                } else { e.hideTok = 0; e.c.layer.removeAllAnimations(); e.c.alpha = 0 }
+            } else if cur == 0 || fresh {
+                e.hideTok = 0; e.c.alpha = target
+            } else if abs(cur - target) > 0.01 {
+                e.hideTok = 0; run(maxD > 0 ? maxD : 0.25, 0, views: [], ts: [], masks: [], alphas: [(e.c, target)])
             }
             entries[id] = e
             if let s = e.sv { follow(s) }
             placed.append(id)
         }
-        // 不見了的：一般情況直接拿掉（不留殘影）；關頁面、關面板時跟著畫面滑走再拿掉
-        let og = out?["g"] as? String, ot = Self.nums(out?["t"]), od = Double(Self.num(out?["d"]))
-        let oa: CGFloat? = out?["a"] != nil ? Self.num(out?["a"]) : nil
+        // 不見了的：一般情況直接拿掉（不留殘影）；關頁面、關面板、換一步時，跟著畫面滑走（被新的一頁蓋住）再拿掉
         var leaving: [UIView] = []
+        let og = out?["g"] as? String
         for (id, e) in entries where !seen.contains(id) {
-            if let og, ot.count >= 2, e.grp == og, e.c.alpha > 0.01 { leaving.append(e.c) } else { e.c.removeFromSuperview() }
-            entries[id] = nil; shifted.remove(id)
+            if out != nil, og == nil || e.grp == og, e.c.alpha > 0.01, !e.c.isHidden { leaving.append(e.c) } else { e.c.removeFromSuperview() }
+            entries[id] = nil
         }
-        if !leaving.isEmpty {
-            animate(leaving, t: CGAffineTransform(translationX: ot[0], y: ot[1]), a: oa.map { [$0] }, dur: od, delay: 0, remove: true)
+        for g in animated { if let a = anims?.first(where: { ($0["g"] as? String) == g }) { animate(group(g), a) } }
+        if let out, !leaving.isEmpty {
+            let x = PassThroughView(); x.backgroundColor = .clear; x.frame = layer.bounds
+            let ref = group((out["ref"] as? String) ?? og ?? "p")
+            if ((out["above"] as? Int) ?? 0) == 1 { layer.insertSubview(x, aboveSubview: ref) } else { layer.insertSubview(x, belowSubview: ref) }
+            if let og, let src = groups[og] { x.transform = src.layer.presentation()?.affineTransform() ?? src.transform }
+            for v in leaving { x.addSubview(v) }
+            var spec = out; spec["t0"] = nil
+            let T0 = x.transform, T1 = Self.tr(Self.nums(out["t"])) ?? T0
+            var masks: [(UIView, CGRect)] = []
+            if let c0 = Self.rect(out["c0"]) {
+                let m = maskView(x); m.frame = c0.offsetBy(dx: -T0.tx, dy: -T0.ty)
+                let c1 = Self.rect(out["c1"]) ?? c0
+                masks.append((m, c1.offsetBy(dx: -T1.tx, dy: -T1.ty)))
+            }
+            let a1: CGFloat? = out["a"] != nil ? Self.num(out["a"]) : nil
+            run(Double(Self.num(out["d"])), 0, views: [x], ts: [T1], masks: masks, alphas: a1.map { a in leaving.map { ($0, a) } } ?? [], done: [x])
+            _ = spec
         }
         let live = Set(entries.values.compactMap { $0.sv.map(ObjectIdentifier.init) })
         for k in watch.keys where !live.contains(k) { watch[k]?.invalidate(); watch[k] = nil }
