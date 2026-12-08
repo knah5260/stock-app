@@ -1059,15 +1059,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.39.1"></script>
-<script src="engine.js?v=2.39.1"></script>
-<script src="localapi.js?v=2.39.1"></script>
-<script src="importer.js?v=2.39.1"></script>
+<script src="lg.js?v=2.39.2"></script>
+<script src="engine.js?v=2.39.2"></script>
+<script src="localapi.js?v=2.39.2"></script>
+<script src="importer.js?v=2.39.2"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.39.1';
+const APP_VERSION = '2.39.2';
 const CHANGELOG = [
+  ['2.39.2', '2026-12-09 02:00', ['曬單卡的紅綠字改成深一點的紅、綠，在金屬底上看得清楚', '修正：網頁版「存成影片」錄完沒有下一步；現在錄完按鈕會變成「分享影片」，再點一下就能存到相簿或傳出去（存圖片也一樣）']],
   ['2.39.1', '2026-12-09 01:50', ['曬單卡改放在「持股與績效」：右上角的分享鈕依目前分頁曬（未實現＝庫存報酬、已實現＝區間已實現、投資總績效＝區間總損益）；總覽的分享鈕拿掉了', '已實現、投資總績效下面的每一筆點一下就能曬那一筆／那一批', '曬單卡可以「存成影片」：錄一段約 7 秒的影片（翻滾出場＋左右擺動、反光跟著角度變），直接分享或存到相簿；「存圖片」也還在']],
   ['2.39.0', '2026-12-09 01:20', ['新增「曬單卡」：金屬質感的績效卡，翻滾出場，手指拖動可以轉角度看反光，用力甩可以翻面；可以存成圖片分享', '總覽右上角的分享鈕＝曬目前選的期間（報酬率、損益、今日、表現最好的持股）；交易紀錄點進一筆賣出＝「曬這一單」（當沖、融資會標示）', '卡片正面有你的大頭貼和名字（淡淡的名字浮水印），背面是韭菜紀錄和網址；開「隱藏金額」時金額會遮起來', '設定 → 帳號與資料：可以換大頭貼（預設用 Google 帳號的頭貼）']],
   ['2.38.4', '2026-12-09 00:30', ['修正：iPhone App 點搜尋框跳出鍵盤時，彈出的清單會跟搜尋框黏在一起、疊到框上']],
@@ -5128,8 +5129,8 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.39.1"></script>
-<script src="record.js?v=2.39.1"></script>
-<script src="card.js?v=2.39.1"></script>
+<script src="market.js?v=2.39.2"></script>
+<script src="record.js?v=2.39.2"></script>
+<script src="card.js?v=2.39.2"></script>
 </body>
 </html>

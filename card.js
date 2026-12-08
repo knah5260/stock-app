@@ -5,7 +5,9 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const st = document.createElement('style');
   st.textContent = `
-#zc{position:fixed;inset:0;z-index:300;display:none;background:radial-gradient(120% 70% at 50% 38%,rgba(32,33,40,.97),rgba(5,5,8,.98) 62%);color:#eee;touch-action:none;-webkit-user-select:none;user-select:none}
+#zc{position:fixed;inset:0;z-index:300;}
+body.zq-card-open .toast{z-index:400!important}
+#zc{display:none;background:radial-gradient(120% 70% at 50% 38%,rgba(32,33,40,.97),rgba(5,5,8,.98) 62%);color:#eee;touch-action:none;-webkit-user-select:none;user-select:none}
 #zc.on{display:block;animation:zcin .25s ease-out}
 @keyframes zcin{from{opacity:0}}
 #zc .zc-top{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:0;right:0;text-align:center;font-size:15px;color:#cfd0d6}
@@ -33,7 +35,7 @@
 #zc .v{font:500 15px/1.3 ui-monospace,"SF Mono",Menlo,monospace}
 #zc .br .v{font-size:13px}
 #zc .big{font:900 clamp(40px,14vw,54px)/1 -apple-system,"PingFang TC",sans-serif;letter-spacing:-.02em;margin:4px 0 2px}
-#zc .up{color:#d9505e}#zc .dn{color:#2f9a72}
+#zc .up{color:#b3192d}#zc .dn{color:#0b6b45}
 #zc .row{display:flex;gap:16px}#zc .row>div{flex:1}
 #zc .cut{border-top:1.5px dashed rgba(20,22,26,.25);margin:14px -22px 12px}
 #zc .ft{margin-top:auto}
@@ -148,7 +150,7 @@
   card.addEventListener('pointercancel', release);
 
   function open(d) {
-    D = d; draw();
+    D = d; draw(); ready = null; root.querySelector('#zc-s').textContent = '存圖片'; root.querySelector('#zc-s').classList.remove('pri'); root.querySelector('#zc-v').textContent = '存成影片';
     root.classList.add('on'); document.body.classList.add('zq-card-open');
     if (window.zqBar) zqBar();
     paint(); setTimeout(enter, 120);
@@ -178,7 +180,7 @@
     g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5 * k; g.beginPath(); g.roundRect(.75 * k, .75 * k, cw - 1.5 * k, ch - 1.5 * k, 18 * k); g.stroke();
     g.restore();
     const txt = (s, x, y, font, color, align) => { g.font = font; g.fillStyle = color; g.textAlign = align || 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); };
-    const ink = '#14161a', mute = '#2c2f34', up = '#d9505e', dn = '#2f9a72', col = v => v > 0 ? up : v < 0 ? dn : ink;
+    const ink = '#14161a', mute = '#2c2f34', up = '#b3192d', dn = '#0b6b45', col = v => v > 0 ? up : v < 0 ? dn : ink;
     if (side === 'back') {
       const bx = cw - 24 * k, by = ch - 28 * k;
       txt('韭菜紀錄', bx, by - 14 * k, '700 ' + 14 * k + 'px ' + F, ink, 'right');
@@ -295,31 +297,50 @@
     const mime = (chunks[0] && chunks[0].type) || type || 'video/mp4';
     return new Blob(chunks, {type: mime.split(';')[0]});
   }
-  async function shareFile(file) {
-    if (typeof NATIVE !== 'undefined' && NATIVE && typeof nativeShare === 'function') return nativeShare(file);
-    if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: '韭菜紀錄'}); } catch (er) { if (er.name !== 'AbortError') throw er; } return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  // 分享：App 用原生分享；網頁版用系統分享（要在點擊當下才能叫，錄完影片已經過了好幾秒，所以先回傳 'tap' 請使用者再點一次）
+  async function shareFile(file, fresh) {
+    if (typeof NATIVE !== 'undefined' && NATIVE && typeof nativeShare === 'function') { await nativeShare(file); return 'ok'; }
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      if (!fresh) return 'tap';
+      try { await navigator.share({files: [file], title: '韭菜紀錄'}); } catch (er) { if (er.name === 'AbortError') return 'ok'; if (er.name === 'NotAllowedError') return 'tap'; throw er; }
+      return 'ok';
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return 'ok';
   }
+  let ready = null;   // 網頁版：做好了、等使用者點一下分享的檔案
   const busy = (btn, on, label) => { btn.disabled = on; root.querySelectorAll('.bar button').forEach(b => { if (b !== btn) b.disabled = on; }); if (label) btn.textContent = label; };
+  // 做好檔案以後：App 直接分享；網頁版按鈕變成「分享影片／分享圖片」，再點一下才叫系統分享
+  const deliver = async (btn, file, label, idle) => {
+    const r = await shareFile(file, false);
+    if (r !== 'tap') return busy(btn, false, idle);
+    ready = {btn, file, idle}; busy(btn, false, label); btn.classList.add('pri');
+  };
+  const tapReady = async btn => {
+    if (!ready || ready.btn !== btn) return false;
+    const {file, idle} = ready; ready = null;
+    try { const r = await shareFile(file, true); if (r === 'tap') { ready = {btn, file, idle}; return true; } } catch (er) { if (typeof toast === 'function') toast('分享失敗：' + (er.message || er)); }
+    btn.textContent = idle; if (btn.id === 'zc-s') btn.classList.remove('pri');
+    return true;
+  };
   root.querySelector('#zc-s').onclick = async () => {
-    const btn = root.querySelector('#zc-s'); busy(btn, true, '產生中…');
-    try { const b = await image(); if (!b) throw new Error('畫不出來'); await shareFile(new File([b], '韭菜紀錄曬單.png', {type: 'image/png'})); }
-    catch (er) { if (typeof toast === 'function') toast('存圖失敗：' + (er.message || er)); }
-    finally { busy(btn, false, '存圖片'); }
+    const btn = root.querySelector('#zc-s'); if (await tapReady(btn)) return;
+    busy(btn, true, '產生中…');
+    try { const b = await image(); if (!b) throw new Error('畫不出來'); await deliver(btn, new File([b], '韭菜紀錄曬單.png', {type: 'image/png'}), '分享圖片', '存圖片'); }
+    catch (er) { busy(btn, false, '存圖片'); if (typeof toast === 'function') toast('存圖失敗：' + (er.message || er)); }
   };
   root.querySelector('#zc-v').onclick = async () => {
-    const btn = root.querySelector('#zc-v'); busy(btn, true, '錄製中 0%');
+    const btn = root.querySelector('#zc-v'); if (await tapReady(btn)) return;
+    busy(btn, true, '錄製中 0%');
     try {
       const b = await video(p => { btn.textContent = '錄製中 ' + Math.min(99, Math.round(p * 100)) + '%'; });
       const ext = /webm/.test(b.type) ? 'webm' : 'mp4';
-      btn.textContent = '準備分享…';
-      await shareFile(new File([b], '韭菜紀錄曬單.' + ext, {type: b.type || 'video/mp4'}));
-    } catch (er) { if (typeof toast === 'function') toast('錄影片失敗：' + (er.message || er)); }
-    finally { busy(btn, false, '存成影片'); }
+      await deliver(btn, new File([b], '韭菜紀錄曬單.' + ext, {type: b.type || 'video/mp4'}), '分享影片 ↗', '存成影片');
+    } catch (er) { busy(btn, false, '存成影片'); if (typeof toast === 'function') toast('錄影片失敗：' + (er.message || er)); }
   };
 
   // ---- 入口（持股與績效）----
-  const UPC = '#d9505e', DNC = '#2f9a72', colOf = v => v > 0 ? UPC : v < 0 ? DNC : '';
+  const UPC = '#b3192d', DNC = '#0b6b45', colOf = v => v > 0 ? UPC : v < 0 ? DNC : '';
   const codeOf2 = n => (String(n).match(/（(.+)）$/) || [])[1] || '';
   const nm2 = n => shortName(n) + ' ' + codeOf2(n);
   const md2 = s => s ? (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) : '';
