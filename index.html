@@ -660,6 +660,7 @@ window.ZQ_THEMES = [
       <div class="col" style="gap:2px;min-width:0"><h1 id="ov-title">我的台股總覽</h1><span class="sub" id="ov-sub">載入中…</span><button class="pill" id="ov-ca"></button><button class="pill" id="ov-mt"></button><button class="pill" id="ov-due"></button><button class="pill" id="ov-st"></button></div>
     </div>
     <span class="row" style="gap:8px;align-self:flex-start"><label class="gtog" title="引導模式"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6CA8FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".9" fill="#6CA8FF" stroke="none"/></svg><span class="sw sm"><input type="checkbox" id="gm-sw" role="switch" aria-label="引導模式"><span></span></span></label><button class="iconbtn" id="btn-priv" aria-label="隱藏金額"></button>
+    <button class="iconbtn" id="btn-brag" aria-label="曬單卡"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
     <button class="iconbtn" id="btn-refresh" aria-label="重新抓收盤價並更新">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
     </button></span>
@@ -772,6 +773,7 @@ window.ZQ_THEMES = [
   <button class="primary" id="tr-save">儲存</button>
   <button class="danger" id="tr-delete" style="display:none">刪除這筆紀錄</button>
   <button class="link" id="tr-cancel" style="display:none;justify-content:center">取消修改</button>
+  <button class="ghost" id="tr-brag" style="display:none;height:44px">曬這一單</button>
   </div>
 </section>
 
@@ -897,6 +899,7 @@ window.ZQ_THEMES = [
   <span class="sec">帳號與資料</span>
   <div class="card" style="padding:2px 16px">
     <div class="srow g-only" style="gap:10px"><span style="flex-shrink:0">顯示名稱</span><span class="row" style="gap:8px;flex:1;min-width:0;justify-content:flex-end"><input class="inp" id="st-nick" maxlength="20" placeholder="預設用 Google 名稱" style="flex:1;min-width:0;text-align:right"><button class="small" id="st-savenick" style="flex-shrink:0">儲存</button></span></div>
+    <div class="srow" style="gap:10px"><span style="flex-shrink:0">大頭貼</span><span class="row" style="gap:8px;justify-content:flex-end"><span id="st-av" style="width:34px;height:34px;border-radius:50%;overflow:hidden;background:#2b3038;display:grid;place-items:center;color:#fff;font-weight:700;flex-shrink:0"></span><button class="small" id="st-avpick">換照片</button><button class="small" id="st-avreset">用 Google 頭貼</button><input type="file" id="st-avfile" accept="image/*" hidden></span></div>
     <div class="srow g-only"><span>Google 帳號</span><span class="row" style="gap:10px;min-width:0"><span class="v" id="st-gmail" style="overflow:hidden;text-overflow:ellipsis">—</span><button class="small" id="st-gout">登出</button></span></div>
     <div class="srow"><span>Google 試算表</span><a class="link" id="st-sheet" href="#" target="_blank" rel="noopener" style="height:auto">開啟</a></div>
     <div class="srow"><span>暫存資料</span><button class="small" id="st-clear">清除並重新讀取</button></div>
@@ -1057,15 +1060,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.38.4"></script>
-<script src="engine.js?v=2.38.4"></script>
-<script src="localapi.js?v=2.38.4"></script>
-<script src="importer.js?v=2.38.4"></script>
+<script src="lg.js?v=2.39.0"></script>
+<script src="engine.js?v=2.39.0"></script>
+<script src="localapi.js?v=2.39.0"></script>
+<script src="importer.js?v=2.39.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.38.4';
+const APP_VERSION = '2.39.0';
 const CHANGELOG = [
+  ['2.39.0', '2026-12-09 01:20', ['新增「曬單卡」：金屬質感的績效卡，翻滾出場，手指拖動可以轉角度看反光，用力甩可以翻面；可以存成圖片分享', '總覽右上角的分享鈕＝曬目前選的期間（報酬率、損益、今日、表現最好的持股）；交易紀錄點進一筆賣出＝「曬這一單」（當沖、融資會標示）', '卡片正面有你的大頭貼和名字（淡淡的名字浮水印），背面是韭菜紀錄和網址；開「隱藏金額」時金額會遮起來', '設定 → 帳號與資料：可以換大頭貼（預設用 Google 帳號的頭貼）']],
   ['2.38.4', '2026-12-09 00:30', ['修正：iPhone App 點搜尋框跳出鍵盤時，彈出的清單會跟搜尋框黏在一起、疊到框上']],
   ['2.38.3', '2026-12-09 00:10', ['修正：報酬日曆等頁面的搜尋清單，在跳出鍵盤或畫面捲動時會跟搜尋框脫節或直接收掉；現在清單會黏著搜尋框一起移動']],
   ['2.38.2', '2026-12-08 23:59', ['修正：點搜尋框沒有彈出清單（還沒搜尋過時）；現在一點就會從框裡長出「最近搜尋」和「你的持股」', '輸入股票代號或名稱時清單不收回，即時列出可能的股票：持股、報酬日曆、交易紀錄點一下就篩選；記一筆點一下直接選好股票；編輯看盤點一下直接加入']],
@@ -1414,7 +1418,7 @@ if (window.ZQ_NATIVE_TABBAR && NATIVE) {
   window.zqBar = () => {
     const tb = $('#tabbar'), its = $$('#tabbar button').map(b => b.dataset.v), sh = $('#sheet');
     if (its.join() !== ntItems) { ntItems = its.join(); nativePost({type: 'tab', v: tabOf(current), items: its}); }
-    const on = !!tb.offsetParent && getComputedStyle(tb).display !== 'none' && !pageCur && !(sh.classList.contains('show') && !sh.classList.contains('zq-out')) && !$('#drawer').classList.contains('show');
+    const on = !!tb.offsetParent && getComputedStyle(tb).display !== 'none' && !pageCur && !(sh.classList.contains('show') && !sh.classList.contains('zq-out')) && !$('#drawer').classList.contains('show') && !document.body.classList.contains('zq-card-open');
     if (on !== ntShown) { ntShown = on; nativePost({type: 'tabbar', show: on}); }
   };
   setInterval(zqBar, 200);
@@ -2888,7 +2892,7 @@ function resetForm() {
   editing = null;
   $('#tr-title').textContent = '新增紀錄';
   $('#tr-date').value = TODAY; $('#tr-name').value = ''; $('#tr-units').value = ''; $('#tr-price').value = ''; $('#tr-dt').checked = false; $('#tr-note').value = '';
-  $('#tr-delete').style.display = 'none'; $('#tr-cancel').style.display = 'none'; $('#tr-save').textContent = '儲存';
+  $('#tr-delete').style.display = 'none'; $('#tr-cancel').style.display = 'none'; $('#tr-save').textContent = '儲存'; $('#tr-brag').style.display = 'none';
   crType = 'cash'; $$('#tr-crseg button').forEach(b => b.classList.toggle('on', b.dataset.k === 'cash'));
   setKind('buy');
   if (typeof renderAcctUI === 'function' && $('#dr-accts')) renderAcctUI();
@@ -2947,6 +2951,7 @@ function editRecord(x) {
   $('#tr-title').textContent = '修改紀錄';
   $('#tr-date').value = x.d; $('#tr-name').value = x.name; $('#tr-units').value = x.units; $('#tr-price').value = x.price || ''; $('#tr-dt').checked = !!x.dayTrade; $('#tr-note').value = x.note || '';
   $('#tr-delete').style.display = ''; $('#tr-cancel').style.display = 'flex'; $('#tr-save').textContent = '儲存修改';
+  { const bb = $('#tr-brag'); const sell = /^(賣出|融資賣出|融券買進)$/.test(x.item); bb.style.display = sell && window.zqCard ? '' : 'none'; bb.onclick = () => zqCard.trade(x); }
   estimate();
   show('trade');
 }
@@ -3457,17 +3462,43 @@ function closeDrawer() {
     zqFX.now({anims: [{g: 'v', c0: [w, 0, W - w, H], c1: [0, 0, W, H], d: .42}]}); zqBar(); }
 }
 $('#dr-x').onclick = closeDrawer;
-$('#ov-avatar').onclick = () => openDrawer();   // 不要把點擊事件當成參數傳進去
+$('#ov-avatar').onclick = () => openDrawer();
+$('#btn-brag').onclick = () => { if (window.zqCard) zqCard.range(); };   // 不要把點擊事件當成參數傳進去
 $('#dr-bg').onclick = closeDrawer;
 $$('#drawer .di[data-pg]').forEach(b => b.onclick = () => { closeDrawer(); openPage(b.dataset.pg); });
 $('#dr-foot').textContent = '版本 ' + APP_VERSION; $('#st-ver').textContent = '版本 ' + APP_VERSION;
 // 使用者名稱與頭像：預設用 Google 帳號的名字和大頭貼，可在設定改暱稱
 let ME = null;
+// 大頭貼：自己選的（存在這台裝置）優先，沒有就用 Google 帳號的
+function myAvatar() { let p = ''; try { p = localStorage.getItem('zqAvatar') || ''; } catch (e) {} return p || (ME && ME.picture) || ''; }
+function renderAvSet() {
+  const el = $('#st-av'); if (!el) return;
+  const p = myAvatar(), nm = (ME && (ME.nick || ME.name)) || '我';
+  el.innerHTML = p ? '<img src="' + esc(p) + '" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">' : esc(nm.slice(0, 1));
+  let own = false; try { own = !!localStorage.getItem('zqAvatar'); } catch (e) {}
+  $('#st-avreset').style.display = own ? '' : 'none';
+}
+$('#st-avpick').onclick = () => $('#st-avfile').click();
+$('#st-avfile').onchange = () => {
+  const f = $('#st-avfile').files[0]; if (!f) return;
+  const im = new Image(), u = URL.createObjectURL(f);
+  im.onload = () => {
+    const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+    const m = Math.min(im.width, im.height); g.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S);
+    try { localStorage.setItem('zqAvatar', c.toDataURL('image/jpeg', .85)); toast('大頭貼已更新'); } catch (e) { toast('存不下這張照片'); }
+    URL.revokeObjectURL(u); $('#st-avfile').value = ''; renderMe(); renderAvSet();
+  };
+  im.onerror = () => { toast('讀不到這張照片'); URL.revokeObjectURL(u); };
+  im.src = u;
+};
+$('#st-avreset').onclick = () => { try { localStorage.removeItem('zqAvatar'); } catch (e) {} renderMe(); renderAvSet(); };
+setTimeout(renderAvSet, 0);
 function renderMe() {
+  renderAvSet();
   if (!ME) return;
   const name = ME.nick || ME.name || (ME.email ? ME.email.split('@')[0] : '');
   if (name) $('#dr-name').textContent = name;
-  const pic = ME.picture ? '<img src="' + esc(ME.picture) + '" alt="" referrerpolicy="no-referrer">' : '';
+  const pic = myAvatar() ? '<img src="' + esc(myAvatar()) + '" alt="" referrerpolicy="no-referrer">' : '';
   if (pic) {
     $('#dr-av').innerHTML = pic;
   }
@@ -5092,7 +5123,8 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.38.4"></script>
-<script src="record.js?v=2.38.4"></script>
+<script src="market.js?v=2.39.0"></script>
+<script src="record.js?v=2.39.0"></script>
+<script src="card.js?v=2.39.0"></script>
 </body>
 </html>
