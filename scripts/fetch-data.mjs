@@ -393,11 +393,52 @@ async function chips() {
   console.log('籌碼整理完成：', ds.length, '天，', codes.size, '檔');
 }
 
+
+// ---- 注意股、處置股、即將處置（上市＋上櫃）→ data/flags.json ----
+// {d: 資料日期, f: {代號: {n: [注意原因, 累計次數], w: 即將處置的情形, p: {s, e, m, x, all}}}}
+//   p：處置起訖（s、e）、第幾次處置（x）、約每幾分鐘撮合一次（m）、所有人都要先收款券（all）
+async function flags() {
+  const strip = v => String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\([^)]*\.html[^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  const code = v => (strip(v).match(/^[0-9A-Z]{4,7}/) || [''])[0];
+  const out = {d: '', f: {}}, F = c => out.f[c] || (out.f[c] = {});
+  const from = addDays(TODAY, -30);
+  const tb = j => j && (j.tables ? j.tables[0] : j) || null;   // 櫃買是 tables[0]、證交所直接放在最外層
+  const col = (t, re) => (t.fields || []).findIndex(f => re.test(f));
+  // 注意
+  const nt = [tb(await getJ('https://www.twse.com.tw/rwd/zh/announcement/notice?response=json')), tb(await getJ('https://www.tpex.org.tw/www/zh-tw/bulletin/attention?response=json'))];
+  nt.forEach(t => { if (!t || !t.data) return; const ic = col(t, /代號/), ir = col(t, /注意交易資訊/), ik = col(t, /累計/), id = col(t, /日期/);
+    t.data.forEach(r => { const c = code(r[ic]); if (!c) return; F(c).n = [strip(r[ir]).slice(0, 120), +strip(r[ik]) || 1]; const d = roc(strip(r[id])); if (d > out.d) out.d = d; }); });
+  // 即將處置（注意累計次數可能達處置標準）
+  const wt = [tb(await getJ('https://www.twse.com.tw/rwd/zh/announcement/notetrans?response=json')), tb(await getJ('https://www.tpex.org.tw/www/zh-tw/bulletin/warning?response=json'))];
+  wt.forEach(t => { if (!t || !t.data) return; const ic = col(t, /代號/), ir = col(t, /情形/);
+    t.data.forEach(r => { const c = code(r[ic]); if (c) F(c).w = strip(r[ir]).slice(0, 80); }); });
+  // 處置（只留還沒結束的）
+  const pt = [tb(await getJ('https://www.twse.com.tw/rwd/zh/announcement/punish?startDate=' + from.replace(/-/g, '') + '&endDate=' + TODAY.replace(/-/g, '') + '&response=json')),
+    tb(await getJ('https://www.tpex.org.tw/www/zh-tw/bulletin/disposal?startDate=' + from.replace(/-/g, '/') + '&endDate=' + TODAY.replace(/-/g, '/') + '&response=json'))];
+  pt.forEach(t => { if (!t || !t.data) return; const ic = col(t, /代號/), ip = col(t, /起[迄訖]/), ix = col(t, /處置措施/), it = col(t, /處置內容/);
+    t.data.forEach(r => {
+      const c = code(r[ic]); if (!c) return;
+      const pr = strip(r[ip]).split(/[~～]/), s = roc(pr[0]), e = roc(pr[1] || '');
+      if (!e || e < TODAY) return;
+      // 全形數字轉半形；「約每二分鐘」這種中文數字也認得
+      const txt = strip(r[it]).replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0));
+      const mm = (txt.match(/約每\s*([0-9一二三四五六七八九十]+)\s*分鐘撮合/) || [])[1];
+      const m = !mm ? null : /^\d+$/.test(mm) ? +mm : ({一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十五: 15, 二十: 20, 二十五: 25, 三十: 30, 四十五: 45, 六十: 60})[mm] || null;
+      const prev = F(c).p; if (prev && prev.e >= e) return;
+      F(c).p = {s, e, x: strip(r[ix]).slice(0, 10), m, all: /所有投資人/.test(txt)};
+    }); });
+  if (!Object.keys(out.f).length && !nt.some(Boolean)) { console.log('注意／處置資料抓不到，先不更新'); return; }
+  if (!out.d) out.d = TODAY;
+  writeJ('flags.json', out);
+  console.log('注意／處置：', Object.keys(out.f).length, '檔');
+}
+
 const ca = await corpActions();
 await symbols();
 writeBench(ca);
 try { writeCagr(ca); } catch (e) { console.log('年化報酬計算失敗', e.message); }
 try { await chips(); } catch (e) { console.log('籌碼抓取失敗', e.message); }
+try { await flags(); } catch (e) { console.log('注意／處置抓取失敗', e.message); }
 const twLeft = pending('tw').length, tpLeft = pending('tp').length;
 writeJ('state.json', state);
 writeJ('meta.json', {updated: new Date().toISOString(), start: START, lastDay: Object.keys(benchMap).sort().pop() || '', backfillLeft: twLeft + tpLeft});
