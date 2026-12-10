@@ -34,9 +34,10 @@ const twParts = iso => {   // UTC 時間 → 台灣的 YYYYMMDD、HH:MM:SS
 };
 async function yahoo(codes) {
   const out = {d: '', t: '', q: {}, src: 'yahoo'};
-  for (let i = 0; i < codes.length; i += 40) {
-    const part = codes.slice(i, i + 40);
-    const r = await fetch(YH + encodeURIComponent(part.map(c => c + '.TW').join(',')) + '?lang=zh-Hant-TW&region=TW&_=' + Date.now(),
+  // 上市用 .TW、上櫃用 .TWO；不知道是哪一種，兩種都問，Yahoo 只會回有的那個
+  for (let i = 0; i < codes.length; i += 20) {
+    const part = codes.slice(i, i + 20);
+    const r = await fetch(YH + encodeURIComponent(part.flatMap(c => [c + '.TW', c + '.TWO']).join(',')) + '?lang=zh-Hant-TW&region=TW&_=' + Date.now(),
       {headers: {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json', 'Referer': 'https://tw.stock.yahoo.com/'}});
     if (!r.ok) throw new Error('yahoo ' + r.status);
     const j = await r.json();
@@ -45,7 +46,8 @@ async function yahoo(codes) {
       const p = x.price && num(x.price.raw);
       if (!c || !p) return;
       const [d, t] = x.regularMarketTime ? twParts(x.regularMarketTime) : ['', ''];
-      out.q[c] = {p: p, y: x.regularMarketPreviousClose ? num(x.regularMarketPreviousClose.raw) : null, n: x.symbolName || '', t: t};
+      const rw = k => x[k] && num(x[k].raw);
+      out.q[c] = {p: p, y: rw('regularMarketPreviousClose'), n: x.symbolName || '', t: t, o: rw('regularMarketOpen'), h: rw('regularMarketDayHigh'), l: rw('regularMarketDayLow')};
       if (d > out.d) out.d = d;
       if (d === out.d && t > out.t) out.t = t;
     });
@@ -55,7 +57,12 @@ async function yahoo(codes) {
 }
 
 async function quotes(codes) {
-  try { return await yahoo(codes); } catch (e) { return mis(codes); }
+  let out;
+  try { out = await yahoo(codes); } catch (e) { return mis(codes); }
+  // Yahoo 沒回的（例如剛上市、興櫃）再問證交所補上
+  const miss = codes.filter(c => !out.q[c]);
+  if (miss.length) { try { const m = await mis(miss); Object.assign(out.q, m.q); } catch (e) {} }
+  return out;
 }
 
 async function mis(codes) {
@@ -131,7 +138,16 @@ async function chart(sym, iv) {
   });
   return out;
 }
+// 個股即時：先問證交所（有五檔）；證交所掛掉時改用 Yahoo 的即時價（沒有五檔）
 async function detail(code, mk) {
+  try { return await detailMis(code, mk); } catch (e) {
+    const y = await yahoo([code]), q = y.q[code];
+    if (!q || !q.p) throw e;
+    const t = y.t || '', d = y.d || '';
+    return {c: code, n: q.n, ex: mk || '', d: d, t: t, p: q.p, y: q.y, o: q.o || null, h: q.h || null, l: q.l || null, v: 0, u: null, w: null, a: [], b: [], src: 'yahoo'};
+  }
+}
+async function detailMis(code, mk) {
   const ch = (mk ? [mk] : ['tse', 'otc']).map(x => x + '_' + code + '.tw').join('|');
   let j;
   try { j = await ask(ch); } catch (e) { j = null; }
