@@ -158,6 +158,39 @@ async function detailMis(code, mk) {
   return {c: m.c, n: m.n, ex: m.ex, d: m.d, t: m.t, p: num(m.z) || (m.trade && num(m.trade.z)) || num(m.pz), y: num(m.y), o: num(m.o), h: num(m.h), l: num(m.l),
     v: +m.v || 0, u: num(m.u), w: num(m.w), a: lv(m.a, m.f), b: lv(m.b, m.g)};
 }
+
+// ---- 台指期近一（Yahoo 股市；期交所網站擋雲端主機）：一個交易日＝前一天 15:00 夜盤＋當天 8:45 日盤 ----
+const YTW = 'https://tw.stock.yahoo.com/_td-stock/api/resource/';
+const YH_H = {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json', 'Referer': 'https://tw.stock.yahoo.com/'};
+const twHMS = ts => new Date(ts * 1000 + 8 * 3600e3).toISOString().slice(11, 19).replace(/:/g, '');
+async function futRaw() {
+  const k = 'fraw', hit = cGet(k, 15000); if (hit) return JSON.parse(hit);
+  const u = YTW + 'FinanceChartService.ApacLibraCharts;symbols=' + encodeURIComponent('["WTX&"]') + ';type=tick?lang=zh-Hant-TW&region=TW&_=' + Date.now();
+  const r = await fetch(u, {headers: YH_H}); if (!r.ok) throw new Error('yahoo fut ' + r.status);
+  const j = await r.json(), c = j[0] && j[0].chart; if (!c) throw new Error('no futures data');
+  const q = c.indicators.quote[0], y = rd(c.meta.previousClose ?? c.meta.chartPreviousClose);
+  const ses = {N: {t: [], o: [], h: [], l: [], c: [], v: []}, D: {t: [], o: [], h: [], l: [], c: [], v: []}};
+  (c.timestamp || []).forEach((ts, i) => {
+    if (q.close[i] === null || q.close[i] === undefined) return;
+    const hms = twHMS(ts), m = +hms.slice(0, 2) * 60 + +hms.slice(2, 4), S = m >= 900 || m <= 300 ? ses.N : m >= 525 && m <= 825 ? ses.D : null; if (!S) return;
+    S.t.push(hms); S.o.push(rd(q.open[i] ?? q.close[i])); S.h.push(rd(q.high[i] ?? q.close[i])); S.l.push(rd(q.low[i] ?? q.close[i])); S.c.push(rd(q.close[i])); S.v.push(q.volume[i] || 0);
+  });
+  const out = {n: c.meta.name || '台指期近一', y: y, p: rd(c.meta.regularMarketPrice), at: c.meta.regularMarketTime || 0, ses: ses};
+  cSet(k, JSON.stringify(out));
+  return out;
+}
+const sesQ = (R, key) => { const S = R.ses[key]; if (!S.c.length) return null; return {id: 'TXF-' + key, n: R.n + (key === 'N' ? '・夜盤' : '・日盤'), p: S.c[S.c.length - 1], y: R.y, o: S.o[0], h: Math.max(...S.h), l: Math.min(...S.l), v: S.v.reduce((a, b) => a + b, 0), t: S.t[S.t.length - 1]}; };
+async function futQuote() {
+  const [R, sp] = await Promise.all([futRaw(), fetch(YTW + 'StockServices.stockList;symbols=' + encodeURIComponent('^TWII') + '?lang=zh-Hant-TW&region=TW&_=' + Date.now(), {headers: YH_H}).then(r => r.json()).catch(() => null)]);
+  const x = sp && (Array.isArray(sp) ? sp : sp.data || [])[0];
+  const D = sesQ(R, 'D'), N = sesQ(R, 'N');
+  return {spot: x ? {p: num(x.price && x.price.raw), y: num(x.regularMarketPreviousClose && x.regularMarketPreviousClose.raw)} : null, day: D, night: N};
+}
+async function futChart(id) {
+  const R = await futRaw(), key = id.slice(-1), S = R.ses[key];
+  return Object.assign({id: id, n: R.n, s: key === 'N' ? {Start: '1500', End: '0500'} : {Start: '0845', End: '1345'}, y: R.y}, S);
+}
+
 async function market(url, head) {
   const P = url.pathname;
   try {
@@ -175,6 +208,17 @@ async function market(url, head) {
       const k = 'k|' + sym + '|' + iv, hit = cGet(k, {'1m': 15000, '5m': 60000}[iv] || 300000);
       if (hit) return new Response(hit, {headers: head});
       const body = JSON.stringify(await chart(sym, iv)); cSet(k, body);
+      return new Response(body, {headers: head});
+    }
+    if (P === '/fq') {
+      const hit = cGet('fq', 2500); if (hit) return new Response(hit, {headers: head});
+      const body = JSON.stringify(await futQuote()); cSet('fq', body);
+      return new Response(body, {headers: head});
+    }
+    if (P === '/fk') {
+      const id = (url.searchParams.get('id') || '').toUpperCase();
+      if (!/^TXF-[DN]$/.test(id)) return new Response('{"error":"bad params"}', {status: 400, headers: head});
+      const body = JSON.stringify(await futChart(id));
       return new Response(body, {headers: head});
     }
     if (P === '/d') {
@@ -236,7 +280,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
     const url = new URL(req.url);
     if (url.pathname === '/w') return watch(url);
-    if (/^\/(s|k|d)$/.test(url.pathname)) {
+    if (/^\/(s|k|d|fq|fk)$/.test(url.pathname)) {
       if (!ok) return new Response('forbidden', {status: 403, headers: cors});
       return market(url, {...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'});
     }
