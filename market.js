@@ -58,7 +58,7 @@
       li.push('<b>撮合方式</b>：' + (f.p.m ? '約每 ' + f.p.m + ' 分鐘撮合一次' : '人工管制撮合') + (f.p.all ? '，所有投資人都要全額預收款券' : '，單筆或累計達一定量要預收款券'));
     }
     if (f.w) li.push('<b>即將處置</b>：再被列一次注意股就會被處置。<br><span class="lbl">' + esc(f.w) + '</span>');
-    if (f.n) li.push('<b>注意原因</b>：' + esc(f.n[0] || '') + (f.n[1] ? '<br><span class="lbl">已累計 ' + esc(String(f.n[1])) + ' 次</span>' : ''));
+    if (f.n) li.push('<b>注意原因</b>：' + esc(f.n[0] || ''));
     h += '<div class="col" style="gap:10px;font-size:15px;line-height:1.55">' + li.map(x => '<div>' + x + '</div>').join('') + '</div>' +
       '<span class="note">資料來源：證交所、櫃買中心公告（' + esc(md(FLAGS.d)) + ' 收盤後），僅供參考。</span>';
     openSheet(h);

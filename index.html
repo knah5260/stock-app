@@ -1060,15 +1060,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.40.0"></script>
-<script src="engine.js?v=2.40.0"></script>
-<script src="localapi.js?v=2.40.0"></script>
-<script src="importer.js?v=2.40.0"></script>
+<script src="lg.js?v=2.40.1"></script>
+<script src="engine.js?v=2.40.1"></script>
+<script src="localapi.js?v=2.40.1"></script>
+<script src="importer.js?v=2.40.1"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.40.0';
+const APP_VERSION = '2.40.1';
 const CHANGELOG = [
+  ['2.40.1', '2026-12-10 18:40', ['修正：注意股清單不再混進權證、可轉債，也拿掉櫃買中心不準確的「累計次數」']],
   ['2.40.0', '2026-12-10 18:25', ['新增：看盤清單和個股頁會標示「注意」「即將處置」「處置」，點標籤可看原因、處置期間和撮合方式（資料來自證交所、櫃買中心每天收盤後的公告）', '修正：上櫃股票（例如聯亞）個股頁有時顯示「即時報價暫時抓不到」，現在會改用另一個來源補上']],
   ['2.39.6', '2026-12-09 02:40', ['修正：存成影片／圖片時，卡片下方三格數字太長會黏成一串；現在每格會自動縮小字、保留間距']],
   ['2.39.5', '2026-12-09 02:30', ['修正：關掉曬單卡以後，搜尋框的玻璃上會留著卡片的殘影']],
@@ -5137,8 +5138,8 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.40.0"></script>
-<script src="record.js?v=2.40.0"></script>
-<script src="card.js?v=2.40.0"></script>
+<script src="market.js?v=2.40.1"></script>
+<script src="record.js?v=2.40.1"></script>
+<script src="card.js?v=2.40.1"></script>
 </body>
 </html>
