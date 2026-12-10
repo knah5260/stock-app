@@ -31,6 +31,39 @@
     return SIX;
   }
   const info = c => (SIX && SIX[c]) || [c, c, '上市', null];
+  // ---------- 注意股／處置股／即將處置（每天收盤後由 data/flags.json 提供）----------
+  let FLAGS = null, flagsAt = 0;
+  async function loadFlags() {
+    if (FLAGS && Date.now() - flagsAt < 30 * 60000) return FLAGS;
+    try { const r = await fetch('data/flags.json?v=' + twDay() + '-' + Math.floor(Date.now() / 1800000), {cache: 'no-cache'}); if (r.ok) { FLAGS = await r.json(); flagsAt = Date.now(); } } catch (e) {}
+    return FLAGS;
+  }
+  // 回傳最嚴重的一種：處置 > 即將處置 > 注意；注意／即將處置只看最近 5 天內公布的
+  function flagOf(c) {
+    const f = FLAGS && FLAGS.f && FLAGS.f[c]; if (!f) return null;
+    const today = twDay(), fresh = FLAGS.d && (Date.parse(today) - Date.parse(FLAGS.d)) / 864e5 <= 5;
+    if (f.p && f.p.e >= today) return {k: 'p', t: '處置', f: f};
+    if (fresh && f.w) return {k: 'w', t: '即將處置', f: f};
+    if (fresh && f.n) return {k: 'n', t: '注意', f: f};
+    return null;
+  }
+  const flagTag = c => { const g = flagOf(c); return g ? '<span class="zq-flag zf-' + g.k + '" data-flag="' + esc(c) + '">' + g.t + '</span>' : ''; };
+  function flagInfo(c) {
+    const g = flagOf(c); if (!g) return;
+    const f = g.f, md = s => s ? s.slice(5).replace('-', '/') : '';
+    let h = '<h2>' + esc(info(c)[1]) + (info(c)[1] !== c ? ' <span class="lbl" style="font-weight:400">' + esc(c) + '</span>' : '') + ' <span class="zq-flag zf-' + g.k + '">' + g.t + '</span></h2>';
+    const li = [];
+    if (f.p && f.p.e >= twDay()) {
+      li.push('<b>處置期間</b>：' + md(f.p.s) + ' – ' + md(f.p.e) + (f.p.x ? '（' + esc(f.p.x) + '）' : ''));
+      li.push('<b>撮合方式</b>：' + (f.p.m ? '約每 ' + f.p.m + ' 分鐘撮合一次' : '人工管制撮合') + (f.p.all ? '，所有投資人都要全額預收款券' : '，單筆或累計達一定量要預收款券'));
+    }
+    if (f.w) li.push('<b>即將處置</b>：再被列一次注意股就會被處置。<br><span class="lbl">' + esc(f.w) + '</span>');
+    if (f.n) li.push('<b>注意原因</b>：' + esc(f.n[0] || '') + (f.n[1] ? '<br><span class="lbl">已累計 ' + esc(String(f.n[1])) + ' 次</span>' : ''));
+    h += '<div class="col" style="gap:10px;font-size:15px;line-height:1.55">' + li.map(x => '<div>' + x + '</div>').join('') + '</div>' +
+      '<span class="note">資料來源：證交所、櫃買中心公告（' + esc(md(FLAGS.d)) + ' 收盤後），僅供參考。</span>';
+    openSheet(h);
+  }
+  window.zqFlagInfo = flagInfo;
   const ysym = c => c.charAt(0) === '^' ? c : c + (info(c)[2] === '上市' ? '.TW' : '.TWO');
   const mkt = c => info(c)[2] === '上市' ? 'tse' : 'otc';
   const IDX = [['^TWII', '加權指數'], ['^TWOII', '櫃買指數']];
@@ -96,7 +129,7 @@
     loaded.watch = true;
     const box = $('#wq-list');
     if (!WL) box.innerHTML = '<div class="skel"></div><div class="skel"></div>';
-    try { await wlLoad(); await syms(); } catch (e) { box.innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
+    try { await Promise.all([wlLoad(), syms(), loadFlags()]); } catch (e) { box.innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; return; }
     renderWatch();
     pollWatch(true);
   }
@@ -111,7 +144,7 @@
       const s = spark[ysym(c)] || {}, p = (quote[c] && quote[c].p) || s.p, y = (quote[c] && quote[c].y) || s.y, al = WL.alerts[c];
       const d = p && y ? p - y : 0, r = p && y ? d / y : 0;
       return '<div class="wq-row" id="wqr-' + sec + '-' + esc(c) + '" data-c="' + esc(c) + '">' +
-        '<span class="col wq-nm"><b>' + esc(info(c)[1]) + (al ? ' <span class="wq-bell" title="到價提醒">🔔</span>' : '') + '</b><span class="lbl">' + esc(c) + '</span></span>' +
+        '<span class="col wq-nm"><b>' + esc(info(c)[1]) + flagTag(c) + (al ? ' <span class="wq-bell" title="到價提醒">🔔</span>' : '') + '</b><span class="lbl">' + esc(c) + '</span></span>' +
         mini(Object.assign({}, s, {p: p, y: y}), 76, 30) +
         '<span class="col wq-px"><b class="' + cl(d) + '">' + f2(p) + '</b><span class="wq-chg ' + cl(d) + '">' + (y ? (r >= 0 ? '+' : '') + (r * 100).toFixed(2) + '%' : '—') + '</span></span></div>';
     };
@@ -242,7 +275,7 @@
   }
   function bindWatch() {
     $('#wq-edit').onclick = () => openPage('watchedit');
-    $('#wq-list').addEventListener('click', e => { const r = e.target.closest('.wq-row'); if (r) openQuote(r.dataset.c); });
+    $('#wq-list').addEventListener('click', e => { const fg = e.target.closest('[data-flag]'); if (fg) { e.stopPropagation(); flagInfo(fg.dataset.flag); return; } const r = e.target.closest('.wq-row'); if (r) openQuote(r.dataset.c); });
     $('#wq-mkt').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) openQuote(b.dataset.q); });
     $('#wq-lists').addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b || +b.dataset.li === WL.cur) return; useList(+b.dataset.li); renderWatch(); if (window.zqRollIn) { rollHold = Date.now() + 1500; zqRollIn($('#wq-list')); } pollWatch(true); });
     const inp = $('#we-add'); attachPicker(inp);
@@ -355,6 +388,8 @@
     renderQuoteShell();
     pollQuote(true);
     $('#qt-chipbtn').style.display = isIdx ? 'none' : '';
+    { let b = $('#qt-flag'); if (!b) { b = document.createElement('span'); b.id = 'qt-flag'; $('#qt-chipbtn').before(b); b.onclick = () => flagInfo(QS.code); }
+      b.innerHTML = ''; if (!isIdx) loadFlags().then(() => { if (QS.code === c) b.innerHTML = flagTag(c); }); }
     if (!isIdx) loadMine(c);
   }
   function renderQuoteShell() {

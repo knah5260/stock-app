@@ -204,6 +204,7 @@ h2{margin:0;font-size:15px;font-weight:600}
 .wq-mk{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;border:0;color:var(--tx);padding:12px 14px;min-width:0}
 .wq-mk b{font-size:22px;font-variant-numeric:tabular-nums}.wq-mkc{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.wq-mk .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wq-mk svg{width:100%;margin-top:4px}
 .we-mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.we-mrow input{width:20px;height:20px;accent-color:var(--acc)}
+.zq-flag{display:inline-block;vertical-align:2px;margin-left:6px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:700;line-height:16px;letter-spacing:.5px;cursor:pointer;white-space:nowrap}.zf-n{background:rgba(234,179,8,.16);color:#EAB308;border:1px solid rgba(234,179,8,.45)}.zf-w{background:rgba(249,115,22,.16);color:#FB923C;border:1px solid rgba(249,115,22,.5)}.zf-p{background:rgba(239,68,68,.18);color:#F87171;border:1px solid rgba(239,68,68,.55)}#qt-flag{flex-shrink:0}#qt-flag .zq-flag{margin-left:0;font-size:13px;padding:3px 8px}
 .qt-chipbtn{flex-shrink:0;height:30px;padding:0 12px;border-radius:15px;border:1px solid #2E333C;background:var(--card2);color:var(--tx);font-size:14px;font-weight:600}
 .ch-t{display:flex;flex-direction:column}.ch-r{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}.ch-r span:not(:first-child),.ch-r b{text-align:right}
 .ch-h{border-top:0;color:var(--mut);font-size:12px}.ch-sum{font-weight:700}.ch-sum span:first-child{color:var(--tx)}
@@ -1059,15 +1060,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.39.6"></script>
-<script src="engine.js?v=2.39.6"></script>
-<script src="localapi.js?v=2.39.6"></script>
-<script src="importer.js?v=2.39.6"></script>
+<script src="lg.js?v=2.40.0"></script>
+<script src="engine.js?v=2.40.0"></script>
+<script src="localapi.js?v=2.40.0"></script>
+<script src="importer.js?v=2.40.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.39.6';
+const APP_VERSION = '2.40.0';
 const CHANGELOG = [
+  ['2.40.0', '2026-12-10 18:25', ['新增：看盤清單和個股頁會標示「注意」「即將處置」「處置」，點標籤可看原因、處置期間和撮合方式（資料來自證交所、櫃買中心每天收盤後的公告）', '修正：上櫃股票（例如聯亞）個股頁有時顯示「即時報價暫時抓不到」，現在會改用另一個來源補上']],
   ['2.39.6', '2026-12-09 02:40', ['修正：存成影片／圖片時，卡片下方三格數字太長會黏成一串；現在每格會自動縮小字、保留間距']],
   ['2.39.5', '2026-12-09 02:30', ['修正：關掉曬單卡以後，搜尋框的玻璃上會留著卡片的殘影']],
   ['2.39.4', '2026-12-09 02:20', ['總交易量曬單卡：金額不換行（太長會自動縮小），「元」改成小字放在數字右下']],
@@ -5135,8 +5137,8 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.39.6"></script>
-<script src="record.js?v=2.39.6"></script>
-<script src="card.js?v=2.39.6"></script>
+<script src="market.js?v=2.40.0"></script>
+<script src="record.js?v=2.40.0"></script>
+<script src="card.js?v=2.40.0"></script>
 </body>
 </html>
