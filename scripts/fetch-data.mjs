@@ -399,7 +399,8 @@ async function chips() {
 //   p：處置起訖（s、e）、第幾次處置（x）、約每幾分鐘撮合一次（m）、所有人都要先收款券（all）
 async function flags() {
   const strip = v => String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\([^)]*\.html[^)]*\)/g, '').replace(/\s+/g, ' ').trim();
-  const code = v => (strip(v).match(/^[0-9A-Z]{4,7}/) || [''])[0];
+  // 只留股票、ETF、TDR；權證、可轉債不要
+  const code = v => { const c = (strip(v).match(/^[0-9A-Z]{4,7}/) || [''])[0]; return /^(\d{4}|00\d{2,4}[A-Z]?|91\d{4})$/.test(c) ? c : ''; };
   const out = {d: '', f: {}}, F = c => out.f[c] || (out.f[c] = {});
   const from = addDays(TODAY, -30);
   const tb = j => j && (j.tables ? j.tables[0] : j) || null;   // 櫃買是 tables[0]、證交所直接放在最外層
