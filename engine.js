@@ -81,8 +81,10 @@ function eng_compute_(inputs, cfg) {
       (['買進', '融資買進', '股票股利', '股票分割', '股票反分割', '現金股利', '賣出', '融資賣出', '融資現償', '保證金追繳'].indexOf(kind) >= 0 ? Math.max(r.G, 0) + r.H : 0) +
       (['融券賣出', '融券買進', '保證金追繳'].indexOf(kind) >= 0 ? r.I : 0);
     // 批號
-    const dk = r.name + '|' + r.d, DK = dayKey[dk] || (dayKey[dk] = {dt: 0, sell: 0});
-    if (r.dt) r.J = DK.dt > 0 ? DK.dt : N.maxB + 1;
+    const dk = r.name + '|' + r.d, DK = dayKey[dk] || (dayKey[dk] = {dt: 0, sell: 0, net: 0});
+    // 當沖：一組沖銷完（當日當沖部位歸零）再進場就是新的一批，和對帳單逐組配對一樣；
+    // 還沒沖銷完（部分賣出、留倉）則留在同一批
+    if (r.dt) r.J = DK.dt > 0 && DK.net !== 0 ? DK.dt : N.maxB + 1;
     else if ((['買進', '融資買進', '融券賣出'].indexOf(kind) >= 0 && r.F === D) || (kind === '賣出' && r.F === -D)) r.J = N.maxB + 1;
     else if (dtClose) r.J = DK.sell;
     else if (['買進', '融資買進', '賣出', '融資賣出', '現金股利', '股票股利', '股票分割', '股票反分割', '融資現償'].indexOf(kind) >= 0 || (kind === '保證金追繳' && r.H !== 0)) r.J = Math.max(N.maxBuy, N.maxMT);
@@ -215,7 +217,7 @@ function eng_compute_(inputs, cfg) {
     if (kind === '買進' && r.F !== 0 && !r.dt) N.maxBuy = Math.max(N.maxBuy, r.J);
     if (kind === '融資買進') N.maxMT = Math.max(N.maxMT, r.J);
     if (kind === '融券賣出') N.maxSS = Math.max(N.maxSS, r.J);
-    if (r.dt) DK.dt = Math.max(DK.dt, r.J);
+    if (r.dt) { DK.dt = r.J; DK.net += ['買進', '融資買進', '融券買進'].indexOf(kind) >= 0 ? D : ['賣出', '融資賣出', '融券賣出'].indexOf(kind) >= 0 ? -D : 0; }
     if (kind === '賣出') DK.sell = Math.max(DK.sell, r.J);
     u.rows.push(r);
     r._u = u; r._kind = kind;
@@ -260,11 +262,37 @@ function eng_views_(res, cfg) {
   uids.forEach(u => { u.first = u.rows.reduce((m, r) => r.row < m.row ? r : m, u.rows[0]); });
   uids.sort((a, b) => a.first.d - b.first.d);           // 依建倉日期（穩定排序）
   const sumNet = (u, f) => eng_sum_(u.rows.filter(f).map(r => r.AD));
+  // 當沖已實現：同一批內照先後逐筆配對（先買後賣、先賣後買都一樣），和券商對帳單的沖銷方式相同。
+  // 用淨金額（含手續費、交易稅）按股數比例配，配到的那一筆（平倉那筆）記損益
+  const dtReal = {}, dtQueue = {}, dtCum = {};
+  ok.forEach(r => {
+    if (!r.dt || (r._kind !== '買進' && r._kind !== '賣出')) return;
+    const q = dtQueue[r._u.k] || (dtQueue[r._u.k] = []);
+    let left = r.units, pl = 0, cost = 0, matched = 0;
+    while (left > 1e-9 && q.length && q[0].side !== r._kind) {
+      const lot = q[0], m = Math.min(left, lot.units);
+      const lotNet = lot.net * m / lot.units, myNet = r.AD * m / r.units;
+      const buyNet = r._kind === '買進' ? myNet : lotNet, sellNet = r._kind === '賣出' ? myNet : lotNet;
+      pl += sellNet + buyNet; cost += -buyNet; matched += m;
+      lot.net -= lotNet; lot.units -= m; left -= m;
+      if (lot.units <= 1e-9) q.shift();
+    }
+    if (matched > 0) {   // 累計後再取整，避免分段配對每筆各自捨入、合計差 1 元
+      const c = dtCum[r._u.k] || (dtCum[r._u.k] = {pl: 0, cost: 0, q: 0, o: 0});
+      c.pl += pl; c.cost += cost;
+      dtReal[r.row] = {Q: eng_rnd_(c.pl) - c.q, O: eng_rnd_(c.cost) - c.o};
+      c.q = eng_rnd_(c.pl); c.o = eng_rnd_(c.cost);
+    }
+    if (left > 1e-9) q.push({side: r._kind, units: left, net: r.AD * left / r.units});
+  });
+  const isDtSpot = r => r.dt && (r._kind === '買進' || r._kind === '賣出');
   // 已實現
-  const realized = phys.filter(r => (r._kind === '賣出' && r.F >= 0) || r._kind === '融資賣出' || r._kind === '融券買進' || (r._kind === '買進' && r.F <= 0)).map(r => {
+  const realized = phys.filter(r => isDtSpot(r) ? !!dtReal[r.row] :
+    (r._kind === '賣出' && r.F >= 0) || r._kind === '融資賣出' || r._kind === '融券買進' || (r._kind === '買進' && r.F <= 0)).map(r => {
     const u = r._u;
     const prevAvg = u.rows.filter(x => x.row < r.row && x.AE !== '').pop();
     const N = prevAvg ? prevAvg.AE : '';
+    if (isDtSpot(r)) { const t = dtReal[r.row]; return {r: r, N: N, O: t.O, P: t.O ? t.Q / t.O : '', Q: t.Q}; }
     const O = r._kind === '融券買進' ? -r.Z : (cfg.fifo ? (r.Q === '' ? 0 : r.Q) : N * r.units + r.AA);
     const Q = r._kind === '融資現償' ? r.X : r.AD - O * (r._kind === '買進' ? -1 : 1);
     return {r: r, N: N, O: O, P: O ? Q / O : '', Q: Q};
@@ -278,10 +306,14 @@ function eng_views_(res, cfg) {
     const later = (r, m) => r.d > m.d || (r.d === m.d && r.row > m.row);
     const lastND = nonDT.length ? nonDT.reduce((m, r) => later(r, m) ? r : m) : null;
     const hold = !!(lastND && lastND.F > 0);
-    const G = -sumNet(u, r => (r._kind === '買進' && r.F > 0) || r._kind === '融券賣出' || r._kind === '融資買進' || r._kind === '融資現償') +
+    // 純當沖批：投入＝買進總成本、回收＝賣出總淨額，不看先買還是先賣（F 的正負在先賣後買時會把兩邊對調）
+    const dtSpot = u.rows.length > 0 && u.rows.every(r => isDtSpot(r));
+    const G = dtSpot ? -sumNet(u, r => r._kind === '買進') :
+      -sumNet(u, r => (r._kind === '買進' && r.F > 0) || r._kind === '融券賣出' || r._kind === '融資買進' || r._kind === '融資現償') +
       sumNet(u, r => r._kind === '賣出' && r.F < 0);
     const H = sumNet(u, r => r._kind === '現金股利');
-    const I = sumNet(u, r => (r._kind === '賣出' && r.F >= 0) || r._kind === '融券買進' || r._kind === '融資賣出') - sumNet(u, r => r._kind === '買進' && r.F <= 0);
+    const I = dtSpot ? sumNet(u, r => r._kind === '賣出') :
+      sumNet(u, r => (r._kind === '賣出' && r.F >= 0) || r._kind === '融券買進' || r._kind === '融資賣出') - sumNet(u, r => r._kind === '買進' && r.F <= 0);
     const K = realByUid[u.k] || 0;
     const last = u.rows.reduce((m, r) => later(r, m) ? r : m);
     return {u: u, name: u.name, batch: u.batch, code: (u.name.match(/（(.+)）$/) || [])[1], first: u.first.d, hold: hold,

@@ -367,7 +367,7 @@
       // 當沖買進還沒賣掉的部位（例如盤中剛買、還沒沖掉）：引擎不算庫存，這裡另外列出來
       const dtOpen = [], grp = {};
       C.res.ok.filter(r => r.dt && (r._kind === '買進' || r._kind === '賣出') && r.T).forEach(r => {
-        const g = grp[r.name + '|' + r.d] || (grp[r.name + '|' + r.d] = {name: r.name, code: String(r.T), d: r.d, b: 0, bAmt: 0, bPx: 0, s: 0, J: r.J});
+        const g = grp[r.name + '|' + r.d + '|' + r.J] || (grp[r.name + '|' + r.d + '|' + r.J] = {name: r.name, code: String(r.T), d: r.d, b: 0, bAmt: 0, bPx: 0, s: 0, J: r.J});   // 依批號分組：同日沖銷完一組又買留倉，成本只算留倉那組
         if (r._kind === '買進') { g.b += r.units; g.bAmt += r.O + (r.S || 0); g.bPx += r.O; } else g.s += r.units;
       });
       Object.values(grp).forEach(g => {
