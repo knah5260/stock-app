@@ -445,6 +445,23 @@
     return out;
   }
   const noteOf = (id, row) => { const r = DB.recs.find(x => x.acct === id && x.id === row); return r ? r.note || '' : ''; };
+  // 券商對帳單（投資明細）：逐筆列出應收付、手續費、交易稅、損益與信用交易欄位，數字全用引擎算好的
+  function statement(acct, from, to) {
+    const out = each(acct, id => {
+      const C = compute(id), pl = {};
+      C.V.realized.forEach(x => pl[x.r.row] = Math.round(x.Q));
+      return C.res.ok.map(c => ({
+        row: c.row, d: keyOf(c.d), item: c.item, name: c.name, code: String(c.T || ''), units: c.units, price: c.price,
+        amt: Math.round(c.O || 0), net: Math.round(c.AD || 0), fee: Math.round(c.S || 0), tax: Math.round(c.U || 0), nhi: Math.round(c.V || 0),
+        pl: pl[c.row] === undefined ? 0 : pl[c.row], dt: !!c.dt,
+        self: c._kind === '融資買進' ? Math.round(-c.AD) : (c._kind === '融券賣出' || c._kind === '融券買進') ? Math.round(c.Y || 0) : c._kind === '保證金追繳' ? Math.round(c.price || 0) : 0,
+        loan: (c._kind === '融資買進' || c._kind === '融資賣出' || c._kind === '融資現償') ? Math.round(c.AA || 0) : (c._kind === '融券賣出' || c._kind === '融券買進') ? Math.round(c.Z || 0) : 0,
+        interest: Math.round(Math.abs(c.X || 0)), borrow: Math.round(c.W || 0)
+      })).filter(x => x.d >= from && x.d <= to);
+    });
+    out.sort((a, b) => a.d === b.d ? (a.row || 0) - (b.row || 0) : (a.d < b.d ? -1 : 1));
+    return out;
+  }
   function dividends(acct) {
     const out = each(acct, id => compute(id).res.ok.filter(c => c.item === '現金股利' || c.item === '股票股利').map(c => ({row: c.row, d: keyOf(c.d), item: c.item,
       name: c.name, units: c.units, price: c.price, amt: c.O || 0, fee: c.S || 0, nhi: c.V || 0, net: c.AD || 0})));
@@ -715,6 +732,7 @@
     async appRealized(acct, from, to) { await load(); return realized(acct, from, to); },
     async appPerformance(acct, from, to) { await load(); return performance(acct, from, to); },
     async appRecords(acct, from, to) { await load(); return records(acct, from, to); },
+    async appStatement(acct, from, to) { await load(); return statement(acct, from, to); },
     async appCalendar(acct, from, to) {
       await load(); await meta();
       const D = await daily(acct);

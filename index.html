@@ -585,6 +585,44 @@ html.tour #demo-bar{display:none!important}html.tour body.demo .view{padding-top
   .al li{font-size:13px;gap:6px}
   .al li .p{min-width:44px}
 }
+
+/* ===== 券商對帳單（投資明細）：照券商版面還原，固定配色不跟主題 ===== */
+#pg-stmt{padding:0;gap:0;background:#fff;color:#000}
+#pg-stmt>*{max-width:none}
+.bs-head{background:#000;color:#9a9a9a;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;position:relative;text-align:center}
+.bs-head .bs-back{position:absolute;left:6px;top:calc(14px + env(safe-area-inset-top));width:44px;height:44px;border:0;background:transparent;color:#8a8a8a;display:flex;align-items:center;justify-content:center;padding:0}
+.bs-head h1{font-size:21px;font-weight:500;color:#a8a8a8;margin:0}
+.bs-head .bs-acct{font-size:17px;color:#8f8f8f;margin-top:2px}
+.bs-head .bs-cond{position:absolute;right:12px;top:calc(22px + env(safe-area-inset-top));border:0;background:transparent;color:#a8a8a8;font-size:16px;padding:6px 2px}
+.bs-bar{background:linear-gradient(#3d3d3d,#242424);padding:10px 12px;display:flex;gap:10px}
+.bs-btn{height:42px;padding:0 20px;border-radius:8px;border:1px solid #5a5a5a;color:#e8e8e8;font-size:18px;font-weight:600;
+  background:linear-gradient(#5c5c5c 0%,#2e2e2e 48%,#0d0d0d 52%,#1c1c1c 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 3px rgba(0,0,0,.6)}
+.bs-btn:active{filter:brightness(1.5)}
+.bs-sum{background:#fff;color:#000;font-size:17px;padding:8px 10px 6px;white-space:nowrap;overflow:hidden}
+.bs-sum b{color:#d40000;font-weight:600}
+.bs-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fff}
+.bs-tbl{border-collapse:collapse;font-size:14px;color:#000;min-width:1460px;width:100%}
+.bs-tbl th{background:#b4c7e7;border:1px solid #8eaadb;font-weight:700;padding:10px 6px;text-align:center;white-space:nowrap;line-height:1.35}
+.bs-tbl td{background:#e2efda;border:1px solid #a9c79b;padding:7px 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bs-tbl td.n{text-align:right}
+.bs-tbl td.c{text-align:center}
+.bs-tbl .nm{color:#0000cc;text-decoration:underline}
+.bs-tbl .buy{color:#e60012}
+.bs-tbl .sell{color:#00913a}
+.bs-notes{background:#fff;color:#e60012;font-size:15px;line-height:1.55;padding:14px 12px calc(30px + env(safe-area-inset-bottom))}
+.bs-notes p{margin:0 0 10px}
+.bs-modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}
+.bs-modal.show{display:flex}
+.bs-box{background:#fff;width:min(94vw,600px);max-height:92%;overflow-y:auto;color:#000;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.bs-box .bs-mh{background:#6f7276;color:#fff;text-align:center;font-size:19px;padding:14px 10px}
+.bs-box .bs-mb{padding:18px 16px 8px}
+.bs-mtbl{border-collapse:collapse;font-size:17px;width:80%}
+.bs-mtbl th{background:#c5d9f1;border:1px solid #7f7f7f;padding:10px 8px;text-align:center}
+.bs-mtbl td{border:1px solid #7f7f7f;padding:12px 10px;text-align:center;font-variant-numeric:tabular-nums;background:#fff}
+.bs-mtbl td:first-child{text-align:left;white-space:nowrap}
+.bs-box .bs-mnote{color:#e60012;font-size:16px;line-height:1.5;padding:12px 2px 4px}
+.bs-box .bs-ok{display:block;width:calc(100% - 24px);margin:10px 12px 14px;height:52px;border:0;background:#0a9be8;color:#fff;font-size:18px}
+.bs-box .bs-ok:active{filter:brightness(1.2)}
 </style>
 <script>
 // 主題：跟隨系統（深色模式／淺色模式）、固定一個、或輪播（每次打開隨機一個）。記在這台裝置。
@@ -824,6 +862,7 @@ window.ZQ_THEMES = [
     <button class="di" data-pg="dtcalc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/></svg>當沖試算</button>
     <button class="di" data-pg="goal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>資產目標試算</button>
     <button class="di" data-pg="year"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 17v-3M12 17v-6M16 17v-4"/></svg>年度報表</button>
+    <button class="di" data-pg="stmt"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11M15 9v11"/></svg>對帳單</button>
     <button class="di" data-pg="import"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg>匯入券商對帳單</button>
     <button class="di" id="dr-export"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>匯出交易紀錄（CSV）</button>
     <span class="sec2">設定</span>
@@ -1007,6 +1046,40 @@ window.ZQ_THEMES = [
   <span class="note" style="padding:0 4px">手續費＝成交金額 × 0.1425% × 折數，買賣各收一次，無條件捨去並套用最低手續費（折數和最低手續費預設帶入「交易設定」的值）。現股當沖的證交稅減半為 0.15%，ETF 為 0.1%，債券 ETF 免徵。當沖需先向券商申請資格；先賣後買若遇平盤以下不得放空或券源不足等情況可能無法成交。試算僅供參考，實際以券商成交為準。</span>
 </section>
 
+<!-- 對帳單（券商投資明細版面） -->
+<section class="page" id="pg-stmt" aria-label="對帳單">
+  <div class="bs-head">
+    <button class="bs-back" data-back aria-label="返回"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <h1>證券-投資明細</h1>
+    <div class="bs-acct" id="bs-acct">主帳戶</div>
+    <button class="bs-cond" id="bs-cond">查詢條件</button>
+  </div>
+  <div class="bs-bar"><button class="bs-btn" id="bs-re">重新查詢</button><button class="bs-btn" id="bs-stat">金額統計</button></div>
+  <div class="bs-sum" id="bs-sum">客戶應收付 台幣:<b>0</b> 人民幣:0 筆數:0(頁次 1/1)</div>
+  <div class="bs-wrap"><table class="bs-tbl" aria-label="投資明細">
+    <thead><tr><th>日期</th><th>商品</th><th>交易別</th><th>成交價格</th><th>成交數量</th><th>價金</th><th>客戶應收付</th><th>手續費</th><th>交易稅</th><th>二代健保</th><th>損益</th><th>資自備款<br>/券擔保品</th><th>融資金額<br>/券保證金</th><th>資券利息</th><th>借券費</th><th>標借費</th><th>盤別</th><th>委託書號</th><th>幣別</th></tr></thead>
+    <tbody id="bs-body"></tbody>
+  </table></div>
+  <div class="bs-notes">
+    <p>*提醒您：買賣股票須於成交日後第2個營業日上午10點前完成交割，逾時將被申報違約。除交割款外券商並得向您收取違約金，另可能導致您個人信用評等或日後交易受有影響。建議您可提前將交割款存入與券商約定之交割帳戶，避免存(匯)款不及所致之不利益。</p>
+    <p>1.損益試算僅供參考，不涉及買賣投資之依據。賣出庫存時，系統將自動按成交日期先後順序進行買賣沖銷；辦理當沖交易時，系統將自動按成交時間先後順序進行買賣沖銷。</p>
+    <p>2.「應收付金額」含先賣未買回金額、定期定額扣款及全額交割等預收金額，實際應交割款項請以券商「近三日交割金額」查詢，並以查得之「合計交割金額」為準。</p>
+    <p>3.當日應交割金額(不含借貸擔保品之交易)：17:00前為試算僅供參考，如有問題請洽您所屬營業員。</p>
+    <p>4.手續費用：台幣交易每筆最低20元、人民幣交易每筆最低4元、美元交易每筆最低1元；本頁依你的「交易設定」折數計算。</p>
+    <p>5.本頁由韭菜紀錄依你的交易紀錄產生，委託書號無資料以「—」表示；金額請以券商對帳單為準。</p>
+  </div>
+  <div class="bs-modal" id="bs-modal" role="dialog" aria-modal="true" aria-label="金額統計">
+    <div class="bs-box">
+      <div class="bs-mh">金額統計</div>
+      <div class="bs-mb">
+        <table class="bs-mtbl"><thead><tr><th>項目</th><th>台幣</th><th>人民幣</th></tr></thead><tbody id="bs-mbody"></tbody></table>
+        <div class="bs-mnote">賣出庫存時，系統將自動按成交日期先後順序進行買賣沖銷；辦理當沖交易時，系統將自動按成交時間先後順序進行買賣沖銷。</div>
+      </div>
+      <button class="bs-ok" id="bs-ok">確定</button>
+    </div>
+  </div>
+</section>
+
 <!-- 匯入對帳單（畫面先做，解析規則之後再加）-->
 <section class="page" id="pg-import" aria-label="匯入券商對帳單">
   <div class="phead"><button class="back" data-back aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button><h1>匯入券商對帳單</h1></div>
@@ -1060,15 +1133,16 @@ if (/[?&]demo=1\b/.test(location.search)) {
 }
 </script>
 <script>window.ZQ_CLIENT_ID = '853599421618-ht8fbomf0te15scdv98kc2rmunv4j0v6.apps.googleusercontent.com';</script>
-<script src="lg.js?v=2.40.2"></script>
-<script src="engine.js?v=2.40.2"></script>
-<script src="localapi.js?v=2.40.2"></script>
-<script src="importer.js?v=2.40.2"></script>
+<script src="lg.js?v=2.41.0"></script>
+<script src="engine.js?v=2.41.0"></script>
+<script src="localapi.js?v=2.41.0"></script>
+<script src="importer.js?v=2.41.0"></script>
 <script>
 // ---------- 共用 ----------
 // 版本：每次更新都加一號，並在 CHANGELOG 最前面寫上這次改了什麼
-const APP_VERSION = '2.40.2';
+const APP_VERSION = '2.41.0';
 const CHANGELOG = [
+  ['2.41.0', '2026-12-18 19:55', ['新增「對帳單」（側邊欄）：照券商「證券-投資明細」的版面逐筆列出交易——日期、商品、交易別、成交價格、數量、價金、客戶應收付、手續費、交易稅、二代健保、損益和融資融券欄位，表格可橫向捲動', '對帳單有「金額統計」彈窗（總應收付、總價金、總手續費、總交易稅）和「查詢條件」（今日／近三日／近30天／本月／今年／全部／自訂，可搜尋商品）；帳戶跟著目前選擇，隱藏金額模式也會遮罩']],
   ['2.40.2', '2026-12-16 12:45', ['修正：同一天同一檔做兩組以上當沖，投資總績效會合成同一批；現在一組沖銷完再進場就是新的一批，和券商對帳單逐組配對一樣（先賣後買也正確配對），總損益不變', '修正：先賣後買的當沖，已實現損益和投資總績效的投入金額算反了']],
   ['2.40.1', '2026-12-10 18:40', ['修正：注意股清單不再混進權證、可轉債，也拿掉櫃買中心不準確的「累計次數」']],
   ['2.40.0', '2026-12-10 18:25', ['新增：看盤清單和個股頁會標示「注意」「即將處置」「處置」，點標籤可看原因、處置期間和撮合方式（資料來自證交所、櫃買中心每天收盤後的公告）', '修正：上櫃股票（例如聯亞）個股頁有時顯示「即時報價暫時抓不到」，現在會改用另一個來源補上']],
@@ -1294,7 +1368,7 @@ async function rawCall(fn, args, acct) {
 }
 // 快取：讀過的資料先立刻顯示，背景再向試算表拿最新的；有變動才重畫。
 // 資料存在手機裡，下次打開 App 也能馬上看到上次的畫面。
-const READS = /^app(Overview|Holdings|Realized|Performance|Records|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart|Calc|StockStat|Watch)$/;
+const READS = /^app(Overview|Holdings|Realized|Performance|Records|Statement|Calendar|Meta|Lookup|Settings|CorpActions|Dividends|Prices|Accounts|Profile|StockChart|Calc|StockStat|Watch)$/;
 const CK = 'zqCache2', inflight = {}, USED = {};
 let cache = {};
 if (!DEMO) { try { cache = JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { cache = {}; } }
@@ -1373,7 +1447,7 @@ function presetRange(name) {
   const back = (days) => { const d = new Date(t); d.setDate(d.getDate() - days); return d; };
   const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
   const map = {
-    '一週': back(7), '一月': (() => { const d = new Date(t); d.setMonth(d.getMonth() - 1); return d; })(),
+    '今日': back(0), '近三日': back(2), '一週': back(7), '一月': (() => { const d = new Date(t); d.setMonth(d.getMonth() - 1); return d; })(),
     '一季': (() => { const d = new Date(t); d.setMonth(d.getMonth() - 3); return d; })(),
     '今年': new Date(y, 0, 1), '一年': (() => { const d = new Date(t); d.setFullYear(y - 1); return d; })(),
     '本週': mon, '本月': new Date(y, t.getMonth(), 1), '近30天': back(30),
@@ -2986,6 +3060,68 @@ async function loadRecords() {
   try { reData = await call('appRecords', reRange.from, reRange.to); renderRecords(); }
   catch (e) { $('#re-list').innerHTML = '<div class="empty">讀取失敗：' + esc(errMsg(e)) + '</div>'; }
 }
+
+// ---------- 對帳單（券商投資明細版面） ----------
+let BS = null;   // {from,to,preset,q,rows,tot}
+const bsN = v => PRIV ? MASK : (v < 0 ? '-' : '') + Math.round(Math.abs(v || 0)).toLocaleString('en-US');
+const bsPx = v => PRIV ? MASK : String(Math.round((v || 0) * 10000) / 10000);
+function bsKind(x) {
+  if (x.item === '買進') return x.dt ? '現股當沖買' : '現股買';
+  if (x.item === '賣出') return x.dt ? '現股當沖賣' : '現股賣';
+  return x.item;
+}
+function renderStmt() {
+  if (!BS) return;
+  $('#bs-acct').textContent = acctName(ACCT);
+  const q = (BS.q || '').trim();
+  const rows = BS.rows.filter(x => !q || x.name.indexOf(q) >= 0 || String(x.code).indexOf(q) >= 0);
+  const tot = {net: 0, amt: 0, fee: 0, tax: 0};
+  rows.forEach(x => { tot.net += x.net || 0; tot.amt += x.amt || 0; tot.fee += x.fee || 0; tot.tax += x.tax || 0; });
+  BS.tot = tot;
+  $('#bs-sum').innerHTML = '客戶應收付 台幣:<b>' + bsN(tot.net) + '</b> 人民幣:0 筆數:' + rows.length + '(頁次 1/1)';
+  $('#bs-body').innerHTML = rows.map(x => {
+    const buy = /買/.test(x.item), sell = /賣/.test(x.item);
+    return '<tr><td>' + x.d.replace(/-/g, '/') + '</td><td class="nm">' + esc(shortName(x.name)) + '</td>' +
+      '<td class="' + (buy ? 'buy' : sell ? 'sell' : '') + '">' + esc(bsKind(x)) + '</td>' +
+      '<td class="n">' + bsPx(x.price) + '</td><td class="n">' + bsN(x.units) + '</td><td class="n">' + bsN(x.amt) + '</td>' +
+      '<td class="n">' + bsN(x.net) + '</td><td class="n">' + bsN(x.fee) + '</td><td class="n">' + bsN(x.tax) + '</td>' +
+      '<td class="n">' + bsN(x.nhi) + '</td><td class="n">' + bsN(x.pl) + '</td><td class="n">' + bsN(x.self) + '</td>' +
+      '<td class="n">' + bsN(x.loan) + '</td><td class="n">' + bsN(x.interest) + '</td><td class="n">' + bsN(x.borrow) + '</td>' +
+      '<td class="n">0</td><td class="c">' + (x.units >= 1000 ? '整股' : '零股') + '</td><td class="c">—</td><td class="c">新台幣</td></tr>';
+  }).join('');
+}
+async function loadStmt(force) {
+  if (!BS) BS = Object.assign({preset: '近30天', q: '', rows: [], tot: {net: 0, amt: 0, fee: 0, tax: 0}}, presetRange('近30天'));
+  renderStmt();
+  try {
+    BS.rows = force ? await rawCall('appStatement', [BS.from, BS.to], ACCT) : await call('appStatement', BS.from, BS.to);
+    renderStmt();
+  } catch (e) { toast(errMsg(e)); }
+}
+$('#bs-re').onclick = () => loadStmt(true);
+$('#bs-stat').onclick = () => {
+  const t = (BS && BS.tot) || {net: 0, amt: 0, fee: 0, tax: 0};
+  $('#bs-mbody').innerHTML = [['總應收付', t.net], ['總價金', t.amt], ['總手續費', t.fee], ['總交易稅', t.tax]]
+    .map(([l, v]) => '<tr><td>' + l + '</td><td>' + bsN(v) + '</td><td>0</td></tr>').join('');
+  $('#bs-modal').classList.add('show');
+};
+$('#bs-ok').onclick = () => $('#bs-modal').classList.remove('show');
+$('#bs-modal').addEventListener('click', e => { if (e.target.id === 'bs-modal') $('#bs-modal').classList.remove('show'); });
+$('#bs-cond').onclick = () => {
+  if (!BS) BS = Object.assign({preset: '近30天', q: '', rows: []}, presetRange('近30天'));
+  openSheet('<h2>查詢條件</h2><div id="bs-range"></div>' +
+    '<label class="search" for="bs-q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>' +
+    '<input type="search" id="bs-q" placeholder="搜尋商品名稱或代號" autocomplete="off" value="' + esc(BS.q || '') + '"></label>' +
+    '<button class="primary" id="bs-go">查詢</button>');
+  const prev = {from: BS.from, to: BS.to, preset: BS.preset};
+  const def = ['今日', '近三日', '近30天', '本月', '今年', '全部'].indexOf(prev.preset) >= 0 ? prev.preset : '近30天';
+  const st = rangeBox($('#bs-range'), ['今日', '近三日', '近30天', '本月', '今年', '全部'], def, s => { BS.from = s.from; BS.to = s.to; BS.preset = s.preset; });
+  BS.from = st.from; BS.to = st.to; BS.preset = st.preset;
+  if (prev.preset === '自訂') { const f = $('#bs-range .f'), t = $('#bs-range .t'); f.value = prev.from; t.value = prev.to; f.onchange(); }
+  $('#bs-q').oninput = e => { BS.q = e.target.value; renderStmt(); };
+  $('#bs-go').onclick = () => { closeSheet(); loadStmt(); };
+};
+
 function renderRecords() {
   const isDiv = x => /股利/.test(x.item);
   const f = reData.filter(x => (reType === 'all' || (reType === 'div' ? isDiv(x) : !isDiv(x))) && qMatch(x.name, qs.re));
@@ -3530,7 +3666,7 @@ $('#st-savenick').onclick = async () => {
 };
 $('#st-log').onclick = () => { openSheet('<h2>更新內容</h2>' + CHANGELOG.map(([v, d, l]) => '<div class="col" style="gap:4px"><b style="font-size:15px">版本 ' + v + '<span class="lbl" style="font-weight:400"> · ' + ymd(d) + (d.length > 10 ? ' ' + d.slice(11, 16) : '') + '</span></b><ul style="margin:0;padding-left:1.2em;color:var(--mut);font-size:14px;line-height:1.6">' + l.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '<button class="primary" id="lg-ok">好</button>'); $('#lg-ok').onclick = closeSheet; };
 let pageCur = null;
-const pageLoaders = {theme: () => renderTheme(), appset: () => { loadAppSet(); loadNativeSet(); }, dtcalc: () => loadDtCalc(), year: () => loadYear(), goal: () => loadGoalPage(), import: () => loadImport(), settings: () => loadSettings(), corp: () => loadCorp(), divinc: () => loadDivinc(), dca: () => loadDca(), batch: () => { if (!btRows.length) openBatch(); }};
+const pageLoaders = {theme: () => renderTheme(), appset: () => { loadAppSet(); loadNativeSet(); }, dtcalc: () => loadDtCalc(), year: () => loadYear(), goal: () => loadGoalPage(), import: () => loadImport(), settings: () => loadSettings(), corp: () => loadCorp(), divinc: () => loadDivinc(), dca: () => loadDca(), batch: () => { if (!btRows.length) openBatch(); }, stmt: () => loadStmt()};
 // ===== 主題 =====
 let thView = null;   // 頁面上正在看的套用方式（還沒切換前）
 const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12.5 10 17.5 19 7"/></svg>';
@@ -5139,8 +5275,8 @@ const LIVE_URL = 'https://zq-quote.pages.dev/q';
   setTimeout(() => scan(document.body), 0);
 })();
 </script>
-<script src="market.js?v=2.40.2"></script>
-<script src="record.js?v=2.40.2"></script>
-<script src="card.js?v=2.40.2"></script>
+<script src="market.js?v=2.41.0"></script>
+<script src="record.js?v=2.41.0"></script>
+<script src="card.js?v=2.41.0"></script>
 </body>
 </html>

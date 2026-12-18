@@ -141,6 +141,10 @@
       case 'appRealized': return realized.filter(x => a[0] <= x.d && x.d <= a[1]);
       case 'appPerformance': return performance(a[0], a[1]);
       case 'appRecords': return records.filter(x => a[0] <= x.d && x.d <= a[1]).sort((x, y) => x.d === y.d ? y.row - x.row : (x.d < y.d ? 1 : -1));
+      case 'appStatement': { const pl = {}; realized.forEach(x => pl[x.d + x.name] = x.pl);
+        return records.filter(x => a[0] <= x.d && x.d <= a[1]).map(x => ({row: x.row, d: x.d, item: x.item, name: x.name,
+          code: (x.name.match(/（(.+)）$/) || [])[1] || '', units: x.units, price: x.price, amt: x.amt || Math.floor(x.units * x.price),
+          net: x.net, fee: x.fee || 0, tax: x.tax || 0, nhi: 0, pl: pl[x.d + x.name] || 0, dt: !!x.dayTrade, self: 0, loan: 0, interest: 0, borrow: 0})); }
       case 'appCalendar': return {days: daily.filter(x => a[0] <= x.d && x.d <= a[1]).map(x => ({d: x.d, pl: x.dpl, r: x.r})),
         trades: window.demoCall('appRecords', a), realized: window.demoCall('appRealized', a)};
       case 'appMeta': {
