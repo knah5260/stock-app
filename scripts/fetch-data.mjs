@@ -444,3 +444,5 @@ const twLeft = pending('tw').length, tpLeft = pending('tp').length;
 writeJ('state.json', state);
 writeJ('meta.json', {updated: new Date().toISOString(), start: START, lastDay: Object.keys(benchMap).sort().pop() || '', backfillLeft: twLeft + tpLeft});
 console.log('完成；還沒補的日子：上市', twLeft, '、上櫃', tpLeft);
+// 快速選股（朱家泓三買點，iPhone App 用）：失敗不影響其他資料更新
+try { const {runScreener} = await import('./screener.mjs'); await runScreener(); } catch (e) { console.log('快速選股失敗', e.message); }

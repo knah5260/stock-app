@@ -146,7 +146,7 @@ async function ohlcvDay(date) {
   return Object.assign({}, parseTable(tableRows(tp, '代號'), '上櫃'), parseTable(tableRows(tw, '證券代號'), '上市'));
 }
 
-async function main() {
+export async function runScreener() {
   const files = fs.readdirSync(path.join(DATA, 'px')).filter(f => /^\d{4}-\d{2}\.json$/.test(f)).sort().slice(-14);
   const dates = [], series = {};
   files.forEach(f => {
@@ -184,5 +184,5 @@ async function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch(e => { console.error('快速選股失敗', e.message); process.exit(1); });
+  runScreener().catch(e => { console.error('快速選股失敗', e.message); process.exit(1); });
 }
