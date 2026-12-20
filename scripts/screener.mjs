@@ -1,4 +1,4 @@
-// 朱家泓三買點快速選股：每天收盤後由 GitHub Actions 執行，產生 data/screener.json。
+// 快速選股（朱家泓三買點＋回測驗證三邏輯：漲停續強／跳空缺口／負乖離反彈）：每天收盤後由 GitHub Actions 執行，產生 data/screener.json。
 // 只給 iPhone App 的「看盤 → 快速選股」讀取；網頁版不顯示入口。
 // 歷史結構用既有 data/px 收盤價；訊號日與前一日的開高低量向證交所／櫃買中心抓。
 import fs from 'node:fs';
@@ -26,15 +26,16 @@ function weeklyCloses(dates, closes) {
   return out;
 }
 
-export function analyze({code, name, market, dates, closes, today, prevDay, flag}) {
-  if (!today || !prevDay || closes.length < 130) return null;
+export function analyzeAll({code, name, market, dates, closes, today, prevDay, flag}) {
+  if (!today || !prevDay || closes.length < 130) return [];
   const c = today.c, prevClose = closes[closes.length - 2];
-  if (!(c >= 10 && today.o > 0 && today.l > 0 && today.v > 0 && prevDay.v > 0 && prevClose > 0)) return null;
-  if (Math.abs(c / closes[closes.length - 1] - 1) > 0.02) return null; // 資料日期對不上就不猜
+  if (!(c >= 10 && today.o > 0 && today.l > 0 && today.v > 0 && prevDay.v > 0 && prevClose > 0)) return [];
+  if (Math.abs(c / closes[closes.length - 1] - 1) > 0.02) return []; // 資料日期對不上就不猜
   const body = c / today.o - 1, gain = c / prevClose - 1, volRatio = today.v / prevDay.v;
   const value = today.value || c * today.v;
-  if (body < 0.02 || gain <= 0 || volRatio <= 1.3 || value < 30e6) return null;
-  if (flag && (flag.p || flag.w)) return null; // 處置／即將處置不選
+  if (gain <= 0 || value < 30e6) return [];
+  const zhuGate = body >= 0.02 && volRatio > 1.3; // 朱家泓三買點的共同門檻；回測三邏輯用各自定義
+  if (flag && (flag.p || flag.w)) return []; // 處置／即將處置不選
 
   const m5 = ma(closes, 5), m10 = ma(closes, 10), m20 = ma(closes, 20), m60 = ma(closes, 60), m120 = ma(closes, 120);
   const m20Prev = ma(closes, 20, 5), m60Prev = ma(closes, 60, 10);
@@ -46,7 +47,7 @@ export function analyze({code, name, market, dates, closes, today, prevDay, flag
   const align = c > m5 && m5 > m10 && m10 > m20 && m20 > m60;
   const trend = c > m20 && m20 > m60 && m20 > m20Prev;
   const stop = today.l * 0.995, risk = c / stop - 1;
-  if (!(risk > 0 && risk <= 0.10)) return null;
+  const zhuRiskOk = risk > 0 && risk <= 0.10;
 
   let kind = '', stage = '', target = null, reasons = [], baseScore = 0;
 
@@ -57,14 +58,14 @@ export function analyze({code, name, market, dates, closes, today, prevDay, flag
     if (prior[i] <= prior[i - 1] && prior[i] <= prior[i + 1] && prior[i] <= base40Low * 1.06) lows.push(prior[i]);
   }
   const wasWeak = prior[prior.length - 1] < m60 * 1.03 || m60 <= m60Prev * 1.005;
-  if (wasWeak && c > neck40 && prevClose <= neck40 * 1.01 && c > m20 && baseRange >= 0.06 && baseRange <= 0.32 && lows.length >= 2 && c / neck40 - 1 <= 0.08) {
+  if (zhuGate && zhuRiskOk && wasWeak && c > neck40 && prevClose <= neck40 * 1.01 && c > m20 && baseRange >= 0.06 && baseRange <= 0.32 && lows.length >= 2 && c / neck40 - 1 <= 0.08) {
     kind = 'bottom'; stage = '底部突破'; baseScore = 62;
     target = neck40 + (neck40 - base40Low);
     reasons = ['突破40日底部頸線', '站上月線', '底部至少兩次低點支撐'];
   }
 
   // C 回後買上漲：多頭回檔不破前低，止跌後放量紅K站上月線。
-  if (!kind && trend) {
+  if (!kind && zhuGate && zhuRiskOk && trend) {
     const win = prior.slice(-18), peak = Math.max(...win), peakI = prior.length - 18 + win.indexOf(peak);
     const afterPeak = prior.slice(peakI + 1);
     if (afterPeak.length >= 2 && afterPeak.length <= 12) {
@@ -83,7 +84,7 @@ export function analyze({code, name, market, dates, closes, today, prevDay, flag
   }
 
   // B 多頭盤整突破：月線向上、四線多排、週線站上週MA20。
-  if (!kind && trend && c > neck20 && prevClose <= neck20 * 1.01 && c / neck20 - 1 <= 0.08 && neck20 / base20Low - 1 <= 0.22) {
+  if (!kind && zhuGate && zhuRiskOk && trend && c > neck20 && prevClose <= neck20 * 1.01 && c / neck20 - 1 <= 0.08 && neck20 / base20Low - 1 <= 0.22) {
     const gain60 = c / closes[closes.length - 61] - 1, fromLow = c / low120;
     if (gain60 < 0.35 && fromLow < 1.6) { stage = '初升後盤整'; baseScore = 82; }
     else if (gain60 < 0.85 && fromLow < 2.2) { stage = '第二波後盤整'; baseScore = 74; }
@@ -92,22 +93,50 @@ export function analyze({code, name, market, dates, closes, today, prevDay, flag
     target = Math.max(high120, neck20 + (neck20 - base20Low));
     reasons = ['突破20日盤整頸線', align ? '均線多頭排列' : '月線向上', wm20 && c > wm20 ? '週線站上週MA20' : '週線尚未完全轉多'];
   }
-  if (!kind) return null;
-
-  let score = baseScore + Math.min(8, body * 160) + Math.min(8, (volRatio - 1.3) * 5);
-  if (align) score += 5;
-  if (wm20 && c > wm20) score += 3;
-  if (value >= 200e6) score += 3; else if (value >= 80e6) score += 1.5;
-  if (flag && flag.n) score -= 8;
-  score = Math.max(0, Math.min(100, Math.round(score)));
-  const reward = target && target > c ? target / c - 1 : null;
-  return {
-    code, name, market, kind, stage, score,
-    close: r2(c), gain: pct(gain), body: pct(body), volRatio: r2(volRatio),
-    value: Math.round(value / 1e6), stop: r2(stop), target: r2(target),
-    risk: pct(risk), reward: reward === null ? null : pct(reward),
-    ma20: r2(m20), ma60: r2(m60), flag: flag && flag.n ? '注意' : '', reasons,
+  const results = [];
+  const mk = (kind, stage, baseScore, target, reasons, stopPrice) => {
+    let score = baseScore + Math.min(6, Math.max(0, body) * 80) + Math.min(10, Math.max(0, volRatio - 1) * 4);
+    if (align) score += 5;
+    if (wm20 && c > wm20) score += 3;
+    if (value >= 200e6) score += 3; else if (value >= 80e6) score += 1.5;
+    if (flag && flag.n) score -= 8;
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    const reward = target && target > c ? target / c - 1 : null;
+    return {
+      code, name, market, kind, stage, score,
+      close: r2(c), gain: pct(gain), body: pct(body), volRatio: r2(volRatio),
+      value: Math.round(value / 1e6), stop: r2(stopPrice), target: r2(target),
+      risk: pct(c / stopPrice - 1), reward: reward === null ? null : pct(reward),
+      ma20: r2(m20), ma60: r2(m60), flag: flag && flag.n ? '注意' : '', reasons,
+    };
   };
+  if (kind) results.push(mk(kind, stage, baseScore, target, reasons, stop));
+
+  // 回測驗證三邏輯（2021–2026，99檔，扣成本；停損 -7%、持有5–10天，見 screen-logics-backtest）
+  const stop7 = c * 0.93;
+  if (gain >= 0.095) {
+    results.push(mk('limitup', '漲停續強', 78, null,
+      ['今日漲停', '回測持有5天平均+1.27%、勝率46.8%', '隔日跳空>5%不追'], stop7));
+  }
+  if (prevDay.h > 0 && today.l > prevDay.h * 1.01 && c > today.o) {
+    results.push(mk('gap', '跳空缺口', 70, null,
+      ['向上跳空' + r2((today.l / prevDay.h - 1) * 100) + '%未回補', '回測持有10天平均+1.20%、勝率44.6%'], stop7));
+  }
+  const bias20 = (c - m20) / m20;
+  if (bias20 < -0.08 && c > prevClose) {
+    // RSI14（Wilder）
+    let up = 0, dn = 0;
+    for (let i = closes.length - 60; i < closes.length; i++) {
+      const ch = closes[i] - closes[i - 1];
+      if (i === closes.length - 60) { up = Math.max(ch, 0); dn = Math.max(-ch, 0); }
+      else { up = up * 13 / 14 + Math.max(ch, 0) / 14; dn = dn * 13 / 14 + Math.max(-ch, 0) / 14; }
+    }
+    const rsi = dn > 0 ? 100 - 100 / (1 + up / dn) : 100;
+    const oversold = rsi < 35;
+    results.push(mk('bias', oversold ? '超賣反彈' : '負乖離反彈', oversold ? 78 : 70, m20,
+      ['負乖離' + r2(bias20 * 100) + '%後轉紅', 'RSI ' + Math.round(rsi), '回測持有10天平均+0.97%、勝率47.4%'], stop7));
+  }
+  return results;
 }
 
 async function getJ(url) {
@@ -169,15 +198,14 @@ export async function runScreener() {
     const raw = series[code] || [], ds = [], cs = [];
     raw.forEach((v, i) => { if (v !== null && v > 0) { ds.push(dates[i]); cs.push(v); } });
     if (ds[ds.length - 1] !== last) return;
-    const x = analyze({code, name, market, dates: ds.slice(-280), closes: cs.slice(-280), today: todayMap[code], prevDay: prevMap[code], flag: flags[code]});
-    if (x) items.push(x);
+    analyzeAll({code, name, market, dates: ds.slice(-280), closes: cs.slice(-280), today: todayMap[code], prevDay: prevMap[code], flag: flags[code]}).forEach(x => items.push(x));
   });
   items.sort((a, b) => b.score - a.score || b.value - a.value);
   const out = {
     date: last, generatedAt: new Date().toISOString(), universe: symbols.length,
-    counts: {all: items.length, breakout: items.filter(x => x.kind === 'breakout').length, pullback: items.filter(x => x.kind === 'pullback').length, bottom: items.filter(x => x.kind === 'bottom').length},
-    items: items.slice(0, 80),
-    note: '依朱家泓三買點量化：紅K實體>2%、量>昨日1.3倍；底部型態為近似辨識，進場前請看K線確認。',
+    counts: Object.assign({all: new Set(items.map(x => x.code)).size}, Object.fromEntries(['breakout','pullback','bottom','limitup','gap','bias'].map(k => [k, items.filter(x => x.kind === k).length]))),
+    items: items.slice(0, 150),
+    note: '朱家泓三買點（紅K實體>2%、量>昨日1.3倍）＋回測驗證三邏輯（漲停續強／跳空缺口／負乖離反彈，停損-7%、持有5–10天）；底部型態為近似辨識，進場前請看K線確認。',
   };
   fs.writeFileSync(path.join(DATA, 'screener.json'), JSON.stringify(out));
   console.log('快速選股', last, out.counts);
