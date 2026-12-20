@@ -750,6 +750,116 @@
   }
 
   // ======================================================================
+  // 快速選股（只在 iPhone App；market.js 在網頁版一開始就 return）
+  // 朱家泓三買點：底部型態突破／多頭盤整突破／回後買上漲。
+  // 結果由 GitHub Actions 收盤後預先算好存 data/screener.json，App 只讀取與排序。
+  // ======================================================================
+  let SC = null, scAt = 0, scKind = 'all', scSort = 'score', scFrom = false;
+  const SC_KIND = {breakout: '突破盤整', pullback: '回後買上漲', bottom: '底部突破'};
+  function bindScreener() {
+    const style = document.createElement('style');
+    style.textContent = '#pg-screener{--up:#FF3B30;--dn:#30C158}' +
+      '.sc-entry{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;color:var(--tx);padding:14px 16px}' +
+      '.sc-entry .ic{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up);flex-shrink:0}' +
+      '.sc-entry b{font-size:16px}.sc-entry .sub2{font-size:13px;color:var(--mut);line-height:1.45}.sc-entry .go{margin-left:auto;color:var(--mut);font-size:22px}' +
+      '.sc-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.sc-tabs button{height:38px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mut);font-size:13px;padding:0 2px}.sc-tabs button.on{background:var(--tx);color:var(--bg);border-color:var(--tx);font-weight:700}' +
+      '.sc-row{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}.sc-row:first-child{border-top:0}' +
+      '.sc-score{width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)}.sc-score b{font-size:17px;line-height:1}.sc-score span{font-size:10px;margin-top:2px}' +
+      '.sc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.sc-top{display:flex;align-items:baseline;gap:7px;min-width:0}.sc-top b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sc-stage{font-size:12px;font-weight:700;color:var(--up);white-space:nowrap}' +
+      '.sc-px{margin-left:auto;text-align:right;flex-shrink:0}.sc-px b{font-size:16px}.sc-px span{display:block;font-size:12px;font-weight:700}' +
+      '.sc-meta{display:flex;flex-wrap:wrap;gap:5px}.sc-meta span{font-size:12px;color:var(--mut);background:color-mix(in srgb,var(--tx) 6%,transparent);border-radius:7px;padding:2px 7px;font-variant-numeric:tabular-nums}' +
+      '.sc-why{font-size:13px;color:var(--mut);line-height:1.5}.sc-add{align-self:center;width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--tx);font-size:20px;flex-shrink:0}.sc-add.on{color:#F5C04A;border-color:#F5C04A}';
+    document.head.appendChild(style);
+
+    const entry = document.createElement('button');
+    entry.className = 'card sc-entry'; entry.id = 'wq-screener'; entry.setAttribute('aria-label', '快速選股');
+    entry.innerHTML = '<span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>' +
+      '<span class="col" style="gap:2px;min-width:0"><b>快速選股</b><span class="sub2">朱家泓三買點：突破盤整・回後買上漲・底部突破</span></span><span class="go">›</span>';
+    entry.onclick = () => openPage('screener');
+    $('#wq-mkt').after(entry);
+
+    const pg = document.createElement('section');
+    pg.className = 'page'; pg.id = 'pg-screener'; pg.setAttribute('aria-label', '快速選股');
+    pg.innerHTML = '<div class="phead"><button class="back" id="sc-back" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>' +
+      '<div class="col" style="flex:1;min-width:0;gap:0"><h1>快速選股</h1><span class="lbl" id="sc-date">朱家泓三買點</span></div>' +
+      '<button class="small" id="sc-rules" data-nglass>規則</button></div>' +
+      '<div class="sc-tabs" id="sc-tabs"></div>' +
+      '<div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="sc-sort">' +
+      '<button class="on" data-s="score">分數</button><button data-s="volRatio">量比</button><button data-s="value">成交值</button></div>' +
+      '<div class="card col" id="sc-list" style="gap:0;padding-top:4px;padding-bottom:4px"><div class="skel"></div></div>' +
+      '<span class="note" style="padding:0 4px">收盤後更新。共同門檻：紅K實體大於 2%、成交量大於昨日 1.3 倍、成交值至少 3,000 萬；處置與即將處置不選。底部型態是程式近似辨識，點進個股看K線確認頸線與停損後再決定，不構成投資建議。</span>';
+    $('#pg-quote').before(pg);
+    $('#sc-back').onclick = () => closePage();
+    $('#sc-rules').onclick = () => openSheet('<h2>朱家泓三買點</h2><div class="col" style="gap:10px;font-size:15px;line-height:1.6">' +
+      '<div><b>突破盤整</b><br>多頭初升或第二波後盤整，收盤突破20日頸線；月線向上、均線多排、週線站上週MA20加分。高檔突破只宜短線。</div>' +
+      '<div><b>回後買上漲</b><br>多頭回檔不破前低，止跌後放量紅K站上月線；回檔越淺分數越高。</div>' +
+      '<div><b>底部突破</b><br>底部整理後突破40日頸線並站上月線；型態由程式近似辨識，不硬分頭肩底、N字底等名稱。</div>' +
+      '<div><b>共同規則</b><br>紅K實體大於 2%、量大於昨日 1.3 倍；停損守訊號K低點下方。分數只用來排序，不是勝率。</div></div>');
+    $('#sc-tabs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; scKind = b.dataset.k; renderScreener(); });
+    $('#sc-sort').addEventListener('click', e => {
+      const b = e.target.closest('[data-s]'); if (!b) return; scSort = b.dataset.s;
+      $$('#sc-sort button').forEach(x => x.classList.toggle('on', x === b)); renderScreener();
+    });
+    $('#sc-list').addEventListener('click', async e => {
+      const row = e.target.closest('[data-c]'); if (!row) return;
+      const c = row.dataset.c;
+      if (e.target.closest('[data-add]')) {
+        if (!WL) await wlLoad();
+        if (WL.watch.indexOf(c) < 0) { WL.watch.unshift(c); await wlSave(); toast('已加入「' + WL.lists[WL.cur].n + '」'); loaded.watch = false; renderScreener(); }
+        return;
+      }
+      scFrom = true; openQuote(c);
+    });
+    // 從選股結果進個股頁時，返回要回到選股清單，不要直接回看盤
+    $('#pg-quote [data-back]').onclick = () => { if (scFrom) { scFrom = false; popPage('screener'); } else closePage(); };
+  }
+  async function loadScreener() {
+    if (!SC || Date.now() - scAt > 30 * 60000) {
+      $('#sc-list').innerHTML = '<div class="skel"></div>';
+      try {
+        if (DEMO) {
+          SC = {date: twDay(), counts: {all: 3, breakout: 1, pullback: 1, bottom: 1}, items: [
+            {code: '2330', name: '台積電', market: '上市', kind: 'breakout', stage: '初升後盤整', score: 88, close: 2125, gain: 1.67, body: 2.4, volRatio: 1.8, value: 8500, stop: 2050, target: 2300, risk: 3.66, reward: 8.24, flag: '', reasons: ['突破20日盤整頸線', '均線多頭排列', '週線站上週MA20']},
+            {code: '2317', name: '鴻海', market: '上市', kind: 'pullback', stage: '淺回檔', score: 82, close: 230, gain: 2.2, body: 2.8, volRatio: 1.6, value: 3200, stop: 222, target: 245, risk: 3.6, reward: 6.5, flag: '', reasons: ['多頭回檔不破前低', '回檔約30%後轉強', '站上月線']},
+            {code: '2603', name: '長榮', market: '上市', kind: 'bottom', stage: '底部突破', score: 76, close: 180, gain: 3.1, body: 3.4, volRatio: 2.1, value: 1800, stop: 172, target: 205, risk: 4.65, reward: 13.9, flag: '', reasons: ['突破40日底部頸線', '站上月線', '底部至少兩次低點支撐']}]};
+        } else {
+          const r = await fetch('data/screener.json?v=' + twDay() + '-' + Math.floor(Date.now() / 1800000), {cache: 'no-cache'});
+          if (!r.ok) throw new Error('選股資料還沒產生');
+          SC = await r.json();
+        }
+        scAt = Date.now();
+      } catch (e) {
+        $('#sc-list').innerHTML = '<div class="empty">選股資料還沒產生，收盤後更新再看</div>';
+        $('#sc-tabs').innerHTML = ''; return;
+      }
+    }
+    if (!WL) wlLoad().then(renderScreener).catch(() => {});
+    renderScreener();
+  }
+  function renderScreener() {
+    if (!SC) return;
+    const counts = SC.counts || {};
+    $('#sc-date').textContent = (SC.date || '') + ' 收盤・共 ' + (counts.all || 0) + ' 檔符合';
+    $('#sc-tabs').innerHTML = [['all', '全部'], ['breakout', '突破盤整'], ['pullback', '回後買上漲'], ['bottom', '底部突破']]
+      .map(([k, n]) => '<button data-k="' + k + '"' + (scKind === k ? ' class="on"' : '') + '>' + n + ' ' + (counts[k] || 0) + '</button>').join('');
+    let items = (SC.items || []).filter(x => scKind === 'all' || x.kind === scKind);
+    items = items.slice().sort((a, b) => (b[scSort] || 0) - (a[scSort] || 0) || b.score - a.score);
+    if (!items.length) { $('#sc-list').innerHTML = '<div class="empty">這個買點今天沒有符合的股票</div>'; return; }
+    $('#sc-list').innerHTML = items.map(x => {
+      const inList = WL && WL.watch.indexOf(x.code) >= 0;
+      return '<div class="sc-row" data-c="' + esc(x.code) + '">' +
+        '<span class="sc-score"><b>' + x.score + '</b><span>分</span></span>' +
+        '<span class="sc-main"><span class="sc-top"><b>' + esc(x.name) + '</b><span class="lbl">' + esc(x.code) + '</span>' +
+        '<span class="sc-stage">' + esc(SC_KIND[x.kind] || x.kind) + '・' + esc(x.stage) + (x.flag ? '・' + esc(x.flag) : '') + '</span>' +
+        '<span class="sc-px"><b>' + f2(x.close) + '</b><span class="' + cl(x.gain) + '">' + (x.gain >= 0 ? '+' : '') + x.gain + '%</span></span></span>' +
+        '<span class="sc-meta"><span>實體 ' + x.body + '%</span><span>量比 ' + x.volRatio + ' 倍</span><span>成交值 ' + x.value + ' 百萬</span>' +
+        '<span>停損 ' + f2(x.stop) + '（-' + x.risk + '%）</span>' + (x.target ? '<span>目標 ' + f2(x.target) + (x.reward !== null ? '（+' + x.reward + '%）' : '') + '</span>' : '') + '</span>' +
+        '<span class="sc-why">' + esc((x.reasons || []).join('・')) + '</span></span>' +
+        '<button class="sc-add' + (inList ? ' on' : '') + '" data-add aria-label="加入自選股">' + (inList ? '★' : '+') + '</button></div>';
+    }).join('');
+  }
+
+  // ======================================================================
   // 示範資料（假的報價，示範模式和預覽用）
   // ======================================================================
   function rng(seed) { let s = 0; for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -829,7 +939,8 @@
   loaders.watch = loadWatch;
   pageLoaders.quote = loadQuote;
   pageLoaders.watchedit = loadEdit;
-  bindWatch(); bindQuotePage();
+  pageLoaders.screener = loadScreener;
+  bindWatch(); bindQuotePage(); bindScreener();
   // 持股、已實現點個股：打開看盤頁
   window.zqOpenStock = (code) => openQuote(code);
 })();
